@@ -65,11 +65,13 @@ class Process(object):
         Register a protocol gateway.
 
         :param protocol: a protocol gateway with a ``writer`` coroutine
-            that sends messages onto the bus
+            that sends messages onto the bus, and a ``WRITER_TIMEOUT`` in
+            seconds after which a ``writer`` call is cancelled
         """
         self._protocols.append(protocol)
         self._protocols_writers = [
-            protocol.writer for protocol in self._protocols
+            (protocol.writer, protocol.WRITER_TIMEOUT)
+            for protocol in self._protocols
         ]
 
     async def schedule(self, performer, trigger):
@@ -198,10 +200,10 @@ class Process(object):
                         performer.appliance, old_state, new_state
                     )
                     if msgs:
-                        for writer in self._protocols_writers:
+                        for writer, timeout in self._protocols_writers:
                             try:
                                 await asyncio.wait_for(
-                                    writer(msgs, performer), timeout=5.0
+                                    writer(msgs, performer), timeout=timeout
                                 )
                             except Exception as e:
                                 self._logger.error(
@@ -252,10 +254,10 @@ class Process(object):
                                 new_state.compute(),
                             )
                         )
-                    for writer in self._protocols_writers:
+                    for writer, timeout in self._protocols_writers:
                         try:
                             await asyncio.wait_for(
-                                writer(msgs, performer), timeout=5.0
+                                writer(msgs, performer), timeout=timeout
                             )
                         except Exception as e:
                             self._logger.error(
@@ -292,10 +294,10 @@ class Process(object):
                         new_state.compute(),
                     )
                 )
-            for writer in self._protocols_writers:
+            for writer, timeout in self._protocols_writers:
                 try:
                     await asyncio.wait_for(
-                        writer(msgs, performer), timeout=5.0
+                        writer(msgs, performer), timeout=timeout
                     )
                 except Exception as e:
                     self._logger.error(
@@ -392,10 +394,10 @@ class Process(object):
                                     performer.name, trigger.name, msgs
                                 )
                             )
-                        for writer in self._protocols_writers:
+                        for writer, timeout in self._protocols_writers:
                             try:
                                 await asyncio.wait_for(
-                                    writer(msgs, performer), timeout=5.0
+                                    writer(msgs, performer), timeout=timeout
                                 )
                             except Exception as e:
                                 self._logger.error(

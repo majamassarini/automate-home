@@ -29,6 +29,10 @@ class Gateway(ABC):
 
     PROTOCOL = "a_protocol_identifier_name"
 
+    #: Seconds a :py:meth:`writer` call may take before it is cancelled.
+    #: A gateway whose bus is slow to answer can raise it.
+    WRITER_TIMEOUT = 5.0
+
     @abstractmethod
     def associate_commands(
         self, descriptions: home.protocol.Description
