@@ -26,7 +26,6 @@ import unittest
 import home
 from home.tests.testcase import TestCase, Command, Trigger
 
-
 # ---------------------------------------------------------------------------
 # Shared fixtures
 # ---------------------------------------------------------------------------
@@ -67,6 +66,7 @@ class _HangingGateway:
     """
 
     PROTOCOL = "hanging"
+    WRITER_TIMEOUT = 5.0
 
     async def run(self, callbacks):
         await asyncio.sleep(3600)
@@ -242,3 +242,62 @@ class TestHangingWriterDoesNotBlockIndefinitely(TestCase):
             f"Took {timing['elapsed']:.1f} s — hanging writer may still be "
             "blocking _run",
         )
+
+
+# ---------------------------------------------------------------------------
+# Test: each gateway sets its own writer timeout
+# ---------------------------------------------------------------------------
+
+
+class _SlowGateway:
+    """Protocol gateway whose writer takes 0.3 s to send its messages."""
+
+    PROTOCOL = "slow"
+
+    def __init__(self, writer_timeout):
+        self.WRITER_TIMEOUT = writer_timeout
+        self.sent = []
+
+    async def run(self, callbacks):
+        await asyncio.sleep(3600)
+
+    async def writer(self, msgs, *args):
+        await asyncio.sleep(0.3)
+        self.sent.extend(msgs)
+
+
+class TestGatewayWriterTimeout(TestCase):
+    """The writer timeout comes from each gateway's ``WRITER_TIMEOUT``."""
+
+    def _send_through(tc, gateway):
+        tc.myhome = Stub()
+        tc.make_process(tc.myhome)
+        tc.process.add(gateway)
+
+        class Test(unittest.IsolatedAsyncioTestCase):
+            async def asyncSetUp(self):
+                tc.create_tasks(asyncio.get_event_loop(), tc.myhome)
+
+            async def asyncTearDown(self):
+                tc.scheduler.shutdown()
+
+            async def test_send(self):
+                trigger = TriggerLight.make_from(None)
+                await tc.process._update_performers_by_protocol_trigger(
+                    tc.scheduler, trigger
+                )
+
+        Test("test_send").run()
+
+    def test_writer_within_its_timeout_completes(tc):
+        gateway = _SlowGateway(writer_timeout=1.0)
+        tc._send_through(gateway)
+        tc.assertNotEqual(gateway.sent, [])
+
+    def test_writer_slower_than_its_timeout_is_cancelled(tc):
+        gateway = _SlowGateway(writer_timeout=0.1)
+        tc._send_through(gateway)
+        tc.assertEqual(gateway.sent, [])
+
+    def test_base_gateway_default_timeout(tc):
+        tc.assertEqual(home.protocol.Gateway.WRITER_TIMEOUT, 5.0)
