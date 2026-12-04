@@ -105,6 +105,15 @@ Otherwise, and always for a delayed action that undoes what the button did
 (switch off, reset a volume, change a scale), use
 `protocol.delay.own_events.Trigger`.
 
+Only the delay's own protocol trigger restarts its timer. When a different
+message has to stop it, e.g. a motion sensor's *on* arriving before the delayed
+`presence.Event.Off` started by its *off*, use
+`protocol.delay.cancellable.Trigger` (an own_events delay, with `notify
+events`) and `unless before triggered performers`:
+its builder also creates a `Canceller` with the same name, so the same
+`!schedule` binds it to the same performers, and the `Canceller`'s `fork`
+disables their pending timers.
+
 ### 3. Redis broadcasts from remote nodes
 
 When another node (e.g. the `ws` web server) publishes a state change via Redis,

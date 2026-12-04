@@ -90,9 +90,7 @@ class Delay:
         :return: a list containing one ``(performer, resettable_trigger)`` pair
         """
         result = list()
-        name = "date.resettable.Trigger for parent trigger {} and performer {}".format(
-            self._trigger_name, performer.name
-        )
+        name = self._resettable_trigger_name(performer)
         run_date = datetime.datetime.now() + datetime.timedelta(
             seconds=self._timeout
         )
@@ -106,6 +104,22 @@ class Delay:
         )
         result.append((performer, self._last_resettable_trigger[name]))
         return result
+
+    def cancel(self, performer: home.Performer) -> None:
+        """
+        Disable the pending forked trigger for *performer*, if any, so
+        that its events are never delivered.
+
+        :param performer: the performer whose pending timer is cancelled
+        """
+        name = self._resettable_trigger_name(performer)
+        if name in self._last_resettable_trigger:
+            self._last_resettable_trigger.pop(name).disable()
+
+    def _resettable_trigger_name(self, performer: home.Performer) -> str:
+        return "date.resettable.Trigger for parent trigger {} and performer {}".format(
+            self._trigger_name, performer.name
+        )
 
 
 class Trigger(Parent, BaseTrigger):
@@ -206,3 +220,4 @@ class Trigger(Parent, BaseTrigger):
 
 
 from home.scheduler.trigger.protocol.delay import own_events
+from home.scheduler.trigger.protocol.delay import cancellable

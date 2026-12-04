@@ -468,6 +468,45 @@ notifies ``forced.Event.Off`` alone::
 Pressing the button again within the hour restarts the timer, like for
 ``protocol.delay.Trigger``.
 
+protocol.delay.cancellable.Trigger
+----------------------------------
+
+.. autoclass:: home.scheduler.trigger.protocol.delay.cancellable.Trigger
+   :no-members:
+
+A ``protocol.delay.own_events.Trigger`` restarts its timer only when its own
+*Protocol Trigger* fires again: any other message leaves the pending timer
+running. ``protocol.delay.cancellable.Trigger`` is the same trigger, with
+``notify events``, that also takes ``unless before triggered
+performers``: when one of their *Protocol Triggers* fires, the pending timer
+is cancelled and its events are never delivered.
+
+Example
+^^^^^^^^^^^^
+
+A motion sensor sends *on* when it sees someone and *off* when it no longer
+does. The zone light has to be switched off 10 seconds after *off*, unless the
+sensor sends *on* again in the meantime::
+
+  !protocol.Trigger
+    name: "presence on da interno ingresso"
+    notify more events:
+      - !home.event.presence.Event.On
+    when triggered performers: "interno ingresso trigger on"
+
+  !protocol.delay.cancellable.Trigger
+    name: "presence off da interno ingresso"
+    notify events:
+      - !home.event.presence.Event.Off
+    when triggered performers: "interno ingresso trigger off"
+    and timeout expires: 10
+    unless before triggered performers: "interno ingresso trigger on"
+
+With a ``protocol.delay.own_events.Trigger`` the sequence *on*, *off*, *on* within 10
+seconds would still deliver ``presence.Event.Off`` when the timer expires,
+switching the light off while someone is there; the sensor, still seeing
+them, sends nothing more until its next *off*/*on* cycle.
+
 .. raw:: latex
 
     \clearpage
