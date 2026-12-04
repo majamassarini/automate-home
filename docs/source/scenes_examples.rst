@@ -34,9 +34,9 @@ The following *Protocol Scheduler Triggers* are built using the above *Performer
     notify more events: [!home.appliance.sound.player.event.forced.Event.On]
     when triggered performers: "scene button trigger"
 
-  !protocol.delay.Trigger
+  !protocol.delay.own_events.Trigger
     name: "turn off Sonos player in one hour"
-    notify more events: [!home.appliance.sound.player.event.forced.Event.Off]
+    notify events: [!home.appliance.sound.player.event.forced.Event.Off]
     when triggered performers: "scene button trigger"
     and timeout expires: 3600
 
@@ -46,11 +46,18 @@ The following *Protocol Scheduler Triggers* are built using the above *Performer
                          !home.appliance.light.event.hue.Event(270)]
     when triggered performers: "scene button trigger"
 
-  !protocol.delay.Trigger
+  !protocol.delay.own_events.Trigger
     name: "turn off the Lifx bulb in one hour"
-    notify more events: [!home.appliance.light.event.forced.Event.Off]
+    notify events: [!home.appliance.light.event.forced.Event.Off]
     when triggered performers: "scene button trigger"
     and timeout expires: 3600
+
+The delayed "turn off" triggers are ``protocol.delay.own_events.Trigger``: they
+must deliver ``forced.Event.Off`` alone. A ``protocol.delay.Trigger`` would replay
+the button's events after it, and if the button's *Protocol Trigger* carried a
+``forced.Event.On`` the player and the bulb would be switched on again
+(see "Choosing between protocol.delay.Trigger and protocol.delay.own_events.Trigger"
+in :doc:`scheduler`).
 
 The *Scheduler Triggers* are scheduled to notify events to the Sonos Player and the Lifx Bulb::
 

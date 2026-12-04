@@ -119,6 +119,17 @@ class Trigger(Parent, BaseTrigger):
     events and those from the protocol trigger.  If the protocol trigger
     fires again before the timer expires, the old pending trigger is
     disabled and a new timer is started.
+
+    .. warning::
+        When the timer expires the protocol trigger's events are
+        **replayed**, after this trigger's own events, in the same
+        notification.  A delayed ``forced.Event.Off`` started by a button
+        whose protocol trigger carries ``forced.Event.On`` delivers
+        ``[Off, On]``: the appliance is switched off and immediately on
+        again.  Use this trigger only when the replay is wanted (e.g. the
+        delayed notification must repeat what the button said, or this
+        trigger has no events of its own); otherwise use
+        :py:class:`home.scheduler.trigger.protocol.delay.own_events.Trigger`.
     """
 
     def __init__(
@@ -192,3 +203,6 @@ class Trigger(Parent, BaseTrigger):
         """
         self._delay.protocol_trigger_events = self._protocol_trigger.events  # type: ignore[assignment]
         return self._delay.fork(performer)
+
+
+from home.scheduler.trigger.protocol.delay import own_events

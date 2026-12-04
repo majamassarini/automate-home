@@ -403,6 +403,71 @@ The *Scheduler Trigger* is scheduled to notify events to the lights::
     trigger: "courtesy off scheduler trigger"
     for performers: "lights commands"
 
+When the timeout expires the lights are notified the movement sensor's
+``courtesy.Event.Off``: ``notify more events`` is empty, the delay only
+postpones the *Protocol Trigger* events. Those events are **always**
+replayed, after any ``notify more events``. That's what is wanted here, but
+not when the delayed event undoes the *Protocol Trigger* one: see
+`protocol.delay.own_events.Trigger`_.
+
+.. raw:: latex
+
+    \clearpage
+
+protocol.delay.own_events.Trigger
+---------------------------------
+
+.. autoclass:: home.scheduler.trigger.protocol.delay.own_events.Trigger
+   :no-members:
+
+Choosing between protocol.delay.Trigger and protocol.delay.own_events.Trigger
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Look at the events of the *Protocol Trigger* the delay is started by, then
+work out what the appliance does with **all** the delivered events, in order:
+
+* ``protocol.delay.Trigger`` delivers ``notify more events`` followed by the
+  *Protocol Trigger* events. Use it when that replay is wanted: the trigger
+  only postpones the *Protocol Trigger* events (``notify more events: []``),
+  or a performer has one *Protocol Trigger* per physical action (e.g. a
+  switch On and Off), each arming its own timer, and the replayed event is
+  what makes the last action win.
+* ``protocol.delay.own_events.Trigger`` delivers only ``notify events``. Use
+  it for every delayed action that changes what the *Protocol Trigger* did:
+  switch off, reset a volume or a scale, step a fade.
+
+Example
+^^^^^^^^^^^^
+
+A button forces a sound player *On*; the player has to be switched off one
+hour later. The button's *Protocol Trigger* carries
+``forced.Event.On``::
+
+  !Performer
+    name: "force on player"
+    for appliance: "player"
+    commands: []
+    triggers:
+    - !knx_plugin.trigger.dpt_switch.On
+      addresses: [0xCCCC]
+      events:
+        - !home.appliance.sound.player.event.forced.Event.On
+
+With a ``protocol.delay.Trigger`` the player would be notified
+``[forced.Event.Off, forced.Event.On]`` after an hour: it would be switched
+off and immediately on again. A ``protocol.delay.own_events.Trigger``
+notifies ``forced.Event.Off`` alone::
+
+  !protocol.delay.own_events.Trigger
+    name: "turn the player off after 1 hour"
+    notify events:
+      - !home.appliance.sound.player.event.forced.Event.Off
+    when triggered performers: "force on player"
+    and timeout expires: 3600
+
+Pressing the button again within the hour restarts the timer, like for
+``protocol.delay.Trigger``.
+
 .. raw:: latex
 
     \clearpage
