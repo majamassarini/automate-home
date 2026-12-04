@@ -81,6 +81,30 @@ called if the trigger is still enabled.  This re-arms recurring triggers
 (e.g. `date.resettable.Trigger`) by registering their next fire time with
 APScheduler.
 
+#### What a delayed protocol trigger delivers
+
+A `protocol.delay.Trigger` delivers nothing when its protocol trigger fires;
+its `fork` arms a `date.resettable.Trigger` that delivers, when it expires,
+**its own events followed by the protocol trigger's events**, all in one
+notification. The performer applies them in that order, so the last one wins:
+
+| YAML | Button's protocol trigger | Delivered after the timeout |
+|---|---|---|
+| `!protocol.delay.Trigger` `notify more events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off, On]`: switched off and **on again** |
+| `!protocol.delay.own_events.Trigger` `notify events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off]` |
+
+Use `protocol.delay.Trigger` only when the replay is wanted:
+
+- the trigger has no events of its own and exists to postpone the button's
+  events (`notify more events: []`);
+- each of the protocol triggers of one performer (e.g. a KNX switch's On and
+  Off triggers) arms its own delay, and the replayed event is what makes the
+  last press win when both timers fire.
+
+Otherwise, and always for a delayed action that undoes what the button did
+(switch off, reset a volume, change a scale), use
+`protocol.delay.own_events.Trigger`.
+
 ### 3. Redis broadcasts from remote nodes
 
 When another node (e.g. the `ws` web server) publishes a state change via Redis,

@@ -165,6 +165,9 @@ def load_tests(loader, tests, ignore):
     )
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.protocol))
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.protocol.delay))
+    tests.addTests(
+        doctest.DocTestSuite(home.scheduler.trigger.protocol.delay.own_events)
+    )
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.protocol.enum))
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.protocol.mean))
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.protocol.multi))
@@ -201,6 +204,11 @@ def load_tests(loader, tests, ignore):
     )
     tests.addTests(
         doctest.DocTestSuite(home.builder.scheduler.trigger.protocol.delay)
+    )
+    tests.addTests(
+        doctest.DocTestSuite(
+            home.builder.scheduler.trigger.protocol.delay.own_events
+        )
     )
     tests.addTests(
         doctest.DocTestSuite(home.builder.scheduler.trigger.protocol.enum)
