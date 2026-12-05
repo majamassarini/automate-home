@@ -11,6 +11,9 @@ import time
 
 import redis.asyncio as aioredis
 
+# Returned by Connection._loads() when an entry cannot be decoded.
+UNDECODABLE = object()
+
 
 class Connection(object):
     def __init__(self, host, port, encoder, decoder):
@@ -34,12 +37,30 @@ class Connection(object):
         if self._connection:
             await self._connection.aclose()
 
+    def _loads(self, key, serialization):
+        """Decode one stored entry; log and return UNDECODABLE on failure.
+
+        A single malformed entry (e.g. a null where an int is expected)
+        must not make the whole read fail.
+        """
+        try:
+            return json.loads(serialization, object_hook=self._decoder)
+        except Exception:
+            self._logger.exception(
+                "could not decode {} from key {}, entry skipped".format(
+                    serialization, key
+                )
+            )
+            return UNDECODABLE
+
     async def get(self, key):
         if self._connection:
             serializations = await self._connection.zrange(key, -1, -1)
             for entry in serializations:
                 serialization = entry[entry.find(":") + 1 :]
-                obj = json.loads(serialization, object_hook=self._decoder)
+                obj = self._loads(key, serialization)
+                if obj is UNDECODABLE:
+                    return None
                 self._logger.debug("get key {} -> {}".format(key, obj))
                 return obj
         else:
@@ -55,9 +76,9 @@ class Connection(object):
                 colon = entry.find(":")
                 t = entry[0:colon]
                 serialization = entry[colon + 1 :]
-                deserialization = json.loads(
-                    serialization, object_hook=self._decoder
-                )
+                deserialization = self._loads(key, serialization)
+                if deserialization is UNDECODABLE:
+                    continue
                 history.append((t, deserialization))
             history.reverse()
             self._logger.debug(
@@ -79,9 +100,9 @@ class Connection(object):
                     continue
                 if start_ts <= t <= end_ts:
                     serialization = entry[colon + 1 :]
-                    deserialization = json.loads(
-                        serialization, object_hook=self._decoder
-                    )
+                    deserialization = self._loads(key, serialization)
+                    if deserialization is UNDECODABLE:
+                        continue
                     history.append((entry[0:colon], deserialization))
             history.reverse()
             return history
