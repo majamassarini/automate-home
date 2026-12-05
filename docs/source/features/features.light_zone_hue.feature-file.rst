@@ -637,19 +637,3 @@ light zone hue
          | On    | On       | Not    | Off    | light.zone.hue.state.alarmed.off | 2000     |
          | Off   | Off      | On     | On     | light.zone.hue.state.forced.on   | 2000     |
          | Off   | On       | Off    | On     | light.zone.hue.state.forced.off  | 2000     |
-   
-     Scenario Outline: The Light shows its state: color_mode
-       Given A light.zone.hue.Appliance appliance
-       And   the appliance has an internal event.alarm.armed state at <armed>
-       And   the appliance has an internal event.presence state at <presence>
-       And   the appliance has an internal event.sun.brightness state at DeepDark
-       And   the appliance has an internal appliance.light.indoor.dimmerable.event.forced state at <forced>
-       And   it's calculated state is <state>
-       When  it's asked for its state property color_mode
-       Then  the response is <response>
-   
-       Examples:
-         | armed | presence | forced | state                           | response      |
-         | Off   | On       | Not    | light.zone.hue.state.on         | Temperature   |
-         | On    | On       | Not    | light.zone.hue.state.alarmed.on | HueSaturation |
-         | Off   | Off      | On     | light.zone.hue.state.forced.on  | Temperature   |

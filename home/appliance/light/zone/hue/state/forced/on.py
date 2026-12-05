@@ -10,12 +10,9 @@ from home.appliance.light.zone.hue.state import State as Parent
 from home.appliance.light.zone.state.forced.on import Mixin
 
 
-class State(
-    mixin.TemperatureColorMode, mixin.IsOn, mixin.IsNotAlarmed, Mixin, Parent
-):
+class State(mixin.IsOn, mixin.IsNotAlarmed, Mixin, Parent):
     """
-    Turned on by the user: it uses the values the user sets,
-    white at the user color temperature.
+    Turned on by the user: it uses the values the user sets.
     """
 
     VALUE = "Forced On"
