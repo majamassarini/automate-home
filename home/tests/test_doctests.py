@@ -58,6 +58,15 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.appliance.light.presence.state))
     tests.addTests(doctest.DocTestSuite(home.appliance.light.zone))
     tests.addTests(doctest.DocTestSuite(home.appliance.light.zone.state))
+    tests.addTests(doctest.DocTestSuite(home.appliance.light.zone.hue))
+    tests.addTests(doctest.DocTestSuite(home.appliance.light.zone.hue.state))
+    tests.addTests(
+        doctest.DocTestSuite(home.appliance.light.event.alarm.brightness)
+    )
+    tests.addTests(doctest.DocTestSuite(home.appliance.light.event.alarm.hue))
+    tests.addTests(
+        doctest.DocTestSuite(home.appliance.light.event.alarm.saturation)
+    )
     tests.addTests(
         doctest.DocTestSuite(home.appliance.light.indoor.dimmerable)
     )

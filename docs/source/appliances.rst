@@ -30,6 +30,18 @@ light.zone.Appliance
 
     features/features.light_zone.feature-file
 
+light.zone.hue.Appliance
+------------------------
+
+.. _light.light.zone.hue.Appliance:
+
+.. autoclass:: home.appliance.light.zone.hue.Appliance
+
+.. toctree::
+    :maxdepth: 4
+
+    features/features.light_zone_hue.feature-file
+
 light.indoor.dimmerable.Appliance
 ---------------------------------
 

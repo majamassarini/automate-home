@@ -14,6 +14,7 @@ Features
     features/features.light_indoor_hue.feature-file
     features/features.light_presence.feature-file
     features/features.light_zone.feature-file
+    features/features.light_zone_hue.feature-file
     features/features.sensor_alarm.feature-file
     features/features.socket_energy_guard.feature-file
     features/features.socket_presence.feature-file

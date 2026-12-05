@@ -12,5 +12,6 @@ from home.appliance.light.event import (
     temperature,
     circadian_rhythm,
     lux_balancing,
+    alarm,
     show,
 )

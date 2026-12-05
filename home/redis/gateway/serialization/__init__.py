@@ -15,6 +15,7 @@ from home.redis.gateway.serialization import (
     volume,
     playlist,
     circadian_rhythm,
+    alarm,
     lux_balancing,
     show,
     fade_in,

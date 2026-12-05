@@ -102,3 +102,6 @@ class Appliance(Parent):
 
     def _init_state(self):
         return state.off.State()
+
+
+from home.appliance.light.zone import hue

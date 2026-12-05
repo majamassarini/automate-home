@@ -28,6 +28,8 @@ This document describes every appliance type in the system, its purpose, the eve
 14. [Sensor — Alarm](#14-sensor--alarm)
 15. [Sensor — Rainmeter](#15-sensor--rainmeter)
 16. [Sensor — Scene](#16-sensor--scene)
+17. [Sound Player](#17-sound-player)
+18. [Light — Zone Hue](#18-light--zone-hue)
 
 ---
 
@@ -938,3 +940,39 @@ stateDiagram-v2
 | Fade Out | forced=Not \| Off | — | natural state (Off) |
 | Forced Off | forced=On | — | Forced On |
 | Forced Off | forced=CircadianRhythm | — | Forced Circadian Rhythm |
+
+---
+
+## 18. Light — Zone Hue
+
+**Module:** `home.appliance.light.zone.hue`
+
+A zone light (see [Light — Zone](#2-light--zone)) for a bulb whose brightness, hue, saturation and temperature can be set, such as a Philips Hue. It has the same states and transitions as the zone light. Each "on" state picks its own source for the values and its colour mode (`color_mode`): `Temperature` (the device gets a colour temperature, white) or `HueSaturation` (the device gets a hue and a saturation, a colour). Commands that send the other kind of colour skip it.
+
+| State | brightness / hue / saturation / temperature read from | `color_mode` |
+|-------|---------------------------------------------------------|--------------|
+| On | `appliance.light.event.circadian_rhythm.*` (circadian rhythm, scheduled during the day) | `Temperature` |
+| Forced On | `appliance.light.event.*` (the values the user sets) | `Temperature` |
+| Alarmed On | `appliance.light.event.alarm.brightness/hue/saturation` (default red: 100%, 0°, 100%) | `HueSaturation` |
+| Off, Forced Off, Alarmed Off | light is off; values as Forced On | — |
+
+Unlike the zone light, the forced events are `appliance.light.indoor.dimmerable.event.forced`, the ones the Home Assistant and KNX triggers of hue lights send. Only `On`, `Off` and `Not` move the light; `CircadianRhythm`, `LuxBalance` and `Show` leave the state unchanged.
+
+### Monitored events
+
+| Event | Values |
+|-------|--------|
+| `event.presence` | `On`, `Off` |
+| `event.courtesy` | `On`, `Off` |
+| `event.sun.brightness` | `Bright`, `Dark`, `DeepDark` |
+| `event.alarm.armed` | `On`, `Off` |
+| `event.toggle` | `On`, `Off` |
+| `appliance.light.indoor.dimmerable.event.forced` | `Not`, `On`, `Off` (`CircadianRhythm`, `LuxBalance`, `Show`: no transition) |
+| `appliance.light.event.brightness/hue/saturation/temperature` | int (user values) |
+| `appliance.light.event.circadian_rhythm.brightness/hue/saturation/temperature` | int (circadian values) |
+| `appliance.light.event.alarm.brightness/hue/saturation` | int (alarm values) |
+
+### State machine
+
+Same diagram and transitions summary as [Light — Zone](#2-light--zone), with `forced` meaning `appliance.light.indoor.dimmerable.event.forced`.
+
