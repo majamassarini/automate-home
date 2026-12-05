@@ -38,6 +38,7 @@ class TestSerialization(unittest.TestCase):
         appliances.append(home.appliance.light.Appliance("", []))
         appliances.append(home.appliance.light.presence.Appliance("", []))
         appliances.append(home.appliance.light.zone.Appliance("", []))
+        appliances.append(home.appliance.light.zone.hue.Appliance("", []))
         appliances.append(
             home.appliance.light.indoor.dimmerable.Appliance("", [])
         )
@@ -61,6 +62,21 @@ class TestSerialization(unittest.TestCase):
         serialization = json.dumps(hue, cls=self._encoder)
         a = json.loads(serialization, object_hook=self._decoder)
         self.assertEqual(a.state.compute(), "Off")
+
+    def test_zone_hue_alarm_values_deserialization(self):
+        light = home.appliance.light.zone.hue.Appliance(
+            "",
+            [
+                home.appliance.light.event.alarm.hue.Event(240),
+                home.event.alarm.armed.Event.On,
+            ],
+        )
+        light.notify(home.event.presence.Event.On)
+        serialization = json.dumps(light, cls=self._encoder)
+        a = json.loads(serialization, object_hook=self._decoder)
+        self.assertEqual(a.state.compute(), "Alarmed On")
+        self.assertEqual(a.state.hue, 240)
+        self.assertEqual(a.state.saturation, 100)
 
     def test_performer_serialization(self):
         performer = home.Performer(

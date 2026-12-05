@@ -88,6 +88,28 @@ class IsNotShowing:
         return False
 
 
+class TemperatureColorMode:
+    """
+    The light shows white at its color temperature:
+    its hue and saturation are not sent to the device.
+    """
+
+    @property
+    def color_mode(self) -> str:
+        return "Temperature"
+
+
+class HueSaturationColorMode:
+    """
+    The light shows the color of its hue and saturation:
+    its color temperature is not sent to the device.
+    """
+
+    @property
+    def color_mode(self) -> str:
+        return "HueSaturation"
+
+
 class IsOpened:
     @property
     def is_opened(self) -> bool:

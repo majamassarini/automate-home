@@ -22,6 +22,7 @@ from home.redis.gateway.serialization import (
     volume_scale,
     playlist,
     circadian_rhythm,
+    alarm,
     lux_balancing,
     show,
     fade_in,
@@ -48,6 +49,10 @@ class Encoder(json.JSONEncoder):
                     circadian_rhythm.brightness.Serializer(),
                 ),
                 (
+                    home.appliance.light.event.alarm.brightness.Event,
+                    alarm.brightness.Serializer(),
+                ),
+                (
                     home.appliance.light.event.lux_balancing.brightness.Event,
                     lux_balancing.brightness.Serializer(),
                 ),
@@ -65,6 +70,10 @@ class Encoder(json.JSONEncoder):
                     circadian_rhythm.hue.Serializer(),
                 ),
                 (
+                    home.appliance.light.event.alarm.hue.Event,
+                    alarm.hue.Serializer(),
+                ),
+                (
                     home.appliance.light.event.show.starting_hue.Event,
                     show.starting_hue.Serializer(),
                 ),
@@ -79,6 +88,10 @@ class Encoder(json.JSONEncoder):
                 (
                     home.appliance.light.event.circadian_rhythm.saturation.Event,
                     circadian_rhythm.saturation.Serializer(),
+                ),
+                (
+                    home.appliance.light.event.alarm.saturation.Event,
+                    alarm.saturation.Serializer(),
                 ),
                 (
                     home.appliance.light.event.show.starting_saturation.Event,
