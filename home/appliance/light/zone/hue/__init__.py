@@ -18,20 +18,18 @@ class Appliance(Parent):
     turned **off** when nobody is there or the sun brightness is high, **forced on/off** by the user,
     **alarmed on/off** (blinking) when someone is detected while the alarm in the light zone is armed.
 
-    Each state that turns the light on chooses where its values come from and its color mode,
-    whether the device gets a color temperature (white) or a hue and a saturation (a color):
+    Each state that turns the light on chooses where its values come from.
+    As for every light, a saturation of 0 means white at the color temperature,
+    any other saturation the color of the hue:
 
     - **On**: the light follows the *circadian rhythm*: brightness, hue, saturation and temperature
       are read from the *home.appliance.light.event.circadian_rhythm.(brightness|hue|saturation|temperature)*
       events, which a scheduler trigger notifies during the day.
-      Color mode: *temperature*.
     - **Forced on**: the light uses the values the user sets: brightness, hue, saturation and temperature
       are read from the *home.appliance.light.event.(brightness|hue|saturation|temperature)* events.
-      Color mode: *temperature*.
     - **Alarmed on**: the light uses the alarm values: brightness, hue and saturation
       are read from the *home.appliance.light.event.alarm.(brightness|hue|saturation)* events,
       red at full brightness by default.
-      Color mode: *hue and saturation*.
     - **Alarmed off**: the off phase of the blinking, the light is off.
 
     This light model reacts to the same events as a zone light, except for the forced events:
@@ -74,8 +72,8 @@ class Appliance(Parent):
     >>> _, new = l.notify(home.appliance.light.event.brightness.Event(70))
     >>> _, new = l.notify(home.event.sun.brightness.Event.DeepDark)
     >>> _, new = l.notify(home.event.presence.Event.On)
-    >>> new.compute(), new.brightness, new.color_mode
-    ('On', 40, 'Temperature')
+    >>> new.compute(), new.brightness
+    ('On', 40)
     >>> _, new = l.notify(home.event.presence.Event.Off)
     >>> new.compute()
     'Off'
@@ -87,8 +85,8 @@ class Appliance(Parent):
     'Off'
     >>> _, new = l.notify(home.event.alarm.armed.Event.On)
     >>> _, new = l.notify(home.event.presence.Event.On)
-    >>> new.compute(), new.brightness, new.hue, new.saturation, new.color_mode
-    ('Alarmed On', 100, 0, 100, 'HueSaturation')
+    >>> new.compute(), new.brightness, new.hue, new.saturation
+    ('Alarmed On', 100, 0, 100)
     """
 
     def _init_state(self):

@@ -11,12 +11,9 @@ from home.appliance.light.zone.hue.state import State as Parent
 from home.appliance.light.zone.state.on import Mixin
 
 
-class State(
-    mixin.TemperatureColorMode, Mixin, mixin.IsOn, mixin.IsNotAlarmed, Parent
-):
+class State(Mixin, mixin.IsOn, mixin.IsNotAlarmed, Parent):
     """
-    Turned on by the system: it follows the circadian rhythm,
-    white at the circadian color temperature.
+    Turned on by the system: it follows the circadian rhythm.
     """
 
     VALUE = "On"

@@ -947,14 +947,14 @@ stateDiagram-v2
 
 **Module:** `home.appliance.light.zone.hue`
 
-A zone light (see [Light — Zone](#2-light--zone)) for a bulb whose brightness, hue, saturation and temperature can be set, such as a Philips Hue. It has the same states and transitions as the zone light. Each "on" state picks its own source for the values and its colour mode (`color_mode`): `Temperature` (the device gets a colour temperature, white) or `HueSaturation` (the device gets a hue and a saturation, a colour). Commands that send the other kind of colour skip it.
+A zone light (see [Light — Zone](#2-light--zone)) for a bulb whose brightness, hue, saturation and temperature can be set, such as a Philips Hue. It has the same states and transitions as the zone light. Each "on" state picks its own source for the values. As for every light, a saturation of 0 means white at the colour temperature, any other saturation the colour of the hue.
 
-| State | brightness / hue / saturation / temperature read from | `color_mode` |
-|-------|---------------------------------------------------------|--------------|
-| On | `appliance.light.event.circadian_rhythm.*` (circadian rhythm, scheduled during the day) | `Temperature` |
-| Forced On | `appliance.light.event.*` (the values the user sets) | `Temperature` |
-| Alarmed On | `appliance.light.event.alarm.brightness/hue/saturation` (default red: 100%, 0°, 100%) | `HueSaturation` |
-| Off, Forced Off, Alarmed Off | light is off; values as Forced On | — |
+| State | brightness / hue / saturation / temperature read from |
+|-------|---------------------------------------------------------|
+| On | `appliance.light.event.circadian_rhythm.*` (circadian rhythm, scheduled during the day) |
+| Forced On | `appliance.light.event.*` (the values the user sets) |
+| Alarmed On | `appliance.light.event.alarm.brightness/hue/saturation` (default red: 100%, 0°, 100%); temperature from `appliance.light.event.temperature` |
+| Off, Forced Off, Alarmed Off | light is off; values as Forced On |
 
 Unlike the zone light, the forced events are `appliance.light.indoor.dimmerable.event.forced`, the ones the Home Assistant and KNX triggers of hue lights send. Only `On`, `Off` and `Not` move the light; `CircadianRhythm`, `LuxBalance` and `Show` leave the state unchanged.
 

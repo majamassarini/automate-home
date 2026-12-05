@@ -11,12 +11,9 @@ from home.appliance.light.zone.hue.state import State as Parent
 from home.appliance.light.zone.state.alarmed.on import Mixin
 
 
-class State(
-    mixin.HueSaturationColorMode, Mixin, mixin.IsAlarmed, mixin.IsOn, Parent
-):
+class State(Mixin, mixin.IsAlarmed, mixin.IsOn, Parent):
     """
-    Someone was detected while the zone is armed: it uses the alarm values,
-    the color of the alarm hue and saturation.
+    Someone was detected while the zone is armed: it uses the alarm values.
     """
 
     VALUE = "Alarmed On"
