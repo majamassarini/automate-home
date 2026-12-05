@@ -40,6 +40,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "home.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "knx": {
                 "formatter": "simple",
@@ -47,6 +48,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "knx.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "lifx": {
                 "formatter": "simple",
@@ -54,6 +56,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "lifx.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "sonos": {
                 "formatter": "simple",
@@ -61,6 +64,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "sonos.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "somfy_sdn": {
                 "formatter": "simple",
@@ -68,6 +72,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "somfy-sdn.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
             "home_assistant": {
                 "formatter": "simple",
@@ -75,6 +80,7 @@ def default_logging_configuration(
                 "filename": os.path.join(logging_dir, "home_assistant.log"),
                 "when": "midnight",
                 "interval": 1,
+                "backupCount": 30,
             },
         },
         "loggers": {
