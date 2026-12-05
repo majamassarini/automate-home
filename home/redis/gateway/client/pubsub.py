@@ -75,12 +75,23 @@ class Connection(object):
                         channel = raw_channel[: -len(suffix)]
                         if channel in self._queues:
                             data = msg["data"]
-                            obj = json.loads(data, object_hook=self._decoder)
                             self._logger.debug(
                                 "read {} from channel {}".format(
                                     data, raw_channel
                                 )
                             )
+                            try:
+                                obj = json.loads(
+                                    data, object_hook=self._decoder
+                                )
+                            except Exception:
+                                # A malformed message must not kill the
+                                # dispatch loop: log it and skip it.
+                                self._logger.exception(
+                                    "could not decode {} from channel {}, "
+                                    "message dropped".format(data, raw_channel)
+                                )
+                                continue
                             await self._queues[channel].put(obj)
 
     async def read(self, channel):

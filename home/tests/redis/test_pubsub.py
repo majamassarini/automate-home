@@ -213,6 +213,33 @@ class TestDispatch(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(received, [{"i": 0}, {"i": 1}, {"i": 2}])
 
+    async def test_undecodable_message_is_logged_and_skipped(self):
+        def decoder(obj):
+            if obj.get("bad"):
+                return int(obj["value"])  # TypeError on None
+            return obj
+
+        conn = Connection(
+            host="localhost",
+            port=6379,
+            encoder=None,
+            decoder=decoder,
+            my_node_name="me",
+            other_nodes_names=["n1"],
+        )
+        bad = _raw("ch from n1", {"bad": True, "value": None})
+        conn._pubsubs["n1"] = _FakePubSub([bad, _raw("ch from n1", {"i": 1})])
+        conn._queues["ch"] = asyncio.Queue()
+
+        with self.assertLogs(
+            "home.redis.gateway.client.pubsub", level="ERROR"
+        ) as logs:
+            item = await self._run_dispatch_until(conn, conn._queues["ch"])
+
+        self.assertEqual(item, {"i": 1})
+        self.assertIn(bad["data"], logs.output[0])
+        self.assertIn("TypeError", logs.output[0])
+
 
 class TestRead(unittest.IsolatedAsyncioTestCase):
     async def test_read_returns_item_placed_by_dispatch(self):
