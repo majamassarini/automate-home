@@ -4,7 +4,8 @@
 #
 # Copyright (C) 2021  Maja Massarini
 
-"""Reloading an appliance from redis (home.redis.gateway.client.appliance).
+"""Reloading an appliance from redis (home.redis.gateway.client.appliance)
+and receiving it from another node (home.Appliance.update).
 
 An event can be disabled for two reasons: to pin its value (appliances.yaml
 events_disabled) or to ignore it for a while (the echo of a command, e.g.
@@ -82,6 +83,52 @@ class TestReloadDisabledEvents(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn(home.event.presence.Event.On, reloaded.events)
         self.assertFalse(reloaded.is_enabled(home.event.presence.Event.Off))
+
+
+def _over_redis(appliance):
+    """The appliance as another node receives it from redis pubsub."""
+    encoder = home.redis.gateway.serialization.Encoder
+    decoder = home.redis.gateway.serialization.Decoder().run
+    return json.loads(json.dumps(appliance, cls=encoder), object_hook=decoder)
+
+
+class TestUpdateDisabledEvents(unittest.TestCase):
+    """An update from another node (home.Appliance.update) keeps the
+    values of the state it receives."""
+
+    def test_an_ignored_echo_does_not_replace_the_received_value(self):
+        received = _sleepy_forced_on_player("Sonos Cucina")
+        received.disable(player_event.forced.Event.Off)
+        local = home.appliance.sound.player.Appliance("Sonos Cucina", [])
+
+        local.update(_over_redis(received))
+
+        self.assertEqual(local.state.VALUE, "Sleepy Forced On")
+        self.assertIn(player_event.forced.Event.On, local.events)
+        self.assertFalse(local.is_enabled(player_event.forced.Event.Off))
+
+    def test_a_reset_from_a_forced_state_is_received(self):
+        local = _sleepy_forced_on_player("Sonos Cucina")
+
+        local.update(
+            _over_redis(
+                home.appliance.sound.player.Appliance("Sonos Cucina", [])
+            )
+        )
+
+        self.assertEqual(local.state.VALUE, "Off")
+
+    def test_a_pinned_value_is_kept(self):
+        sun = home.event.sun.phase.Event
+        forced = home.appliance.sprinkler.event.forced.Event
+        received = home.appliance.sprinkler.Appliance("s", [], [sun.Sunset])
+        received.notify(forced.On)
+        local = home.appliance.sprinkler.Appliance("s", [], [sun.Sunset])
+
+        local.update(_over_redis(received))
+
+        self.assertEqual(local.state.VALUE, "Forced On")
+        self.assertIn(sun.Sunset, local.events)
 
 
 if __name__ == "__main__":

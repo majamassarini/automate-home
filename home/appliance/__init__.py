@@ -162,7 +162,11 @@ class Appliance(metaclass=Registry):
         if (
             new_state.VALUE != other.state.VALUE
         ):  # no event, could be a reset from a forced state
-            new_state = other.state.make(other.state.events, other.events_disabled)  # type: ignore[type-var]
+            # Take the other appliance's state as it is: rebuilding it
+            # with its disabled events would set their values, and an event
+            # disabled to ignore an echo (a player's stop right after play)
+            # is not its type's value.
+            new_state = copy.deepcopy(other.state)
         self._update(new_state)
         return old_state, new_state
 
