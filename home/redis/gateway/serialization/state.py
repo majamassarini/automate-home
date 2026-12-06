@@ -50,8 +50,13 @@ class Deserializer(deserializer.Deserializer):
                                         name, serialization
                                     )
                                 )
-                        state = space(
-                            serialization[cls]["events"],
-                            serialization[cls]["events_disabled"],
-                        )
+                        # The saved events already hold the state's values:
+                        # rebuild them as they were and only mark the
+                        # disabled events. Building the state with
+                        # events_disabled would set their values too, and
+                        # an event disabled to ignore an echo (a player's
+                        # stop right after play) is not its type's value.
+                        state = space(serialization[cls]["events"])
+                        for event in serialization[cls]["events_disabled"]:
+                            state.disable(event)
                         return state

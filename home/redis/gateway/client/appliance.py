@@ -31,13 +31,22 @@ class Client(object):
                     )
                 )
             else:
-                for event in new_appliance.events_disabled:
-                    self._appliance.enable(event)
-                    self._appliance.notify(event)
-                    self._appliance.disable(event)
+                # Restore the stored values first: disabling an event
+                # disables its whole type, so it would block them.
                 for event in new_appliance.events:
                     if not self._appliance.is_notified(event):
                         self._appliance.notify(event)
+                for event in new_appliance.events_disabled:
+                    # A disabled event is notified only when it is the
+                    # stored value of its type. Otherwise it was disabled
+                    # to ignore it for a while (the echo of a command) and
+                    # notifying it would change the appliance: a player
+                    # saved in Forced On while its stop echo was disabled
+                    # was reloaded Off.
+                    if event in new_appliance.events:
+                        self._appliance.enable(event)
+                        self._appliance.notify(event)
+                    self._appliance.disable(event)
 
     async def notify(self, appliance):
         await self._pubsub_connection.write(self._id, appliance)
