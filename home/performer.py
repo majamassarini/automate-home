@@ -143,17 +143,30 @@ class Performer(object):
         Update the contained *Appliance State* through the given
         protocol message description.
 
+        A trigger that fails is logged and skipped: the state changes
+        made by the other triggers are kept and returned, so that the
+        caller still saves and acts on them.
+
         :param description: a protocol message description
         :return: (old Appliance State, new Appliance State)
         """
         old_states = list()
         new_states = list()
         for trigger in self._triggers:
-            triggered = trigger.is_triggered(description)
-            if triggered:
-                old_state, new_state = self._appliance.update_by(
-                    trigger, description
+            try:
+                triggered = trigger.is_triggered(description)
+                if triggered:
+                    old_state, new_state = self._appliance.update_by(
+                        trigger, description
+                    )
+            except Exception:
+                self._logger.exception(
+                    "Performer {} not updated by Trigger {}".format(
+                        self.name, trigger
+                    )
                 )
+                continue
+            if triggered:
                 old_states.append(old_state)
                 new_states.append(new_state)
                 try:
