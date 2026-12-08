@@ -104,6 +104,12 @@ def load_tests(loader, tests, ignore):
             home.appliance.sound.player.event.fade_out.volume_scale
         )
     )
+    tests.addTests(
+        doctest.DocTestSuite(home.appliance.sound.player.event.greeting)
+    )
+    tests.addTests(
+        doctest.DocTestSuite(home.appliance.sound.player.state.greeting.state)
+    )
     tests.addTests(doctest.DocTestSuite(home.appliance.attribute.mixin))
     tests.addTests(doctest.DocTestSuite(home.appliance.thermostat.presence))
     tests.addTests(

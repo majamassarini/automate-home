@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+import home
+from home.appliance.callable import Callable
+
+
+class Presence(Callable):
+    def run(self, event, state):
+        if event == home.event.presence.Event.Off:
+            state = self.get_new_state(state, "off")
+        return state
+
+
+class Forced(Callable):
+    """Only a forced off ends a greeting: the device echoes its play as a
+    forced on, like in the *fade in* state."""
+
+    def run(self, event, state):
+        if event == state.forced_enum.Off:
+            state = self.get_new_state(state, "forced_off")
+        return state

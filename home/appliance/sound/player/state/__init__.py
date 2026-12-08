@@ -79,6 +79,10 @@ class Sleepiness(DoNothing):
     pass
 
 
+class Greeting(DoNothing):
+    pass
+
+
 class Mixin(object):
     def init_callables(self):
         callables = {
@@ -105,6 +109,7 @@ class Mixin(object):
             type(home_event.elapsed.Event.Off): Elapsed(),
             type(home_event.sleepiness.Event.Awake): Sleepiness(),
             type(home_event.presence.Event.Off): Presence(),
+            type(event.greeting.Event.Off): Greeting(),
         }
 
         self._callables.update(callables)
@@ -142,6 +147,7 @@ class State(Parent, Mixin, attribute.mixin.Volume, attribute.mixin.Playlist):
         home_event.sleepiness.Event.Sleepy,
         home_event.presence.Event.Off,
         home_event.elapsed.Event.Off,
+        event.greeting.Event.Off,
         event.forced.Event.Not,
     ]
 
@@ -150,4 +156,10 @@ class State(Parent, Mixin, attribute.mixin.Volume, attribute.mixin.Playlist):
         return event.forced.Event
 
 
-from home.appliance.sound.player.state import forced, off, fade_in, fade_out
+from home.appliance.sound.player.state import (
+    forced,
+    off,
+    fade_in,
+    fade_out,
+    greeting,
+)

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+import home
+
+
+class Event(home.event.Enum):
+    """
+    Whether this morning the sound player greets whoever gets up, instead of
+    waking them up at a fixed time.
+
+    - *On*: a sound player in the *off* state moves to the *greeting* state
+      when someone is up (*home.event.presence.Event.On*), and an *awake*
+      event doesn't start a *fade in*;
+    - *Off*: an *awake* event starts a *fade in*, presence starts nothing.
+
+    >>> Event.On
+    <Event.On: 'On'>
+    """
+
+    On = "On"
+    Off = "Off"
