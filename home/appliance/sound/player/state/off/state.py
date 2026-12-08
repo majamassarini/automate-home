@@ -17,6 +17,15 @@ class Mixin(object):
             type(home.event.sleepiness.Event.Awake): _callable.Sleepiness(
                 fade_in=self.fade_in
             ),
+            type(home.event.presence.Event.On): _callable.Greets(
+                greeting=self.greeting
+            ),
+            type(event.greeting.Event.On): _callable.Greets(
+                greeting=self.greeting
+            ),
+            type(home.event.elapsed.Event.Off): _callable.Greets(
+                greeting=self.greeting
+            ),
             self.forced_enum: _callable.Forced(
                 forced_on=self.forced_on,
                 forced_circadian_rhythm=self.forced_circadian_rhythm,
@@ -51,5 +60,6 @@ class State(
             home.appliance.sound.player.state.forced.sleepy_on.State
         )
         self.fade_in = home.appliance.sound.player.state.fade_in.State
+        self.greeting = home.appliance.sound.player.state.greeting.State
 
         super(State, self).__init__(events, events_disabled)

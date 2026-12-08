@@ -12,4 +12,5 @@ from home.appliance.sound.player.event import (
     forced,
     fade_in,
     fade_out,
+    greeting,
 )

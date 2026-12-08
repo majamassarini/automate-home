@@ -396,6 +396,63 @@ class ScaledVolume:
         self.update_by(event(value))  # type: ignore[attr-defined]
 
 
+class InterpolatedVolume:
+    """
+    The volume played moves from a starting volume (STARTING_VOLUME_EVENT) to
+    the stored volume (VOLUME_EVENT) as a percentage (VOLUME_SCALE_EVENT)
+    goes from 0 to 100, so a state can ramp between two volumes the user
+    already set without values of its own.
+
+    The setter receives the volume reported by the device. A report equal to
+    the played volume is the echo of our own command and changes nothing. A
+    different report is a user's change: it becomes the stored volume and
+    the ramp ends (the percentage goes to 100), so the next step doesn't
+    undo it.
+
+    >>> import home
+    >>> event = home.appliance.sound.player.event
+    >>> State = home.appliance.sound.player.state.greeting.State
+    >>> state = State([event.fade_in.volume.Event(15), event.volume.Event(35)])
+    >>> state = state.next(event.fade_in.volume_scale.Event(0))
+    >>> state.volume
+    15
+    >>> state = state.next(event.fade_in.volume_scale.Event(50))
+    >>> state.volume
+    25
+    >>> state = state.next(event.fade_in.volume_scale.Event(100))
+    >>> state.volume
+    35
+    >>> state = state.next(event.fade_in.volume_scale.Event(50))
+    >>> state.volume = 25
+    >>> state.volume
+    25
+    >>> state.volume = 20
+    >>> state.volume
+    20
+    >>> state = state.next(event.fade_in.volume_scale.Event(50))
+    >>> state.volume
+    18
+    """
+
+    @property
+    def volume(self) -> int:
+        start = lookup_value(self.STARTING_VOLUME_EVENT, self._events.items())  # type: ignore[attr-defined]
+        end = lookup_value(self.VOLUME_EVENT, self._events.items())  # type: ignore[attr-defined]
+        scale = lookup_value(self.VOLUME_SCALE_EVENT, self._events.items())  # type: ignore[attr-defined]
+        if start is None or scale is None:
+            return end
+        return round(start + (end - start) * scale / 100)
+
+    @volume.setter
+    def volume(self, value: int):
+        if value == self.volume:
+            return
+        volume = lookup(self.VOLUME_EVENT, self._events.items())  # type: ignore[attr-defined]
+        scale = lookup(self.VOLUME_SCALE_EVENT, self._events.items())  # type: ignore[attr-defined]
+        self.update_by(volume(value))  # type: ignore[attr-defined]
+        self.update_by(scale(100))  # type: ignore[attr-defined]
+
+
 class Setpoint:
     @property
     def setpoint(self) -> float:
