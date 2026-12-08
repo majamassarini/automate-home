@@ -17,6 +17,7 @@ class Mixin(object):
             type(home.event.presence.Event.Off): _callable.Presence(
                 off=self.off
             ),
+            type(event.greeting.Event.Off): _callable.Greeting(off=self.off),
             self.forced_enum: _callable.Forced(
                 forced_off=self.forced_off,
             ),
@@ -38,8 +39,8 @@ class State(
     the *fade in volume* to the regular *volume* as the *fade in volume
     scale* goes from 0 to 100.
 
-    It has no end of its own: the user forces it off, or nobody is there any
-    more.
+    It has no end of its own: the greeting window closes, the user forces it
+    off, or nobody is there any more.
 
     >>> import home
     >>> event = home.appliance.sound.player.event
@@ -51,7 +52,7 @@ class State(
     >>> greeting.next(home.event.elapsed.Event.On).compute()
     'Greeting'
     >>> greeting.next(event.greeting.Event.Off).compute()
-    'Greeting'
+    'Off'
     >>> greeting.next(event.forced.Event.Off).compute()
     'Forced Off'
     >>> greeting.next(home.event.presence.Event.Off).compute()
