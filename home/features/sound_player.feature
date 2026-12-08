@@ -313,7 +313,7 @@ Feature: A sound player appliance
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | event.sleepiness.Event.Awake                              | sound.player.state.greeting   |
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | event.sleepiness.Event.Asleep                             | sound.player.state.greeting   |
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | event.elapsed.Event.On                                    | sound.player.state.greeting   |
-      | On       | On       | Off     | Sleepy     | sound.player.state.greeting | appliance.sound.player.event.greeting.Event.Off           | sound.player.state.greeting   |
+      | On       | On       | Off     | Sleepy     | sound.player.state.greeting | appliance.sound.player.event.greeting.Event.Off           | sound.player.state.off        |
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | appliance.sound.player.event.forced.Event.On              | sound.player.state.greeting   |
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | appliance.sound.player.event.forced.Event.CircadianRhythm | sound.player.state.greeting   |
       | On       | On       | Off     | Sleepy     | sound.player.state.greeting | appliance.sound.player.event.forced.Event.Not             | sound.player.state.greeting   |

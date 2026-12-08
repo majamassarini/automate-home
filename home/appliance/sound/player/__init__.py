@@ -30,8 +30,8 @@ class Appliance(Parent):
     The system puts the sound player in a **greeting** state, instead, when it greets whoever gets up:
     while *greeting* is on, the sound player waits for someone to be up rather than waking them,
     then plays the regular playlist ramping from the *fade in volume* to the regular *volume*.
-    A greeting has no end of its own: the user (or a scheduled forced off) forces it off, or
-    nobody is there any more.
+    A greeting has no end of its own: the greeting window closes (*greeting* off), the user forces
+    it off, or nobody is there any more.
 
     The system puts the sound player in a **fade out** state if the sound player is forced on or forced in a circadian
     rhythm state and its time for the user to go to bed.
@@ -109,7 +109,8 @@ class Appliance(Parent):
       - *home.appliance.sound.player.event.greeting.Event.On* -> an *off* sound player moves to a *greeting*
         state once someone is up (*presence on*) and it hasn't played yet (*elapsed off*); an *awake* event
         doesn't start a *fade in*.
-      - *home.appliance.sound.player.event.greeting.Event.Off* -> an *awake* event starts a *fade in*.
+      - *home.appliance.sound.player.event.greeting.Event.Off* -> an *awake* event starts a *fade in*; a
+        sound player in a *greeting* state moves to the *off* state, while any other state ignores it.
 
     - **home.appliance.sound.player.event.fade_out.playlist.Event**: tells the system the playlist to be used,
       when the sound player is in a *fade out* state

@@ -15,7 +15,9 @@ class Event(home.event.Enum):
     - *On*: a sound player in the *off* state moves to the *greeting* state
       when someone is up (*home.event.presence.Event.On*), and an *awake*
       event doesn't start a *fade in*;
-    - *Off*: an *awake* event starts a *fade in*, presence starts nothing.
+    - *Off*: an *awake* event starts a *fade in*, presence starts nothing,
+      and a sound player in the *greeting* state moves to the *off* state
+      (any other state ignores it).
 
     >>> Event.On
     <Event.On: 'On'>

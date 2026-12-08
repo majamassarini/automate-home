@@ -860,7 +860,7 @@ stateDiagram-v2
 
 A multi-mode audio system with sleep-cycle awareness. When the occupant wakes up (`sleepiness=Awake`) it starts a **Fade In** (gradual volume ramp-up), timed by an elapsed event. When the occupant falls asleep from a forced-on state it starts a **Fade Out**. Each fade plays a percentage of its own volume (`fade_in.volume_scale` of `fade_in.volume`, `fade_out.volume_scale` of `fade_out.volume`, default 100), so the steps are percentages and the full level is configured once per player. The user can force a fixed playlist/volume (**Forced On**) or an adaptive circadian-rhythm playlist (**Forced Circadian Rhythm**) at any time. A separate **Forced Off** state lets the user suppress the automatic wake-up fade-in. While forced on, if the occupant becomes sleepy (`sleepiness=Sleepy`) the player moves to a **Sleepy Forced On** state, keeping the same fixed playlist but switching to the sleepy volume, played at the percentage given by `volume_scale` (default 100, used to fade it out without losing the sleepy volume); from there an `Awake` event returns it to **Forced On** and an `Asleep` event starts a **Fade Out**.
 
-A player can instead **greet** whoever gets up: while `greeting=On` (set per player and per morning by the configuration), an `Awake` event doesn't start a Fade In, and the player enters **Greeting** once someone is up (`presence=On`) and it hasn't played yet (`elapsed=Off`), whichever of the three arrives last. Greeting plays the regular playlist, ramping from `fade_in.volume` to `volume` as `fade_in.volume_scale` goes from 0 to 100. It has no end of its own: a forced Off (the user, or a scheduled one) or `presence=Off` ends it. Like Fade In, it ignores the other forced events, since the device echoes its play as a forced On.
+A player can instead **greet** whoever gets up: while `greeting=On` (set per player and per morning by the configuration), an `Awake` event doesn't start a Fade In, and the player enters **Greeting** once someone is up (`presence=On`) and it hasn't played yet (`elapsed=Off`), whichever of the three arrives last. Greeting plays the regular playlist, ramping from `fade_in.volume` to `volume` as `fade_in.volume_scale` goes from 0 to 100. It has no end of its own: `greeting=Off` (the window closes: it lands in Off, and every other state ignores it, so it never stops a radio the user turned on), a forced Off (the user) or `presence=Off` ends it. Like Fade In, it ignores the other forced events, since the device echoes its play as a forced On.
 
 ### Monitored events
 
@@ -888,6 +888,7 @@ stateDiagram-v2
     FadeIn --> ForcedOff   : forced=Off
 
     Greeting --> Off       : presence=Off
+    Greeting --> Off       : greeting=Off
     Greeting --> ForcedOff : forced=Off
 
     ForcedOn --> SleepyForcedOn : sleepiness=Sleepy ∧ presence=On
@@ -933,6 +934,7 @@ stateDiagram-v2
 | Fade In | presence=Off | — | Off |
 | Fade In | forced=Off | — | Forced Off |
 | Greeting | presence=Off | — | Off |
+| Greeting | greeting=Off | — | Off |
 | Greeting | forced=Off | — | Forced Off |
 | Forced On | sleepiness=Sleepy | presence=On | Sleepy Forced On |
 | Forced On | sleepiness=Asleep | presence=On | Fade Out |
