@@ -13,11 +13,14 @@ import yaml
 
 from abc import ABC, abstractmethod
 
+from home.builder import values
+
 
 class Builder(ABC):
     def __init__(self, yaml_dir, *args, **kwargs):
         self._yaml_dir = yaml_dir
         self._logging = logging.getLogger(__name__)
+        values.add_constructors(yaml_dir)
 
     @abstractmethod
     def run(self):
