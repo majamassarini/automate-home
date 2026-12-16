@@ -25,7 +25,6 @@ kind: appliance
 name: Sonos Bagno
 type: sound.player
 collection: Sound Players
-events: []
 ```
 
 There is no `metadata` and no `apiVersion`. There is one home, so there are
@@ -82,11 +81,13 @@ wiring are kept compatible by a generated contract lock
 |---|---|---|
 | `name` | yes | unique appliance name |
 | `type` | yes | appliance type: today's tag without `!` and `.Appliance` (`!sound.player.Appliance` → `sound.player`) |
-| `collection` | yes, for now | the collection the web UI groups it under (today's top-level key in `appliances.yaml`) |
-| `events` | yes, for now | the events that initialize its state (today's `events`) |
+| `collection` | yes | the collection the web UI groups it under (today's top-level key in `appliances.yaml`) |
+| `events` | no, default `[]` | the events that initialize its state (today's `events`) |
 
-Whether `collection` and `events` get defaults is an open question (see the
-end of this document).
+`collection` has no default: the web UI lists appliances only through their
+collection, so an appliance without one would not appear there. `events` is
+empty for most appliances (97 of homino's 112), so it is left out unless the
+appliance starts from given events.
 
 ### `performer`
 
@@ -533,10 +534,3 @@ adding a seventh player doesn't touch this file.
     - sound players commands for wakeup bath
     - sound players commands for wakeup cucina sala
 ```
-
-## Open questions
-
-- **Defaults for `collection` and `events` on `appliance`.** Should they be
-  optional, defaulting to no collection and `[]`? Today every appliance
-  writes `events: []` when it has no initial events. Until this is decided,
-  both are required.
