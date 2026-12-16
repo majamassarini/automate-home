@@ -125,8 +125,12 @@ send to it with `for groups`.
 **References:**
 - every name in `for groups` names a `group`;
 - every name in `for performers` names a `performer`;
-- the type's own performer references (`when triggered performers`,
-  `unless before triggered performers`, …) name performers, as today.
+- the type's own performer references name a performer or a group, as
+  today: `when triggered performers`, `unless before triggered performers`,
+  `to performers`, `when A is triggered by performer`, `and B is triggered by
+  performer`, `and A is not reset by performer` and `and B is not reset by
+  performer`. These fields say which performers' protocol triggers start the
+  schedule, not who receives its events, so they keep their meaning.
 
 A schedule with both lists empty sends to nobody; `ah validate` warns about it.
 
