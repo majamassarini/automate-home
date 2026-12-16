@@ -315,6 +315,52 @@ When an *Appliance* model has been defined together with the *Performers* that c
 both the *Appliance* and the *Performers* can be **easily reused by simply changing the
 Protocol Triggers and Protocol Commands** and, if needed, customizing the *Appliance* and *Performer* names.
 
+Addresses and secrets
+---------------------
+
+A protocol address or a secret value can be written once, in a file of its own, and referred to by key
+from any configuration file:
+
+ * ``!address <key>`` is replaced by the value at ``<key>`` in ``addresses.yaml``;
+ * ``!secret <key>`` is replaced by the value at ``<key>`` in ``secrets.yaml``.
+
+Both files are in the configuration directory, next to ``appliances.yaml``. A key is a dotted path
+through nested mappings::
+
+   # addresses.yaml
+   knx:
+     luce_cucina: 0x0E51
+   lifx:
+     studio:
+       ip: "172.31.10.230"
+       port: 56700
+
+   # secrets.yaml
+   latitude: 45.5
+
+   # performer/luci.yaml
+   - !Performer
+     name: "luce cucina"
+     for appliance: "luce cucina"
+     triggers:
+       - !knx_plugin.trigger.dpt_switch.On {addresses: [!address knx.luce_cucina]}
+     commands:
+       - !lifx_plugin.command.SetColor
+         addresses: [[!address lifx.studio.ip, !address lifx.studio.port]]
+
+   # scheduler_triggers/sole.yaml
+   - !sun.sunrise.Trigger
+     name: "sunrise"
+     notify more events: []
+     latitude: !secret latitude
+     longitude: !secret longitude
+
+A value keeps the type it has in its file: ``0x0E51`` unquoted is the integer 3665, ``"172.31.10.230"`` a string.
+A file is read only if one of its keys is used. A key missing from its file, or a missing file,
+is reported with the key, the file and the line that uses it, like any other error in a configuration file.
+
+Keep ``secrets.yaml`` out of version control.
+
 .. raw:: latex
 
     \clearpage
