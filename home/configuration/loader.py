@@ -275,6 +275,54 @@ class LegacyLayout(_Reader):
 
     Group membership is moved to the performers (``in groups``) and every
     ``!schedule`` to its schedule (``for groups`` or ``for performers``).
+
+    >>> import tempfile, textwrap
+    >>> root = Path(tempfile.mkdtemp())
+    >>> def write(name, content):
+    ...     path = root / name
+    ...     path.parent.mkdir(parents=True, exist_ok=True)
+    ...     _ = path.write_text(textwrap.dedent(content))
+    >>> write("appliances.yaml", '''
+    ...     !Appliances
+    ...     Sound Players:
+    ...       - !sound.player.Appliance {name: Sonos Bagno, events: [ ]}
+    ... ''')
+    >>> write("performer/sonos.yaml", '''
+    ...     - !Performer
+    ...       name: sonos commands bath
+    ...       for appliance: Sonos Bagno
+    ...       triggers: [ ]
+    ...       commands: [ ]
+    ... ''')
+    >>> write("performers/sonos.yaml", '''
+    ...     wakeup players: [sonos commands bath, sonos commands kitchen]
+    ... ''')
+    >>> write("scheduler_triggers/wakeup.yaml", '''
+    ...     - !cron.Trigger {name: wake up, hour: 7}
+    ... ''')
+    >>> write("scheduler/wakeup.yaml", '''
+    ...     - !schedule {trigger: wake up, for performers: wakeup players}
+    ... ''')
+
+    :func:`load` recognises the layout from ``appliances.yaml``:
+
+    >>> LegacyLayout.is_used_by(root)
+    True
+    >>> configuration = load(root)
+    >>> configuration.performer("sonos commands bath").in_groups
+    ['wakeup players']
+    >>> wake_up = configuration.schedule("wake up")
+    >>> wake_up.type, wake_up.for_groups, wake_up.fields
+    ('cron', ['wakeup players'], {'hour': 7})
+
+    A group member that doesn't exist is a problem:
+
+    >>> for problem in configuration.problems:
+    ...     print(textwrap.fill(str(problem), 70))
+    performers/sonos.yaml:2: group 'wakeup players' lists performer 'sonos
+    commands kitchen', which doesn't exist
+    >>> import shutil
+    >>> shutil.rmtree(root)
     """
 
     APPLIANCES_FILE_NAME = "appliances.yaml"
@@ -345,6 +393,9 @@ class LegacyLayout(_Reader):
         path = self._root / self.APPLIANCES_FILE_NAME
         for loader, node in self._documents(path, configuration):
             if not isinstance(node, yaml.MappingNode):
+                configuration.problem(
+                    self._source(path, node), "not a mapping"
+                )
                 continue
             for key, appliances in node.value:
                 collection = loader.construct_object(key)
@@ -388,6 +439,9 @@ class LegacyLayout(_Reader):
         for path in self._files(self._root / "performers"):
             for loader, node in self._documents(path, configuration):
                 if not isinstance(node, yaml.MappingNode):
+                    configuration.problem(
+                        self._source(path, node), "not a mapping"
+                    )
                     continue
                 for key, value in node.value:
                     name = loader.construct_object(key)
@@ -444,7 +498,13 @@ class LegacyLayout(_Reader):
 
 
 def _type(tag: str, suffix: str) -> str:
-    """``!sound.player.Appliance`` -> ``sound.player``."""
+    """The type in a tag.
+
+    >>> _type("!sound.player.Appliance", ".Appliance")
+    'sound.player'
+    >>> _type("!protocol.delay.own_events.Trigger", ".Trigger")
+    'protocol.delay.own_events'
+    """
     tag = tag[1:]
     return tag[: -len(suffix)] if tag.endswith(suffix) else tag
 

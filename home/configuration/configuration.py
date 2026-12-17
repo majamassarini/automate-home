@@ -25,7 +25,11 @@ Resource = Union[Appliance, Performer, Group, Schedule]
 
 @dataclass(frozen=True)
 class Problem:
-    """Something wrong in a configuration, where it is written."""
+    """Something wrong in a configuration, where it is written.
+
+    >>> print(Problem(Source("a.yaml", 3), "'y' needs 'collection'"))
+    a.yaml:3: 'y' needs 'collection'
+    """
 
     source: Source
     message: str
@@ -42,6 +46,70 @@ class Configuration(object):
     The problems found while reading it (a duplicate name, a reference to
     a resource that doesn't exist) are collected in :attr:`problems`
     instead of being raised one by one.
+
+    A configuration is usually read with :func:`home.configuration.load`,
+    but it can be built in code:
+
+    >>> import datetime
+    >>> here = Source("bagno.yaml", 1)
+    >>> configuration = Configuration(addresses={})
+    >>> configuration.add(
+    ...     Appliance("Sonos Bagno", "sound.player", "Sound Players", [], here)
+    ... )
+    >>> configuration.add(Group("wakeup players", None, here))
+    >>> configuration.add(
+    ...     Performer(
+    ...         "sonos commands bath",
+    ...         "Sonos Bagno",
+    ...         ["wakeup players"],
+    ...         [],
+    ...         [],
+    ...         here,
+    ...     )
+    ... )
+    >>> configuration.add(
+    ...     Schedule(
+    ...         "christmas",
+    ...         "date",
+    ...         ["wakeup players"],
+    ...         ["sonos commands kitchen"],
+    ...         {"run_date": datetime.date(2026, 12, 25)},
+    ...         Source("christmas.yaml", 1),
+    ...     )
+    ... )
+
+    A second resource with the same kind and name is a problem; the first
+    one is kept:
+
+    >>> configuration.add(
+    ...     Appliance("Sonos Bagno", "light", "Lights", [], Source("x.yaml", 4))
+    ... )
+    >>> [a.type for a in configuration.appliances]
+    ['sound.player']
+
+    :meth:`check` adds a problem for every dangling reference:
+
+    >>> import textwrap
+    >>> configuration.check()
+    >>> for problem in configuration.problems:
+    ...     print(textwrap.fill(str(problem), 70))
+    christmas.yaml:1: schedule 'christmas' sends to performer 'sonos
+    commands kitchen', which doesn't exist
+    x.yaml:4: appliance 'Sonos Bagno' is already defined at bagno.yaml:1
+
+    The queries follow the references:
+
+    >>> [g.name for g in configuration.groups]
+    ['wakeup players']
+    >>> [p.name for p in configuration.performers_in("wakeup players")]
+    ['sonos commands bath']
+    >>> [s.name for s in configuration.schedules_for("sonos commands bath")]
+    ['christmas']
+
+    :meth:`dump` gives plain data, a date included:
+
+    >>> configuration.dump()[-1]["run_date"]
+    {'!!date': '2026-12-25'}
     """
 
     def __init__(self, addresses: Dict[str, Any]):

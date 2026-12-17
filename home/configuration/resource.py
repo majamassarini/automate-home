@@ -19,7 +19,11 @@ from typing import Any, ClassVar, Dict, List, Optional
 @dataclass(frozen=True)
 class Source:
     """Where a resource is written: a file of the configuration and a
-    line."""
+    line.
+
+    >>> print(Source("sonos/bagno.yaml", 12))
+    sonos/bagno.yaml:12
+    """
 
     path: str  # relative to the configuration directory, with "/"
     line: int  # from 1
@@ -30,7 +34,20 @@ class Source:
 
 class Tagged(object):
     """A tagged YAML value, kept as its tag and its value, e.g.
-    ``!knx_plugin.trigger.dpt_switch.On {addresses: [...]}``."""
+    ``!knx_plugin.trigger.dpt_switch.On {addresses: [...]}``.
+
+    Two tagged values are equal when tag and value are:
+
+    >>> off = Tagged("switch.Event.Off", "")
+    >>> off
+    !switch.Event.Off ''
+    >>> off == Tagged("switch.Event.Off", "")
+    True
+    >>> off == Tagged("switch.Event.On", "")
+    False
+    >>> Tagged("address", "knx.sonos_bagno_switch")
+    !address 'knx.sonos_bagno_switch'
+    """
 
     __slots__ = ("tag", "value")
 
@@ -55,6 +72,25 @@ class Tagged(object):
 
 @dataclass
 class Appliance:
+    """
+    A device's state machine (``kind: appliance``).
+
+    Where it is written isn't part of it: the same appliance read from
+    two files is equal.
+
+    >>> bagno = Appliance(
+    ...     "Sonos Bagno", "sound.player", "Sound Players", [],
+    ...     Source("bagno.yaml", 1),
+    ... )
+    >>> bagno.spec()
+    {'type': 'sound.player', 'collection': 'Sound Players', 'events': []}
+    >>> bagno == Appliance(
+    ...     "Sonos Bagno", "sound.player", "Sound Players", [],
+    ...     Source("all.yaml", 40),
+    ... )
+    True
+    """
+
     KIND: ClassVar[str] = "appliance"
 
     name: str
@@ -73,6 +109,26 @@ class Appliance:
 
 @dataclass
 class Performer:
+    """
+    The triggers and commands connecting an appliance to a device
+    (``kind: performer``). It receives the events of the schedules sent
+    to it directly or to one of its groups.
+
+    >>> commands = Performer(
+    ...     "sonos commands bath",
+    ...     "Sonos Bagno",
+    ...     ["wakeup players", "bath players"],
+    ...     [],
+    ...     [Tagged("soco_plugin.command.Play", {"addresses": ["bagno"]})],
+    ...     Source("bagno.yaml", 6),
+    ... )
+    >>> spec = commands.spec()
+    >>> spec["in groups"]  # in any order, so sorted
+    ['bath players', 'wakeup players']
+    >>> spec["commands"]
+    [!soco_plugin.command.Play {'addresses': ['bagno']}]
+    """
+
     KIND: ClassVar[str] = "performer"
 
     name: str
@@ -93,6 +149,14 @@ class Performer:
 
 @dataclass
 class Group:
+    """
+    A channel that performers join and schedules send to
+    (``kind: group``).
+
+    >>> Group("wakeup players", None, Source("bagno.yaml", 1)).spec()
+    {'description': None}
+    """
+
     KIND: ClassVar[str] = "group"
 
     name: str
@@ -105,6 +169,37 @@ class Group:
 
 @dataclass
 class Schedule:
+    """
+    When to send which events, and to whom (``kind: schedule``). Its
+    type's own fields are kept as written.
+
+    >>> turn_off = Schedule(
+    ...     "turn sonos off after 1 hours",
+    ...     "protocol.delay.own_events",
+    ...     [],
+    ...     ["sonos commands bath"],
+    ...     {
+    ...         "when triggered performers": "sonos triggers bath",
+    ...         "timeout seconds": 3600,
+    ...         "notify events": [Tagged("switch.Event.Off", "")],
+    ...     },
+    ...     Source("wakeup.yaml", 8),
+    ... )
+    >>> for field, value in turn_off.spec().items():
+    ...     print("{}: {}".format(field, value))
+    when triggered performers: sonos triggers bath
+    timeout seconds: 3600
+    notify events: [!switch.Event.Off '']
+    type: protocol.delay.own_events
+    for groups: []
+    for performers: ['sonos commands bath']
+
+    The performers whose protocol triggers start it:
+
+    >>> turn_off.performer_references()
+    ['sonos triggers bath']
+    """
+
     KIND: ClassVar[str] = "schedule"
 
     # The fields of a schedule type naming the performers whose protocol
