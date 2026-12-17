@@ -38,6 +38,7 @@ class _Empty(home.appliance.State):
     def init_callables(self):
         pass
 
+    @property
     def forced_enum(self):
         return home.Event
 

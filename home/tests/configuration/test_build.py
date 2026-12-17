@@ -153,6 +153,7 @@ class TestHome(Directory):
     def test_a_performer_for_a_missing_appliance_does_nothing(self):
         performer = self.performer("comando forno")
         self.assertEqual("appliance", performer.appliance.name)
+        self.assertIs(home.Event, performer.appliance.forced_enum)
         self.assertEqual([], performer.commands)
 
     def test_groups_hold_their_performers(self):
