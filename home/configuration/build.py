@@ -27,12 +27,26 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import home
-from home.builder.performers import Unknown
 from home.builder.scheduler.trigger import registry as trigger_registry
 from home.builder.values import ADDRESSES_FILE_NAME, SECRETS_FILE_NAME, Values
 from home.configuration.configuration import Configuration
 from home.configuration.resource import Performer, Source, Tagged
 from home.my_home import MyHome
+
+
+class _Empty(home.appliance.State):
+    def init_callables(self):
+        pass
+
+    def forced_enum(self):
+        return home.Event
+
+
+class Unknown(home.appliance.Appliance):
+    """The appliance of a performer whose appliance doesn't exist."""
+
+    def _init_state(self):
+        return _Empty()
 
 
 class BuildError(Exception):

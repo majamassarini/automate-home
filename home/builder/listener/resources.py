@@ -5,35 +5,11 @@
 # Copyright (C) 2021  Maja Massarini
 
 import logging
-import os
-import yaml
 import abc
 
 from home import builder
 from home.performer import Performer
 from home import redis
-
-
-class Builder(builder.performers.Builder):
-
-    PERFORMERS_FILENAME = "performer_for_listeners.yaml"
-
-    def run(self):
-        yaml.add_constructor(
-            "!Performer",
-            lambda loader, node: self.performer_constructor(loader, node),
-        )
-        performers = yaml.load(
-            open(
-                os.path.join(self._yaml_dir, self.PERFORMERS_FILENAME),
-                mode="r",
-            ),
-            Loader=yaml.Loader,
-        )
-        if performers:
-            return performers
-        else:
-            return list()
 
 
 class MyHome(builder.my_home.Yaml):
