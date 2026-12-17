@@ -391,6 +391,113 @@ class TestProblems(unittest.TestCase):
     def test_values_files_are_not_resources(self):
         self.assertEqual([], self.problems({}))
 
+    def test_a_resource_that_isnt_a_mapping_or_has_no_name(self):
+        self.assertEqual(
+            [
+                "a.yaml:1: not a resource: no kind and name",
+                "a.yaml:2: a resource needs a name",
+                "a.yaml:3: 'z' needs 'type'",
+            ],
+            self.problems(
+                {
+                    "a.yaml": """\
+                        - just a string
+                        - {kind: group}
+                        - {kind: schedule, name: z, hour: 7}
+                        """
+                }
+            ),
+        )
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_a_tagged_list_is_kept(self):
+        directory = ConfigurationDirectory(
+            {
+                "a.yaml": """\
+                    kind: schedule
+                    name: z
+                    type: cron
+                    notify events: !sequence [a, b]
+                    """
+            }
+        )
+        self.addCleanup(directory.cleanup)
+        self.assertEqual(
+            Tagged("sequence", ["a", "b"]),
+            configuration.load(directory.root)
+            .schedule("z")
+            .fields["notify events"],
+        )
+
+
+class TestLegacyProblems(unittest.TestCase):
+    APPLIANCES = """\
+        !Appliances
+        Sound Players:
+          - !sound.player.Appliance {name: "Sonos Bagno", events: [ ]}
+        """
+
+    def problems(self, files):
+        files = dict(files)
+        files.setdefault("appliances.yaml", self.APPLIANCES)
+        directory = ConfigurationDirectory(files)
+        self.addCleanup(directory.cleanup)
+        return [str(p) for p in LegacyLayout(directory.root).load().problems]
+
+    def test_a_file_that_isnt_a_list(self):
+        self.assertEqual(
+            ["performer/a.yaml:1: not a list"],
+            self.problems({"performer/a.yaml": "name: x\n"}),
+        )
+
+    def test_an_item_that_isnt_a_mapping_or_misses_a_field(self):
+        self.assertEqual(
+            [
+                "performer/a.yaml:1: not a mapping",
+                "performer/a.yaml:2: needs 'for appliance'",
+            ],
+            self.problems(
+                {"performer/a.yaml": "- x\n- !Performer {name: y}\n"}
+            ),
+        )
+
+    def test_appliances_and_groups_that_arent_mappings(self):
+        self.assertEqual(
+            [
+                "appliances.yaml:1: not a mapping",
+                "performers/a.yaml:1: not a mapping",
+            ],
+            self.problems(
+                {
+                    "appliances.yaml": "- Sonos Bagno\n",
+                    "performers/a.yaml": "- a group\n",
+                }
+            ),
+        )
+
+    def test_a_schedule_for_a_trigger_that_doesnt_exist(self):
+        self.assertEqual(
+            [
+                "scheduler/a.yaml:1: !schedule names scheduler trigger"
+                " 'wake up', which doesn't exist"
+            ],
+            self.problems(
+                {
+                    "scheduler/a.yaml": """\
+                        - !schedule
+                          trigger: wake up
+                          for performers: sonos commands bath
+                        """
+                }
+            ),
+        )
+
+    def test_the_layout_needs_an_appliances_mapping(self):
+        for appliances in (None, "", "- Sonos Bagno\n", "Lights: []\n"):
+            files = {} if appliances is None else {"a.yaml": ""}
+            directory = ConfigurationDirectory(files)
+            self.addCleanup(directory.cleanup)
+            if appliances is not None:
+                (directory.root / "appliances.yaml").write_text(appliances)
+            self.assertFalse(
+                LegacyLayout.is_used_by(directory.root), repr(appliances)
+            )

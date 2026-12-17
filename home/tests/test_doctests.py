@@ -11,6 +11,9 @@ import home.configuration
 
 def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.configuration))
+    tests.addTests(doctest.DocTestSuite(home.configuration.resource))
+    tests.addTests(doctest.DocTestSuite(home.configuration.configuration))
+    tests.addTests(doctest.DocTestSuite(home.configuration.loader))
     tests.addTests(doctest.DocTestSuite(home.configs))
     tests.addTests(doctest.DocTestSuite(home.options))
 
