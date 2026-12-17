@@ -4,39 +4,21 @@
 #
 # Copyright (C) 2021  Maja Massarini
 
+from pathlib import Path
+
 import home.builder
-from home import MyHome
+import home.configuration
+from home.configuration.build import Home
 
 
-class Yaml(MyHome):
+class Yaml(Home):
+    """The home in a configuration directory, in either layout."""
+
     def __init__(self, yaml_dir):
         self._yaml_dir = yaml_dir
-        super(Yaml, self).__init__()
-
-    def _build_appliances(self):
-        return home.builder.appliances.Builder(self._yaml_dir).run()
-
-    def _build_performers(self):
-        return home.builder.performers.Builder(
-            self._yaml_dir, self._appliances
-        ).run()
-
-    def _build_group_of_performers(self):
-        return home.builder.group_of_performers.Builder(
-            self._yaml_dir, self._performers
-        ).run()
-
-    def _build_scheduler_triggers(self):
-        return home.builder.scheduler_triggers.Builder(
-            self._yaml_dir, self._group_of_performers
-        ).run()
-
-    def _build_schedule_infos(self):
-        return home.builder.schedule_infos.Builder(
-            self._yaml_dir,
-            self._group_of_performers,
-            self._scheduler_triggers_by_name,
-        ).run()
+        super(Yaml, self).__init__(
+            home.configuration.load(Path(yaml_dir)), Path(yaml_dir)
+        )
 
     def dump_for_ws(self, filename):
         appliances = home.builder.appliances.Builder(self._yaml_dir).run()

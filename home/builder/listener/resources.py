@@ -10,6 +10,7 @@ import yaml
 import abc
 
 from home import builder
+from home.performer import Performer
 from home import redis
 
 
@@ -35,14 +36,16 @@ class Builder(builder.performers.Builder):
             return list()
 
 
-class EmptyPerformers(builder.performers.Builder):
-    def performer_constructor(self, loader, node):
-        return self._performer_constructor(loader, node, empty=True)
-
-
 class MyHome(builder.my_home.Yaml):
+    """The brain's home without what only the brain runs: performers keep
+    their appliance but have no commands or triggers, and nothing is
+    scheduled."""
+
     def _build_performers(self):
-        return EmptyPerformers(self._yaml_dir, self._appliances).run()
+        return [
+            Performer(performer.name, performer.appliance, [], [])
+            for performer in super(MyHome, self)._build_performers()
+        ]
 
     def _build_scheduler_triggers(self):
         return []

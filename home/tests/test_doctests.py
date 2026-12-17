@@ -7,6 +7,7 @@
 import doctest
 import home
 import home.configuration
+import home.configuration.build
 
 
 def load_tests(loader, tests, ignore):
@@ -14,6 +15,11 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.configuration.resource))
     tests.addTests(doctest.DocTestSuite(home.configuration.configuration))
     tests.addTests(doctest.DocTestSuite(home.configuration.loader))
+    tests.addTests(
+        doctest.DocTestSuite(
+            home.configuration.build, optionflags=doctest.ELLIPSIS
+        )
+    )
     tests.addTests(doctest.DocTestSuite(home.configs))
     tests.addTests(doctest.DocTestSuite(home.options))
 

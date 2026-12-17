@@ -192,7 +192,7 @@ class Manifests(_Reader):
             name,
             data,
             ("type", "collection"),
-            ("events",),
+            ("events", "events_disabled"),
         ):
             configuration.add(
                 Appliance(
@@ -200,6 +200,7 @@ class Manifests(_Reader):
                     data["type"],
                     data["collection"],
                     data.get("events", []),
+                    data.get("events_disabled", []),
                     source,
                 )
             )
@@ -408,6 +409,7 @@ class LegacyLayout(_Reader):
                             _type(tag, ".Appliance"),
                             collection,
                             data.get("events", []),
+                            data.get("events_disabled", []),
                             source,
                         )
                     )

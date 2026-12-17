@@ -47,37 +47,40 @@ class Values(object):
         self._path = path
         self._values = None
 
-    def _load(self, mark):
+    def get(self, key):
+        """
+        The value at a dotted key.
+
+        :raises LookupError: when the file or the key doesn't exist
+        """
         if self._values is None:
             try:
                 with open(self._path, mode="r") as stream:
                     self._values = yaml.safe_load(stream) or {}
             except FileNotFoundError:
-                raise yaml.constructor.ConstructorError(
-                    None,
-                    None,
+                raise LookupError(
                     "{} needs {}, which doesn't exist".format(
                         self._tag, self._path
-                    ),
-                    mark,
+                    )
                 )
-        return self._values
-
-    def construct(self, loader, node):
-        key = loader.construct_scalar(node)
-        value = self._load(node.start_mark)
+        value = self._values
         for name in key.split("."):
             if not isinstance(value, dict) or name not in value:
-                raise yaml.constructor.ConstructorError(
-                    None,
-                    None,
+                raise LookupError(
                     "{} {}: no such key in {}".format(
                         self._tag, key, self._path
-                    ),
-                    node.start_mark,
+                    )
                 )
             value = value[name]
         return value
+
+    def construct(self, loader, node):
+        try:
+            return self.get(loader.construct_scalar(node))
+        except LookupError as error:
+            raise yaml.constructor.ConstructorError(
+                None, None, str(error), node.start_mark
+            )
 
 
 def add_constructors(yaml_dir):

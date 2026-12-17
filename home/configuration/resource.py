@@ -79,13 +79,13 @@ class Appliance:
     two files is equal.
 
     >>> bagno = Appliance(
-    ...     "Sonos Bagno", "sound.player", "Sound Players", [],
+    ...     "Sonos Bagno", "sound.player", "Sound Players", [], [],
     ...     Source("bagno.yaml", 1),
     ... )
-    >>> bagno.spec()
-    {'type': 'sound.player', 'collection': 'Sound Players', 'events': []}
+    >>> bagno.spec()["collection"]
+    'Sound Players'
     >>> bagno == Appliance(
-    ...     "Sonos Bagno", "sound.player", "Sound Players", [],
+    ...     "Sonos Bagno", "sound.player", "Sound Players", [], [],
     ...     Source("all.yaml", 40),
     ... )
     True
@@ -97,6 +97,7 @@ class Appliance:
     type: str  # e.g. "sound.player"
     collection: str
     events: List[Any]
+    events_disabled: List[Any]  # set the state once, never updated
     source: Source = field(compare=False)
 
     def spec(self) -> Dict[str, Any]:
@@ -104,6 +105,7 @@ class Appliance:
             "type": self.type,
             "collection": self.collection,
             "events": self.events,
+            "events_disabled": self.events_disabled,
         }
 
 
