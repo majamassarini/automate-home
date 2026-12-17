@@ -245,17 +245,66 @@ class TestBuildErrors(Directory):
             self.error("type: cron", "type: clock"),
         )
 
-    def test_a_missing_address(self):
+    def test_an_appliance_event_nothing_builds(self):
+        self.assertEqual(
+            "bagno.yaml:1: nothing builds !nothing.Event.On",
+            self.error(
+                "events: [ !{} ]".format(ON), "events: [ !nothing.Event.On ]"
+            ),
+        )
+
+    def test_a_missing_secret_in_a_schedule(self):
         self.assertTrue(
-            self.error("test.switch", "test.light").startswith(
-                "bagno.yaml:8: !address test.light: no such key in "
+            self.error("hour: 20", "hour: !secret wake_up").startswith(
+                "bagno.yaml:31: !secret wake_up: no such key in "
             )
         )
 
-    def test_a_tag_nothing_builds(self):
+
+class TestPerformersThatCantBeBuilt(Directory):
+    def build_with(self, old, new):
+        files = dict(FILES)
+        files["bagno.yaml"] = files["bagno.yaml"].replace(old, new, 1)
+        with self.assertLogs("home.configuration.build", "ERROR") as logs:
+            built = self.build(files)
+        (performer,) = [
+            p for p in built.performers if p.name == "comando luce bagno"
+        ]
+        return performer, logs.output
+
+    def test_a_missing_address(self):
+        performer, logs = self.build_with("test.switch", "test.light")
+        self.assertEqual("luce bagno", performer.appliance.name)
+        self.assertEqual([], performer.commands)
+        self.assertTrue(
+            any(
+                "bagno.yaml:8: !address test.light: no such key in " in line
+                and line.endswith("; it does nothing")
+                for line in logs
+            ),
+            logs,
+        )
+
+    def test_a_plugin_that_isnt_imported(self):
+        performer, logs = self.build_with(
+            MODULE + ".Command", "nothing.Command"
+        )
+        self.assertEqual([], performer.commands)
+        self.assertIn(
+            "ERROR:home.configuration.build:bagno.yaml:8: nothing builds"
+            " !nothing.Command; it does nothing",
+            logs,
+        )
+
+    def test_listeners_need_no_plugin(self):
+        files = dict(FILES)
+        files["bagno.yaml"] = files["bagno.yaml"].replace(
+            MODULE + ".", "nothing."
+        )
+        built = ListenerHome(str(self.directory(files)))
         self.assertEqual(
-            "bagno.yaml:8: nothing builds !nothing.Command",
-            self.error(MODULE + ".Command", "nothing.Command"),
+            ["comando forno", "comando luce bagno", "pulsante bagno"],
+            sorted(p.name for p in built.performers),
         )
 
 

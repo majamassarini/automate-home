@@ -39,13 +39,11 @@ class Builder(builder.performers.Builder):
 class MyHome(builder.my_home.Yaml):
     """The brain's home without what only the brain runs: performers keep
     their appliance but have no commands or triggers, and nothing is
-    scheduled."""
+    scheduled. Commands and triggers aren't built, so no plugin is
+    needed."""
 
-    def _build_performers(self):
-        return [
-            Performer(performer.name, performer.appliance, [], [])
-            for performer in super(MyHome, self)._build_performers()
-        ]
+    def _performer(self, resource, appliance):
+        return Performer(resource.name, appliance, [], [])
 
     def _build_scheduler_triggers(self):
         return []
