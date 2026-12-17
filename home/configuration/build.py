@@ -31,7 +31,7 @@ from home.builder.performers import Unknown
 from home.builder.scheduler.trigger import registry as trigger_registry
 from home.builder.values import ADDRESSES_FILE_NAME, SECRETS_FILE_NAME, Values
 from home.configuration.configuration import Configuration
-from home.configuration.resource import Source, Tagged
+from home.configuration.resource import Performer, Source, Tagged
 from home.my_home import MyHome
 
 
@@ -135,11 +135,13 @@ class Home(MyHome):
     A home built from a :class:`Configuration`.
 
     The problems of the configuration are logged, and the home is built
-    as the builders of :mod:`home.builder` build it: a performer for an
+    as the builders of :mod:`home.builder` built it: a performer for an
     appliance that doesn't exist gets an unknown appliance and does
-    nothing, a reference
-    to a group or performer that doesn't exist reaches nothing. A value
-    that can't be built raises :class:`BuildError`.
+    nothing, and so does a performer whose commands or triggers can't be
+    built, e.g. because its plugin isn't imported (it is logged); a
+    reference to a group or performer that doesn't exist reaches nothing.
+    An appliance or a schedule that can't be built raises
+    :class:`BuildError`.
     """
 
     def __init__(self, configuration: Configuration, root: Path):
@@ -196,15 +198,25 @@ class Home(MyHome):
                     home.Performer(resource.name, Unknown("appliance"), [], [])
                 )
                 continue
-            performers.append(
-                home.Performer(
-                    resource.name,
-                    appliance,
-                    self._resolve(resource.source, resource.commands),
-                    self._resolve(resource.source, resource.triggers),
-                )
-            )
+            performers.append(self._performer(resource, appliance))
         return performers
+
+    def _performer(
+        self, resource: Performer, appliance: home.appliance.Appliance
+    ) -> home.Performer:
+        """The performer with its commands and triggers built. One that
+        can't be built (e.g. its plugin isn't imported) is logged and does
+        nothing."""
+        try:
+            return home.Performer(
+                resource.name,
+                appliance,
+                self._resolve(resource.source, resource.commands),
+                self._resolve(resource.source, resource.triggers),
+            )
+        except BuildError as error:
+            self._logger.error("%s; it does nothing", error)
+            return home.Performer(resource.name, appliance, [], [])
 
     def _build_group_of_performers(self) -> Dict[str, List[home.Performer]]:
         return {
