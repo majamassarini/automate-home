@@ -7,8 +7,8 @@
 """
 Values a configuration refers to by key instead of writing them inline.
 
-``!address knx.luce_cucina`` and ``!secret latitude`` are replaced, while
-the configuration is loaded, by the value at that dotted key in
+``!address knx.luce_cucina`` and ``!secret latitude`` are replaced, when
+the home is built, by the value at that dotted key in
 ``addresses.yaml`` and ``secrets.yaml`` of the configuration directory::
 
     # addresses.yaml
@@ -27,7 +27,6 @@ its keys is used, so a configuration that uses neither tag needs neither
 file.
 """
 
-import os
 
 import yaml
 
@@ -73,25 +72,3 @@ class Values(object):
                 )
             value = value[name]
         return value
-
-    def construct(self, loader, node):
-        try:
-            return self.get(loader.construct_scalar(node))
-        except LookupError as error:
-            raise yaml.constructor.ConstructorError(
-                None, None, str(error), node.start_mark
-            )
-
-
-def add_constructors(yaml_dir):
-    """Resolve ``!address`` and ``!secret`` from the files in yaml_dir."""
-    yaml.add_constructor(
-        "!address",
-        Values(
-            "!address", os.path.join(yaml_dir, ADDRESSES_FILE_NAME)
-        ).construct,
-    )
-    yaml.add_constructor(
-        "!secret",
-        Values("!secret", os.path.join(yaml_dir, SECRETS_FILE_NAME)).construct,
-    )

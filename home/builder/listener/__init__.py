@@ -6,7 +6,6 @@
 
 from home.builder.listener.resources import (
     MyHome,
-    Builder,
     Resources,
     OnRedisMsg,
 )
