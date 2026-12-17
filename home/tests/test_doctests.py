@@ -8,6 +8,7 @@ import doctest
 import home
 import home.configuration
 import home.configuration.build
+import home.appliance.contract
 
 
 def load_tests(loader, tests, ignore):
@@ -122,6 +123,7 @@ def load_tests(loader, tests, ignore):
         doctest.DocTestSuite(home.appliance.sound.player.state.greeting.state)
     )
     tests.addTests(doctest.DocTestSuite(home.appliance.attribute.mixin))
+    tests.addTests(doctest.DocTestSuite(home.appliance.contract))
     tests.addTests(doctest.DocTestSuite(home.appliance.thermostat.presence))
     tests.addTests(
         doctest.DocTestSuite(home.appliance.thermostat.presence.event.setpoint)
