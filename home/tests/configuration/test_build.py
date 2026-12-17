@@ -30,10 +30,10 @@ class Command(home.protocol.Command):
         return Command(addresses)
 
     def execute(self):
-        pass
+        """Not used: the tests send nothing."""
 
     def make_msgs_from(self, old_state, new_state):
-        return []
+        """Not used: the tests send nothing."""
 
 
 class Trigger(home.protocol.Trigger):
@@ -46,15 +46,8 @@ class Trigger(home.protocol.Trigger):
     def make_from_yaml(cls, addresses, events):
         return Trigger(addresses, events)
 
-    @classmethod
-    def make_from(cls, msg):
-        pass
-
-    def make_new_state_from(self, another_description, old_state):
-        pass
-
     def is_triggered(self, another_description):
-        pass
+        """Not used: the tests receive nothing."""
 
     @property
     def events(self):
