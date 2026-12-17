@@ -37,6 +37,7 @@ LEGACY = {
           - !light.Appliance
             name: "luce bagno"
             events: [ !switch.Event.Off ]
+            events_disabled: [ !presence.Event.On ]
         """,
     "performer/sonos.yaml": """\
         - !Performer
@@ -92,6 +93,7 @@ MANIFESTS = {
           type: light
           collection: Lights
           events: [ !switch.Event.Off ]
+          events_disabled: [ !presence.Event.On ]
         """,
     "sonos/bagno.yaml": """\
         kind: group
@@ -189,6 +191,15 @@ class TestBothLayouts(unittest.TestCase):
             ["sonos commands bath"],
             loaded.schedule("turn sonos off after 1 hours").for_performers,
         )
+
+    def test_disabled_events_are_kept(self):
+        for root in (self.legacy.root, self.manifests.root):
+            self.assertEqual(
+                [Tagged("presence.Event.On", "")],
+                configuration.load(root)
+                .appliance("luce bagno")
+                .events_disabled,
+            )
 
     def test_the_type_is_the_tag_without_its_class(self):
         loaded = configuration.load(self.legacy.root)

@@ -83,6 +83,7 @@ wiring are kept compatible by a generated contract lock
 | `type` | yes | appliance type: today's tag without `!` and `.Appliance` (`!sound.player.Appliance` → `sound.player`) |
 | `collection` | yes | the collection the web UI groups it under (today's top-level key in `appliances.yaml`) |
 | `events` | no, default `[]` | the events that initialize its state (today's `events`) |
+| `events_disabled` | no, default `[]` | events that initialize its state and are never updated afterwards (today's `events_disabled`) |
 
 `collection` has no default: the web UI lists appliances only through their
 collection, so an appliance without one would not appear there. `events` is

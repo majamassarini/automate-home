@@ -54,7 +54,9 @@ class Configuration(object):
     >>> here = Source("bagno.yaml", 1)
     >>> configuration = Configuration(addresses={})
     >>> configuration.add(
-    ...     Appliance("Sonos Bagno", "sound.player", "Sound Players", [], here)
+    ...     Appliance(
+    ...         "Sonos Bagno", "sound.player", "Sound Players", [], [], here
+    ...     )
     ... )
     >>> configuration.add(Group("wakeup players", None, here))
     >>> configuration.add(
@@ -82,7 +84,9 @@ class Configuration(object):
     one is kept:
 
     >>> configuration.add(
-    ...     Appliance("Sonos Bagno", "light", "Lights", [], Source("x.yaml", 4))
+    ...     Appliance(
+    ...         "Sonos Bagno", "light", "Lights", [], [], Source("x.yaml", 4)
+    ...     )
     ... )
     >>> [a.type for a in configuration.appliances]
     ['sound.player']

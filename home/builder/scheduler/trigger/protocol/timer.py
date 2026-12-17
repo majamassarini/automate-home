@@ -15,8 +15,7 @@ class Builder(Parent):
     def trigger(self):
         return Trigger
 
-    def run(self, loader, node, group_of_performers):
-        mapping = loader.construct_mapping(node, deep=True)
+    def _run(self, mapping, group_of_performers):
         performers = group_of_performers[mapping["when triggered performers"]]
         stop_timer_performers = group_of_performers[mapping["to performers"]]
         scheduler_triggers = list()
