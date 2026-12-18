@@ -9,7 +9,8 @@
 and events it uses.
 
 One module per command, each with an ``add_parser`` adding its
-sub-command and the function running it.
+sub-command, with the options every command takes, and the function
+running it.
 """
 
 import argparse
@@ -21,28 +22,49 @@ from home.cli import get
 COMMANDS = (get,)
 
 
+def options(default: Optional[str]) -> argparse.ArgumentParser:
+    """
+    The options every command takes, before or after its name.
+
+    A command gets them with ``argparse.SUPPRESS`` as default, so an option
+    given before the command isn't reset when it's missing after it.
+
+    >>> parser().parse_args(["--config", "a", "get", "types"]).config
+    'a'
+    >>> parser().parse_args(["get", "types", "--config", "b"]).config
+    'b'
+    >>> parser().parse_args(["get", "types"]).config is None
+    True
+    """
+    options = argparse.ArgumentParser(add_help=False)
+    options.add_argument(
+        "--config",
+        metavar="DIR",
+        default=default,
+        help="the configuration directory (default: $HOMECTL_CONFIG, the"
+        " project_dir of configuration.ini, the current directory)",
+    )
+    options.add_argument(
+        "--ini",
+        metavar="FILE",
+        default=default,
+        help="the configuration.ini whose project_dir to read"
+        " (default: ./configuration.ini)",
+    )
+    return options
+
+
 def parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="homectl",
         description=__doc__.strip().split("\n\n")[0],
-    )
-    parser.add_argument(
-        "--config",
-        metavar="DIR",
-        help="the configuration directory (default: $HOMECTL_CONFIG, the"
-        " project_dir of configuration.ini, the current directory)",
-    )
-    parser.add_argument(
-        "--ini",
-        metavar="FILE",
-        help="the configuration.ini whose project_dir to read"
-        " (default: ./configuration.ini)",
+        parents=[options(None)],
     )
     subparsers = parser.add_subparsers(
         dest="command", metavar="COMMAND", required=True
     )
     for command in COMMANDS:
-        command.add_parser(subparsers)
+        command.add_parser(subparsers, options(argparse.SUPPRESS))
     return parser
 
 

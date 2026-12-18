@@ -22,9 +22,10 @@ from home.cli import kinds, output, target
 FORMATS = ("table", "yaml", "json", "names")
 
 
-def add_parser(subparsers: Any) -> None:
+def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     parser = subparsers.add_parser(
         "get",
+        parents=[options],
         help="list the resources of a kind, or show one",
         description=__doc__.split("\n\n")[0].strip(),
     )
@@ -83,9 +84,9 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         header = target.configuration_header(root, configuration)
         if configuration.problems:
             stderr.write(
-                "warning: the configuration has {} problems, the first"
-                " is {}\n".format(
-                    len(configuration.problems), configuration.problems[0]
+                "warning: the configuration has {}, the first is {}\n".format(
+                    _count(len(configuration.problems), "problem"),
+                    configuration.problems[0],
                 )
             )
         kind: kinds.Kind = kind_class(configuration)  # type: ignore[call-arg]
@@ -127,3 +128,11 @@ def _render(
             + "\n"
         )
     return "".join(kind.name(item) + "\n" for item in items)
+
+
+def _count(number: int, noun: str) -> str:
+    """
+    >>> _count(1, "problem"), _count(19, "problem")
+    ('1 problem', '19 problems')
+    """
+    return "{} {}{}".format(number, noun, "" if number == 1 else "s")
