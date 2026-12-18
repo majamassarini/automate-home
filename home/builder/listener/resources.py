@@ -68,6 +68,26 @@ class Resources(object):
         return self._brain_home.schedule_infos
 
     @property
+    def configuration(self):
+        """The configuration both homes are built from, as written, with
+        the sources of its resources (:mod:`home.configuration`). Ask it,
+        and :mod:`home.configuration.wiring`, what is wired to what; ask
+        the brain's home only for the built objects a page shows."""
+        return self._brain_home.configuration
+
+    def brain_performer(self, name):
+        """The brain's performer with that name, or None."""
+        for performer in self._brain_home.performers:
+            if performer.name == name:
+                return performer
+        return None
+
+    def brain_scheduler_triggers_named(self, name):
+        """The brain's scheduler triggers built for the schedule with that
+        name: one, or one per protocol trigger for the protocol types."""
+        return list(self._brain_home.find_scheduler_triggers(name))
+
+    @property
     def performers(self):
         return self._myhome.performers
 

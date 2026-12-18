@@ -10,6 +10,7 @@ from pathlib import Path
 import home
 from home import configuration
 from home.builder.listener.resources import MyHome as ListenerHome
+from home.builder.listener.resources import Resources
 from home.builder.my_home import Yaml
 from home.configuration import Tagged
 from home.configuration.build import BuildError, Home, Resolver
@@ -216,6 +217,38 @@ class TestYaml(Directory):
         built = Yaml(str(self.directory(FILES)))
         self.assertEqual(3, len(built.performers))
         self.assertEqual(2, len(built.scheduler_triggers))
+
+    def test_the_configuration_it_is_built_from(self):
+        built = Yaml(str(self.directory(FILES)))
+        self.assertEqual(
+            ["comando luce bagno", "pulsante bagno", "comando forno"],
+            [p.name for p in built.configuration.performers],
+        )
+
+    def test_listeners_get_the_configuration_and_the_brain_objects(self):
+        resources = Resources(str(self.directory(FILES)), None, None, "ws", [])
+        self.assertEqual(
+            "luce bagno",
+            resources.configuration.performer(
+                "comando luce bagno"
+            ).for_appliance,
+        )
+        performer = resources.brain_performer("pulsante bagno")
+        self.assertEqual("pulsante bagno", performer.name)
+        self.assertEqual(1, len(performer.triggers))
+        self.assertIsNone(resources.brain_performer("nobody"))
+        self.assertEqual(
+            ["spegni dopo"],
+            [
+                t.name
+                for t in resources.brain_scheduler_triggers_named(
+                    "spegni dopo"
+                )
+            ],
+        )
+        self.assertEqual(
+            [], resources.brain_scheduler_triggers_named("nobody")
+        )
 
     def test_listeners_get_performers_without_commands(self):
         built = ListenerHome(str(self.directory(FILES)))

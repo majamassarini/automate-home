@@ -171,6 +171,12 @@ class Home(MyHome):
             self._logger.error(str(problem))
         super(Home, self).__init__()
 
+    @property
+    def configuration(self) -> Configuration:
+        """What the home is built from: the resources as written, with
+        their sources."""
+        return self._configuration
+
     def _resolve(self, source: Source, value: Any) -> Any:
         try:
             return self._resolver.resolve(value)
