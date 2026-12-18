@@ -122,9 +122,11 @@ class TestDescribeAppliance(Command):
         self.assertEqual("error: appliance 'nobody' not found\n", err)
 
     def test_a_kind_it_cannot_describe(self):
-        status, _, err = self.homectl("describe", "group", "x")
+        status, _, err = self.homectl("describe", "things", "x")
         self.assertEqual(status, 1)
-        self.assertIn("can't describe 'group'", err)
+        self.assertIn(
+            "can't describe 'things', choose one of: appliance,", err
+        )
 
     def test_a_configuration_that_cannot_be_read(self):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -274,3 +276,281 @@ class TestRelated(Command):
             status, _, err = self.homectl(*argv)
             self.assertEqual(status, 1, argv)
             self.assertIn("--related needs one appliance", err)
+
+
+class TestDescribePerformer(Command):
+    def test_text(self):
+        status, out, err = self.homectl(
+            "describe", "performer", "sonos commands bath"
+        )
+        self.assertEqual((status, err), (0, ""))
+        self.assertIn("Appliance:  Sonos Bagno (sound.player)\n", out)
+        self.assertIn(
+            "    home.appliance.light.event.forced.Event.On"
+            "  ignored by sound.player: Sonos Bagno\n",
+            out,
+        )
+        self.assertIn(
+            "Triggers: -\nCommands:\n  soco_plugin.command.Play\n", out
+        )
+
+    def test_what_it_starts(self):
+        _, out, _ = self.homectl(
+            "describe", "performer", "sonos triggers bath", "-o", "json"
+        )
+        [description] = json.loads(out)
+        self.assertEqual(
+            [("turn sonos off after 1 hours", False), ("scene", True)],
+            [
+                (s["name"], s["passes on its events"])
+                for s in description["starts"]
+            ],
+        )
+        self.assertEqual(
+            [
+                {
+                    "trigger": "knx_plugin.trigger.dpt_switch.On",
+                    "events": [
+                        {
+                            "event": "home.appliance.sound.player.event"
+                            ".forced.Event.On"
+                        }
+                    ],
+                }
+            ],
+            description["triggers"],
+        )
+
+    def test_not_found(self):
+        status, _, err = self.homectl("describe", "performer", "nobody")
+        self.assertEqual(status, 1)
+        self.assertEqual("error: performer 'nobody' not found\n", err)
+
+
+class TestDescribeGroup(Command):
+    def test_yaml(self):
+        status, out, _ = self.homectl(
+            "describe",
+            "group",
+            "sound players commands for wakeup bath",
+            "-o",
+            "yaml",
+        )
+        self.assertEqual(status, 0)
+        description = yaml.safe_load(out)
+        self.assertEqual(
+            ["sonos commands bath"],
+            [p["name"] for p in description["performers"]],
+        )
+        self.assertEqual(
+            {
+                "home.appliance.light.event.forced.Event.On": {
+                    "sound.player": ["Sonos Bagno"]
+                }
+            },
+            description["receives"][1]["ignored"],
+        )
+        self.assertEqual([], description["starts"])
+
+
+class TestDescribeSchedule(Command):
+    def test_text(self):
+        status, out, _ = self.homectl(
+            "describe", "schedule", "lights on by mistake"
+        )
+        self.assertEqual(status, 0)
+        self.assertIn(
+            "  Sonos Bagno  sound.player  sonos commands bath"
+            "  sound players commands for wakeup bath"
+            "  home.appliance.light.event.forced.Event.On\n",
+            out,
+        )
+        self.assertIn("Started by: -\n", out)
+
+    def test_the_fields_of_its_type(self):
+        _, out, _ = self.homectl(
+            "describe", "schedule", "turn sonos off after 1 hours"
+        )
+        self.assertIn(
+            "Fields:  when triggered performers: sonos triggers bath,"
+            " timeout seconds: 3600\n",
+            out,
+        )
+        self.assertIn(
+            "Started by:\n"
+            "  PERFORMER            APPLIANCE    SOURCE\n"
+            "  sonos triggers bath  Sonos Bagno  example.yaml:",
+            out,
+        )
+        self.assertNotIn("Passes on", out)
+
+    def test_a_timer_reaches_its_to_performers_later(self):
+        _, out, _ = self.homectl("describe", "schedule", "scene", "-o", "json")
+        [description] = json.loads(out)
+        self.assertEqual(
+            [
+                ("luce bagno", "luce bagno commands"),
+                ("Sonos Bagno", "sonos commands bath"),
+            ],
+            [(r["appliance"], r["through"]) for r in description["reaches"]],
+        )
+        self.assertEqual(
+            ["sonos triggers bath"],
+            [s["performer"] for s in description["started by"]],
+        )
+
+    def test_a_value_that_is_not_an_event(self):
+        _, out, _ = self.homectl("describe", "schedule", "evening volume")
+        self.assertIn(
+            "  notify events: sound.player.event.volume.Event = 15,"
+            " 30 (not an event)\n",
+            out,
+        )
+        self.assertIn("  sonos commands bath  -\n", out)
+
+
+class TestDescribeAutomateHome(unittest.TestCase):
+    def homectl(self, *argv):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        status = main(list(argv), stdout, stderr)
+        return status, stdout.getvalue(), stderr.getvalue()
+
+    def test_a_type(self):
+        status, out, _ = self.homectl("describe", "type", "sound.player")
+        self.assertEqual(status, 0)
+        self.assertTrue(out.startswith("source: automate-home "))
+        self.assertIn(
+            "  Sleepy Forced On  is_on: true  is_fading: false"
+            "  is_circadian_rhythm: false\n",
+            out,
+        )
+        self.assertIn(
+            "    volume: sound.player.event.sleepy_volume.Event\n", out
+        )
+
+    def test_a_type_as_data(self):
+        _, out, _ = self.homectl("describe", "type", "light", "-o", "yaml")
+        description = yaml.safe_load(out)
+        self.assertEqual("Off", description["initial"])
+        self.assertEqual(64, len(description["fingerprint"]))
+        self.assertEqual(
+            [
+                {
+                    "event": "home.appliance.light.event.forced.Event.On",
+                    "to": ["Forced On"],
+                }
+            ],
+            [
+                change
+                for change in description["states"]["Off"]["changes"]
+                if change["event"].endswith("forced.Event.On")
+            ],
+        )
+
+    def test_an_event(self):
+        status, out, _ = self.homectl(
+            "describe", "event", "home.event.sleepiness.Event"
+        )
+        self.assertEqual(status, 0)
+        self.assertIn("Values: Asleep, Awake, Sleepy\n", out)
+        self.assertIn(
+            "  sound.player\n    Off: home.event.sleepiness.Event.Awake -> Fade In\n",
+            out,
+        )
+        self.assertNotIn("  curtain.outdoor\n", out)
+
+    def test_an_event_nobody_uses(self):
+        _, out, _ = self.homectl(
+            "describe", "event", "home.event.holiday.Event"
+        )
+        self.assertIn("Used by: -\n", out)
+
+    def test_not_found(self):
+        for kind in ("type", "event"):
+            status, _, err = self.homectl("describe", kind, "lamp")
+            self.assertEqual(status, 1)
+            self.assertEqual("error: {} 'lamp' not found\n".format(kind), err)
+
+
+class TestTheDefaultsShortcut(unittest.TestCase):
+    """describe event explores only the types whose initial state keeps
+    the event among its DEFAULTS: no state of a type may react to or keep
+    an event that isn't there."""
+
+    def test_every_type(self):
+        from home.cli import kinds
+        from home.cli.describe.automate_home import _defaults
+        from home.cli.describe.common import used_by
+
+        for name, klass in kinds.Types().items(kinds.Filters()):
+            with self.subTest(name):
+                self.assertLessEqual(used_by(name), set(_defaults(klass)))
+
+
+class TestDescribeEdges(Command):
+    CONFIGURATION = lonely()
+
+    def test_a_group_or_schedule_that_does_not_exist(self):
+        for kind in ("group", "schedule"):
+            status, _, err = self.homectl("describe", kind, "nobody")
+            self.assertEqual(status, 1)
+            self.assertEqual(
+                "error: {} 'nobody' not found\n".format(kind), err
+            )
+
+    def test_a_schedule_that_sends_nothing_of_its_own(self):
+        _, out, _ = self.homectl("describe", "schedule", "strong wind trigger")
+        self.assertIn(
+            "Sends: -\n"
+            "Passes on the events of: strong wind performer\n"
+            "  home.event.wind.Event.Strong\n",
+            out,
+        )
+
+
+class TestAutomateHomeText(unittest.TestCase):
+    def test_an_incomplete_contract(self):
+        from home.cli.describe.automate_home import Types
+
+        text = Types().text(
+            {
+                "name": "big",
+                "description": "",
+                "initial": "Off",
+                "complete": False,
+                "fingerprint": "0123456789abcdef",
+                "states": {},
+            }
+        )
+        self.assertIn(
+            "Fingerprint:  0123456789ab (incomplete: too many states to"
+            " explore)\n",
+            text,
+        )
+
+    def test_an_event_kept_by_some_states(self):
+        from home.cli.describe.automate_home import Events
+
+        text = Events().text(
+            {
+                "name": "e",
+                "values": ["On"],
+                "used by": [
+                    {
+                        "type": "t",
+                        "changes": [],
+                        "sets": {},
+                        "kept by": ["Off"],
+                        "kept by every state": False,
+                    }
+                ],
+            }
+        )
+        self.assertIn("  t\n    kept by: Off\n", text)
+
+    def test_a_type_that_does_not_use_an_event(self):
+        from home.cli.describe.automate_home import _use
+
+        self.assertIsNone(
+            _use("light.presence", "home.event.sleepiness.Event")
+        )

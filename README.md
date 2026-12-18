@@ -192,6 +192,19 @@ For each state: the events that change it, where they lead and who sends
 them; the event that sets each property (a volume, a brightness…) in that
 state, and who sends it; then the events sent that its type ignores.
 
+### Describing the rest
+
+```shell
+homectl describe performer "sonos commands bath"    # triggers, commands, what it receives, what it starts
+homectl describe group "sound players commands for wakeup bath"  # its performers and what they receive
+homectl describe schedule "wake up"                 # what it sends, which appliances it reaches, who starts it
+homectl describe type light.presence                # states, the events each reacts to, changes, properties
+homectl describe event home.event.presence.Event    # what every appliance type does with it
+```
+
+An event a schedule sends that the type of an appliance it reaches
+ignores is marked, e.g. `ignored by light.indoor.dimmerable: luce cucina`.
+
 ### Filtering
 
 ```shell
