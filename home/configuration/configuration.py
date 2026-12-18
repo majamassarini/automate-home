@@ -193,13 +193,25 @@ class Configuration(object):
 
     def schedules_started_by(self, performer: str) -> List[Schedule]:
         """The schedules the performer's protocol triggers start: one of
-        their performer fields names the performer or one of its
+        their starting fields names the performer or one of its
         groups."""
-        found = self.performer(performer)
-        names = {performer} | (set(found.in_groups) if found else set())
+        names = self._names(performer)
+        return [
+            s for s in self.schedules if names & set(s.starter_references())
+        ]
+
+    def schedules_naming(self, performer: str) -> List[Schedule]:
+        """The schedules one of whose performer fields names the performer
+        or one of its groups: those it starts, stops, or that send it
+        their later events."""
+        names = self._names(performer)
         return [
             s for s in self.schedules if names & set(s.performer_references())
         ]
+
+    def _names(self, performer: str) -> set:
+        found = self.performer(performer)
+        return {performer} | (set(found.in_groups) if found else set())
 
     def check(self) -> None:
         """Collect a problem for every reference to a resource that doesn't

@@ -22,8 +22,10 @@ Commands follow the ``kubectl`` style:
 * ``homectl get KIND [NAME]`` lists the resources of a kind, or shows one,
   where ``KIND`` is one of ``appliances``, ``performers``, ``groups``,
   ``schedules``, ``types`` and ``events``, in the singular or the plural;
-* ``homectl describe appliance NAME`` shows what an appliance does with the
-  events the configuration sends it, state by state.
+* ``homectl describe KIND NAME`` shows one thing and everything that works
+  with it: what an appliance does with the events the configuration sends
+  it, a performer's, a group's or a schedule's wiring, an appliance type's
+  states, or what every type does with an event.
 
 .. note::
   ``homectl`` is read-only for now: the event flow, validation and writing
@@ -323,6 +325,134 @@ YAML stream (or ``-o json``, or ``-o names``):
     name: sonos commands bath
     ...
 
+A performer, a group, a schedule
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``describe performer`` shows its appliance, its triggers with the events
+they write, its commands, the events schedules send it, and the schedules
+its protocol triggers start, with whether they pass its events on:
+
+.. code-block:: text
+
+    $ homectl describe performer "sonos commands bath"
+    source: my-home (revision bc860677b149)
+    Name:       sonos commands bath
+    Appliance:  Sonos Bagno (sound.player)
+    Groups:     sound players commands for wakeup bath
+    Source:     sonos/bagno.yaml:4
+
+    Triggers: -
+    Commands:
+      soco_plugin.command.Play
+
+    Receives:
+      sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
+        home.event.sleepiness.Event.Awake
+      sonos/wakeup.yaml:8  schedule 'turn sonos off after 1 hours' (protocol.delay.own_events, through 'sonos commands bath')
+        home.appliance.sound.player.event.forced.Event.Off
+      sonos/wakeup.yaml:15  schedule 'evening volume' (cron, through 'sonos commands bath')
+        sound.player.event.volume.Event = 15
+
+    Starts: -
+
+``describe group`` shows its performers with their appliances, the events
+schedules send to the group and the schedules its performers start. An
+event that the type of one of the appliances ignores is marked, with the
+appliances, e.g. a plain light's event sent to a group with a dimmable
+light in it:
+
+.. code-block:: text
+
+    Receives:
+      scenes.yaml:2  schedule 'exit home' (protocol, through 'lights first floor')
+        home.appliance.light.event.forced.Event.Off  ignored by light.indoor.dimmerable: kitchen light
+
+``describe schedule`` shows the fields of its type, the events it sends
+(and those it passes on, for a protocol type that does), every appliance
+it reaches with the events its type ignores, and the performers whose
+protocol triggers start it:
+
+.. code-block:: text
+
+    $ homectl describe schedule "turn sonos off after 1 hours"
+    source: my-home (revision bc860677b149)
+    Name:    turn sonos off after 1 hours
+    Type:    protocol.delay.own_events
+    Source:  sonos/wakeup.yaml:8
+    Fields:  when triggered performers: sonos triggers bath, timeout seconds: 3600
+
+    Sends:
+      notify events: home.appliance.sound.player.event.forced.Event.Off
+
+    Reaches:
+      APPLIANCE    TYPE          PERFORMER            THROUGH              IGNORES
+      Sonos Bagno  sound.player  sonos commands bath  sonos commands bath  -
+
+    Started by:
+      PERFORMER            APPLIANCE    SOURCE
+      sonos triggers bath  Sonos Bagno  sonos/bagno.yaml:11
+
+An event carrying a value is shown with it (``sound.player.event.volume.Event
+= 15``), and a value written where an event is expected is marked
+``(not an event)``.
+
+An appliance type
+^^^^^^^^^^^^^^^^^
+
+``describe type`` shows a type's states, with, for each, the events it
+reacts to, the changes of state and its properties. It needs no
+configuration.
+
+.. code-block:: text
+
+    $ homectl describe type light.presence
+    source: automate-home 0.9.1
+    Name:         light.presence
+    Description:  A light automatically turned **off** when no one is supposed to be using it.
+    Initial:      Off
+    Fingerprint:  …
+
+    States:
+      Off  is_on: false
+        reacts to: home.event.presence.Event, home.appliance.light.event.forced.Event
+        home.appliance.light.event.forced.Event.On -> Forced On
+      Forced On  is_on: true
+        reacts to: home.event.presence.Event, home.appliance.light.event.forced.Event
+        home.appliance.light.event.forced.Event.Not -> Off
+        home.appliance.light.event.forced.Event.Off -> Off
+        home.event.presence.Event.Off -> Off
+
+The fingerprint changes whenever the type's behaviour does.
+
+An event
+^^^^^^^^
+
+``describe event`` shows what every appliance type does with an event: the
+changes of state it causes, the properties it sets and the states that keep
+it.
+
+.. code-block:: text
+
+    $ homectl describe event sound.player.event.sleepy_volume.Event
+    source: automate-home 0.9.1
+    Name:   sound.player.event.sleepy_volume.Event
+    Value:  int
+
+    Used by:
+      sound.player
+        sets volume in: Sleepy Forced On
+        kept by every state
+
+    $ homectl describe event home.event.presence.Event
+    source: automate-home 0.9.1
+    Name:   home.event.presence.Event
+    Values: On, Off
+
+    Used by:
+      light.indoor.dimmerable
+        Forced On: home.event.presence.Event.Off -> Off
+        ...
+
 Which appliances, schedules… of a kind?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -499,6 +629,8 @@ configuration that can't be read:
     error: unknown kind 'things', choose one of: appliances, performers, groups, schedules, types, events
     $ homectl describe appliance nobody
     error: appliance 'nobody' not found
+    $ homectl describe things x
+    error: can't describe 'things', choose one of: appliance, performer, group, schedule, type, event
 
 Problems in the configuration are warnings, not errors.
 
@@ -514,6 +646,14 @@ Reference
 .. automodule:: home.cli.get
 
 .. automodule:: home.cli.describe
+
+.. automodule:: home.cli.describe.appliance
+
+.. automodule:: home.cli.describe.resources
+
+.. automodule:: home.cli.describe.automate_home
+
+.. automodule:: home.cli.describe.common
 
 .. automodule:: home.cli.kinds
 

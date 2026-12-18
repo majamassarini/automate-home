@@ -33,66 +33,35 @@ homino#154.
 ['home.appliance.light.event.forced.Event.On']
 """
 
-import argparse
-import enum
-from typing import Any, Dict, List, Optional, Set, TextIO
+from typing import Any, Dict, List, Optional
 
-import home
 from home.appliance import contract
-from home.cli import output, target
+from home.cli import target
+from home.cli.describe.common import (
+    ConfigurationDescriber,
+    contract_of,
+    flags,
+    ignores,
+    names,
+    senders_text,
+    table,
+    tag,
+)
 from home.configuration import Configuration
-from home.configuration.build import _attribute
 from home.configuration.resource import Performer
-from home.configuration.wiring import Around, Sending, event_name
-
-FORMATS = ("text", "yaml", "json")
-KINDS = ("appliance",)
+from home.configuration.wiring import Around, Sending
 
 
-def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
-    parser = subparsers.add_parser(
-        "describe",
-        parents=[options],
-        help="what an appliance does with the events it is sent",
-        description=__doc__.split("\n\n")[0].strip(),
-    )
-    parser.add_argument("kind", metavar="KIND", help=", ".join(KINDS))
-    parser.add_argument("name", metavar="NAME")
-    parser.add_argument("-o", "--output", choices=FORMATS, default="text")
-    parser.set_defaults(run=run)
+class Appliances(ConfigurationDescriber):
+    KIND = "appliance"
 
+    def describe(self, name: str) -> Optional[Dict[str, Any]]:
+        if self.configuration.appliance(name) is None:
+            return None
+        return appliance(self.configuration, name)
 
-def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
-    if arguments.kind not in KINDS:
-        stderr.write(
-            "error: can't describe {!r}, choose one of: {}\n".format(
-                arguments.kind, ", ".join(KINDS)
-            )
-        )
-        return 1
-    read = target.read(arguments, stderr)
-    if read is None:
-        return 1
-    header, configuration = read
-    if configuration.appliance(arguments.name) is None:
-        stderr.write(
-            "error: appliance {!r} not found\n".format(arguments.name)
-        )
-        return 1
-    description = appliance(configuration, arguments.name)
-    if arguments.output == "yaml":
-        stdout.write(
-            "# {}\n{}".format(
-                header,
-                output.yaml_documents([(description["source"], description)]),
-            )
-        )
-    elif arguments.output == "json":
-        stderr.write(header + "\n")
-        stdout.write(output.json_documents([description]) + "\n")
-    else:
-        stdout.write("{}\n{}".format(header, text(description)))
-    return 0
+    def text(self, description: Dict[str, Any]) -> str:
+        return text(description)
 
 
 def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
@@ -113,26 +82,23 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
         "events": found.events,
         "events disabled": found.events_disabled,
     }
-    klass = appliance_type(found.type)
-    if klass is None:
+    found_contract = contract_of(found.type)
+    if found_contract is None:
         description["states"] = None
         description["not used by its type"] = []
     else:
-        found_contract = contract.of(klass)
         description["initial"] = found_contract.initial
         description["states"] = {
             state.name: _state(found_contract, state, sendings)
             for state in found_contract.states.values()
         }
-        description["not used by its type"] = _not_used(
-            found_contract, around, sendings
-        )
+        description["not used by its type"] = _not_used(around, sendings)
     description["performers"] = [
         {
             "name": performer.name,
             "groups": sorted(performer.in_groups),
-            "triggers": [_tag(trigger) for trigger in performer.triggers],
-            "commands": [_tag(command) for command in performer.commands],
+            "triggers": [tag(trigger) for trigger in performer.triggers],
+            "commands": [tag(command) for command in performer.commands],
             "source": str(performer.source),
         }
         for performer in around.performers
@@ -151,42 +117,6 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
         if schedule.KIND == "schedule"
     ]
     return description
-
-
-def appliance_type(name: str) -> Optional[type]:
-    """
-    The class of an appliance type, as a configuration names it.
-
-    >>> appliance_type("light.presence") is home.appliance.light.presence.Appliance
-    True
-    >>> print(appliance_type("lamp"))
-    None
-    """
-    try:
-        return _attribute(home.appliance, name + ".Appliance")
-    except (AttributeError, KeyError, TypeError):
-        return None
-
-
-def event_type(name: str) -> Optional[str]:
-    """
-    The event type of an event's name: itself for an event carrying a
-    value, without its value for an enum event. None for a name that is
-    not an event.
-
-    >>> event_type("home.event.presence.Event.On")
-    'home.event.presence.Event'
-    >>> event_type("sound.player.event.volume.Event")
-    'sound.player.event.volume.Event'
-    >>> print(event_type("switch.Event.Off"))
-    None
-    """
-    if name in home.appliance.data.registry:
-        return name
-    base = name.rpartition(".")[0]
-    if isinstance(home.event.registry.get(base), enum.EnumMeta):
-        return base
-    return None
 
 
 def _state(
@@ -215,22 +145,16 @@ def _state(
     }
 
 
-def _not_used(
-    found_contract: contract.Contract, around: Around, sendings: List[Sending]
-) -> List[Dict[str, Any]]:
+def _not_used(around: Around, sendings: List[Sending]) -> List[Dict[str, Any]]:
     """The events sent that no state of the type reacts to or keeps,
     except a performer's events that its schedules pass on (a sensor's
     events, sent to the appliances they are for)."""
-    used: Set[str] = set()
-    for state in found_contract.states.values():
-        used.update(state.reacts_to)
-        used.update(state.stores)
     found: List[str] = []
     for sending in sendings:
         if isinstance(sending.by, Performer) and around.passed_on(sending.by):
             continue
         for name in sending.names():
-            if event_type(name) not in used and name not in found:
+            if ignores(around.appliance.type, name) and name not in found:
                 found.append(name)
     return [
         {"event": name, "sent by": _senders(name, sendings)} for name in found
@@ -243,11 +167,6 @@ def _senders(event: str, sendings: List[Sending]) -> List[Dict[str, str]]:
         for sending in sendings
         if event in sending.names()
     ]
-
-
-def _tag(value: Any) -> str:
-    name = event_name(value)
-    return name if name is not None else str(value)
 
 
 def text(description: Dict[str, Any]) -> str:
@@ -288,8 +207,8 @@ def text(description: Dict[str, Any]) -> str:
         "Type:        " + description["type"],
         "Collection:  " + description["collection"],
         "Source:      " + description["source"],
-        "Events:      " + _names(description["events"]),
-        "Disabled:    " + _names(description["events disabled"]),
+        "Events:      " + names(description["events"]),
+        "Disabled:    " + names(description["events disabled"]),
         "",
     ]
     if description["states"] is None:
@@ -306,10 +225,10 @@ def text(description: Dict[str, Any]) -> str:
         lines.extend(["", "Sent, but its type uses none of them:"])
         for event in description["not used by its type"]:
             lines.append("  " + event["event"])
-            lines.extend(_senders_text(event["sent by"], "    "))
+            lines.extend(senders_text(event["sent by"], "    "))
     lines.append("")
     lines.extend(
-        _table(
+        table(
             "Performers",
             ["NAME", "GROUPS", "TRIGGERS", "COMMANDS", "SOURCE"],
             [
@@ -326,7 +245,7 @@ def text(description: Dict[str, Any]) -> str:
     )
     lines.append("")
     lines.extend(
-        _table(
+        table(
             "Groups",
             ["NAME", "SOURCE"],
             [[g["name"], g["source"]] for g in description["groups"]],
@@ -334,7 +253,7 @@ def text(description: Dict[str, Any]) -> str:
     )
     lines.append("")
     lines.extend(
-        _table(
+        table(
             "Schedules",
             ["NAME", "TYPE", "SOURCE"],
             [
@@ -347,21 +266,17 @@ def text(description: Dict[str, Any]) -> str:
 
 
 def _state_text(name: str, state: Dict[str, Any]) -> List[str]:
-    flags = "  ".join(
-        "{}: {}".format(flag, "true" if value else "false")
-        for flag, value in state["flags"].items()
-    )
-    lines = ["  {}  {}".format(name, flags).rstrip()]
+    lines = ["  {}  {}".format(name, flags(state["flags"])).rstrip()]
     sent = [change for change in state["changes"] if change["sent by"]]
     for change in sent:
         lines.append(
             "    {} -> {}".format(change["event"], ", ".join(change["to"]))
         )
-        lines.extend(_senders_text(change["sent by"], "      "))
+        lines.extend(senders_text(change["sent by"], "      "))
     for attribute, value in state["properties"].items():
         lines.append("    {}: {}".format(attribute, value["event"]))
         if value["sent by"]:
-            lines.extend(_senders_text(value["sent by"], "      "))
+            lines.extend(senders_text(value["sent by"], "      "))
         else:
             lines.append("      nothing here sets it: its default")
     others = len(state["changes"]) - len(sent)
@@ -381,22 +296,3 @@ def _state_text(name: str, state: Dict[str, Any]) -> List[str]:
             )
         )
     return lines
-
-
-def _senders_text(senders: List[Dict[str, str]], indent: str) -> List[str]:
-    return [
-        "{}{}  {}".format(indent, sender["source"], sender["sender"])
-        for sender in senders
-    ]
-
-
-def _table(title: str, columns: List[str], rows: List[List[str]]) -> List[str]:
-    if not rows:
-        return [title + ": -"]
-    return [title + ":"] + [
-        "  " + line for line in output.table(columns, rows).splitlines()
-    ]
-
-
-def _names(events: List[Any]) -> str:
-    return ", ".join(_tag(event) for event in events) or "-"

@@ -196,16 +196,30 @@ class Schedule:
     for groups: []
     for performers: ['sonos commands bath']
 
-    The performers whose protocol triggers start it:
+    The performers it names, and those whose protocol triggers start it:
 
     >>> turn_off.performer_references()
     ['sonos triggers bath']
+    >>> turn_off.starter_references()
+    ['sonos triggers bath']
+
+    A timer's ``to performers`` receive its later events, and a
+    cancellable delay's ``unless before triggered performers`` stop it:
+    they are named, but don't start it.
+
+    >>> timer = Schedule("scene", "protocol.timer", [], [], {
+    ...     "when triggered performers": "button",
+    ...     "to performers": "light",
+    ... }, Source("scenes.yaml", 1))
+    >>> timer.performer_references(), timer.starter_references()
+    (['button', 'light'], ['button'])
     """
 
     KIND: ClassVar[str] = "schedule"
 
-    # The fields of a schedule type naming the performers whose protocol
-    # triggers start it. Like a group, each names a group or a performer.
+    # The fields of a schedule type naming performers: whose protocol
+    # triggers start it, stop it, or that receive its later events. Like a
+    # group, each names a group or a performer.
     PERFORMER_FIELDS: ClassVar[tuple] = (
         "when triggered performers",
         "unless before triggered performers",
@@ -230,11 +244,25 @@ class Schedule:
         spec["for performers"] = sorted(self.for_performers)
         return spec
 
+    # The performer fields whose protocol triggers start it.
+    STARTER_FIELDS: ClassVar[tuple] = (
+        "when triggered performers",
+        "when A is triggered by performer",
+        "and B is triggered by performer",
+    )
+
     def performer_references(self) -> List[str]:
         """The names in the type's own performer fields."""
+        return self._references(self.PERFORMER_FIELDS)
+
+    def starter_references(self) -> List[str]:
+        """The names in the fields whose protocol triggers start it."""
+        return self._references(self.STARTER_FIELDS)
+
+    def _references(self, fields: tuple) -> List[str]:
         return [
             self.fields[name]
-            for name in self.PERFORMER_FIELDS
+            for name in fields
             if isinstance(self.fields.get(name), str)
         ]
 

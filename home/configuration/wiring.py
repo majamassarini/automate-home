@@ -28,7 +28,7 @@ schedule 'turn sonos off after 1 hours' (protocol.delay.own_events, through 'son
 """
 
 from dataclasses import dataclass
-from typing import Any, ClassVar, List, Optional, Union
+from typing import Any, ClassVar, List, Optional, Tuple, Union
 
 from home.configuration.configuration import Configuration
 from home.configuration.resource import (
@@ -54,6 +54,70 @@ def event_name(event: Any) -> Optional[str]:
     None
     """
     return event.tag if isinstance(event, Tagged) else None
+
+
+def trigger_events(trigger: Any) -> List[Any]:
+    """
+    The events a protocol trigger writes, as written.
+
+    >>> trigger_events(Tagged("knx_plugin.trigger.dpt_switch.On",
+    ...     {"addresses": [], "events": [Tagged("home.event.presence.Event.On", "")]}))
+    [!home.event.presence.Event.On '']
+    >>> trigger_events(Tagged("knx_plugin.trigger.dpt_switch.On", None))
+    []
+    """
+    if isinstance(trigger, Tagged) and isinstance(trigger.value, dict):
+        return list(trigger.value.get("events") or [])
+    return []
+
+
+def passes_on(schedule: Schedule) -> bool:
+    """
+    Whether the schedule also sends the events of the protocol triggers of
+    its ``when triggered performers``: every protocol type does, except
+    those sending only their own events (the rule tests/simulation.py
+    follows in homino, until the scheduler triggers say it, homino#154).
+
+    >>> from home.configuration.resource import Source
+    >>> def schedule(type):
+    ...     return Schedule("s", type, [], [], {}, Source("s.yaml", 1))
+    >>> passes_on(schedule("protocol")), passes_on(schedule("protocol.timer"))
+    (True, True)
+    >>> passes_on(schedule("protocol.delay.own_events")), passes_on(schedule("cron"))
+    (False, False)
+    """
+    return (
+        schedule.type.startswith("protocol")
+        and schedule.type not in Wired.OWN_EVENTS_ONLY
+    )
+
+
+def performers_named(
+    configuration: Configuration, name: str
+) -> List[Performer]:
+    """The performer with that name, or the performers in the group with
+    that name."""
+    found = configuration.performer(name)
+    return [found] if found is not None else configuration.performers_in(name)
+
+
+def reached_by(
+    configuration: Configuration, schedule: Schedule
+) -> List[Tuple[str, Performer]]:
+    """
+    The performers a schedule sends to, each with the group or performer
+    it goes through, in the schedule's order.
+
+    >>> from home.tests.configuration.test_wiring import EXAMPLE
+    >>> [(through, p.name) for through, p in
+    ...  reached_by(EXAMPLE, EXAMPLE.schedule("wake up"))]
+    [('sound players commands for wakeup bath', 'sonos commands bath')]
+    """
+    found = []
+    for name in sorted(schedule.for_groups) + sorted(schedule.for_performers):
+        for performer in performers_named(configuration, name):
+            found.append((name, performer))
+    return found
 
 
 @dataclass(frozen=True)
@@ -94,7 +158,7 @@ class Sending:
         if isinstance(self.by, Performer):
             return "performer {!r} ({})".format(self.by.name, self.through)
         details = [self.by.type, "through {!r}".format(self.through)]
-        if self.field not in Around.SENT_AT_ONCE:
+        if self.field not in Wired.SENT_AT_ONCE:
             details.append(self.field)
         return "schedule {!r} ({})".format(self.by.name, ", ".join(details))
 
@@ -103,8 +167,9 @@ class Sending:
 
 
 @dataclass
-class Around:
-    """The resources wired to one appliance."""
+class Wired:
+    """The resources wired to some performers: the groups they join, the
+    schedules sending to them and the schedules they start."""
 
     # The fields of a schedule listing the events it sends to its groups
     # and performers.
@@ -125,22 +190,24 @@ class Around:
         "protocol.delay.cancellable",
     )
 
-    appliance: Appliance
     performers: List[Performer]
     groups: List[Group]
-    schedules: List[Schedule]  # sending to its performers
-    started: List[Schedule]  # started by its performers' protocol triggers
+    schedules: List[Schedule]  # sending to the performers
+    started: List[Schedule]  # started by the performers' protocol triggers
     configuration: Configuration
 
     @classmethod
-    def of(cls, configuration: Configuration, appliance: str) -> "Around":
+    def to(
+        cls, configuration: Configuration, performers: List[Performer]
+    ) -> "Wired":
         """
-        :raises KeyError: when the configuration has no such appliance
+        >>> from home.tests.configuration.test_wiring import EXAMPLE
+        >>> wired = Wired.to(EXAMPLE, [EXAMPLE.performer("sonos triggers bath")])
+        >>> [s.name for s in wired.started]
+        ['turn sonos off after 1 hours', 'scene']
+        >>> wired.schedules
+        []
         """
-        found = configuration.appliance(appliance)
-        if found is None:
-            raise KeyError(appliance)
-        performers = configuration.performers_of(appliance)
         joined = {g for p in performers for g in p.in_groups}
         sending = {
             s.name
@@ -153,7 +220,6 @@ class Around:
             for s in configuration.schedules_started_by(p.name)
         }
         return cls(
-            appliance=found,
             performers=performers,
             groups=[g for g in configuration.groups if g.name in joined],
             schedules=[
@@ -163,33 +229,15 @@ class Around:
             configuration=configuration,
         )
 
-    def resources(self) -> List[Any]:
-        """
-        The appliance and every resource around it, each once: its
-        performers, their groups, the schedules sending to them or that
-        they start.
-        """
-        found: List[Any] = [self.appliance]
-        found.extend(self.performers)
-        found.extend(self.groups)
-        found.extend(self.schedules)
-        found.extend(s for s in self.started if s not in self.schedules)
-        return found
-
     def sendings(self) -> List[Sending]:
-        """The events written for the appliance: by its performers'
+        """The events written for the performers' appliances: by their
         protocol triggers, by the schedules sending to them, then by the
         timers sending them new events later, in the configuration's
         order."""
         found = []
         for performer in self.performers:
             for trigger in performer.triggers:
-                events = (
-                    trigger.value.get("events", [])
-                    if isinstance(trigger, Tagged)
-                    and isinstance(trigger.value, dict)
-                    else []
-                )
+                events = trigger_events(trigger)
                 if events:
                     found.append(
                         Sending(performer, trigger.tag, "events", events)
@@ -227,8 +275,7 @@ class Around:
         return [
             schedule
             for schedule in self.started
-            if schedule.type.startswith("protocol")
-            and schedule.type not in self.OWN_EVENTS_ONLY
+            if passes_on(schedule)
             and schedule.fields.get("when triggered performers") in names
         ]
 
@@ -248,3 +295,51 @@ class Around:
             + sorted(schedule.for_performers)
             if name in names
         ]
+
+
+@dataclass
+class Around(Wired):
+    """The resources wired to one appliance."""
+
+    appliance: Appliance
+
+    @classmethod
+    def of(cls, configuration: Configuration, appliance: str) -> "Around":
+        """
+        :raises KeyError: when the configuration has no such appliance
+        """
+        found = configuration.appliance(appliance)
+        if found is None:
+            raise KeyError(appliance)
+        wired = Wired.to(configuration, configuration.performers_of(appliance))
+        return cls(
+            performers=wired.performers,
+            groups=wired.groups,
+            schedules=wired.schedules,
+            started=wired.started,
+            configuration=configuration,
+            appliance=found,
+        )
+
+    def resources(self) -> List[Any]:
+        """
+        The appliance and every resource around it, each once: its
+        performers, their groups, the schedules sending to them, and those
+        naming them (started or stopped by them, or sending them their
+        later events).
+        """
+        found: List[Any] = [self.appliance]
+        found.extend(self.performers)
+        found.extend(self.groups)
+        found.extend(self.schedules)
+        naming = {
+            s.name
+            for p in self.performers
+            for s in self.configuration.schedules_naming(p.name)
+        }
+        found.extend(
+            s
+            for s in self.configuration.schedules
+            if s.name in naming and s not in self.schedules
+        )
+        return found

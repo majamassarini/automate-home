@@ -12,6 +12,10 @@ import home.configuration.wiring
 import home.appliance.contract
 import home.cli
 import home.cli.describe
+import home.cli.describe.appliance
+import home.cli.describe.automate_home
+import home.cli.describe.common
+import home.cli.describe.resources
 import home.cli.get
 import home.cli.kinds
 import home.cli.output
@@ -134,6 +138,10 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.appliance.contract))
     tests.addTests(doctest.DocTestSuite(home.cli))
     tests.addTests(doctest.DocTestSuite(home.cli.describe))
+    tests.addTests(doctest.DocTestSuite(home.cli.describe.appliance))
+    tests.addTests(doctest.DocTestSuite(home.cli.describe.automate_home))
+    tests.addTests(doctest.DocTestSuite(home.cli.describe.common))
+    tests.addTests(doctest.DocTestSuite(home.cli.describe.resources))
     tests.addTests(doctest.DocTestSuite(home.cli.get))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))
     tests.addTests(doctest.DocTestSuite(home.cli.output))
