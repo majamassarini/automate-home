@@ -202,12 +202,34 @@ class TestDescribeAnAppliance(Command):
 
     def test_nothing_sent_to_it(self):
         _, out, _ = self.homectl("describe", "appliance", "luce cantina")
+        reacting = (
+            "home.event.courtesy.Event, home.event.sun.brightness.Event,"
+            " home.appliance.light.event.forced.Event"
+        )
         self.assertIn(
             "  Off  is_on: false\n"
+            "    reacts to: " + reacting + "\n"
+            "    nothing here sends: " + reacting + "\n"
             "    nothing here changes its state (3 changes are possible)\n",
             out,
         )
         self.assertIn("Performers: -\n\nGroups: -\n\nSchedules: -\n", out)
+
+    def test_what_each_state_reacts_to_and_keeps(self):
+        _, out, _ = self.homectl(
+            "describe", "appliance", "luce bagno", "-o", "json"
+        )
+        [description] = json.loads(out)
+        off = description["states"]["Off"]
+        self.assertEqual(
+            [
+                "home.event.presence.Event",
+                "home.appliance.light.event.forced.Event",
+            ],
+            off["reacts to"],
+        )
+        self.assertEqual(["home.event.presence.Event"], off["never sent"])
+        self.assertIn("home.appliance.light.event.forced.Event", off["keeps"])
 
     def test_the_events_a_schedule_passes_on_are_used(self):
         status, out, _ = self.homectl(

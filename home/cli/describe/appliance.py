@@ -8,10 +8,12 @@
 ``homectl describe appliance NAME``: what an appliance does with the
 events the configuration sends it, state by state.
 
-For each state of the appliance's type, it shows the changes of state the
-configuration can cause (an event, the states it leads to, and who sends
-it) and, for each property (a volume, a brightness…), the event that sets
-it in that state and who sends it. Then the events sent to the appliance
+For each state of the appliance's type, it shows the event types the
+state reacts to, and those of them nothing in the configuration sends; the
+changes of state the configuration can cause (an event, the states it
+leads to, and who sends it); and, for each property (a volume, a
+brightness…), the event that sets it in that state and who sends it. The
+data (``-o yaml|json``) also has the event types each state keeps. Then the events sent to the appliance
 that its type doesn't use, and its performers, groups and schedules.
 
 It reads the events as the configuration writes them: which events a
@@ -27,6 +29,8 @@ homino#154.
 'sound.player.event.volume.Event'
 >>> [s["source"] for s in off["properties"]["volume"]["sent by"]]
 ['sonos/wakeup.yaml:16']
+>>> off["never sent"]
+['home.event.presence.Event', 'home.appliance.sound.player.event.greeting.Event', 'home.event.elapsed.Event']
 >>> description["states"]["Sleepy Forced On"]["properties"]["volume"]
 {'event': 'sound.player.event.sleepy_volume.Event', 'sent by': []}
 >>> [e["event"] for e in description["not used by its type"]]
@@ -128,6 +132,13 @@ def _state(
     for transition in found_contract.transitions_from(state.name):
         changes.setdefault(transition.event, []).append(transition.target)
     return {
+        "reacts to": state.reacts_to,
+        "never sent": [
+            event_type
+            for event_type in state.reacts_to
+            if not _sent(event_type, sendings)
+        ],
+        "keeps": state.stores,
         "changes": [
             {"event": event, "to": to, "sent by": _senders(event, sendings)}
             for event, to in changes.items()
@@ -143,6 +154,16 @@ def _state(
             if isinstance(value, bool)
         },
     }
+
+
+def _sent(event_type: str, sendings: List[Sending]) -> bool:
+    """Whether something sends an event of that type: the type itself for
+    a valued event, one of its members for an enum."""
+    return any(
+        name == event_type or name.startswith(event_type + ".")
+        for sending in sendings
+        for name in sending.names()
+    )
 
 
 def _not_used(around: Around, sendings: List[Sending]) -> List[Dict[str, Any]]:
@@ -184,9 +205,13 @@ def text(description: Dict[str, Any]) -> str:
     <BLANKLINE>
     States (initial Off):
       Off  is_on: false
+        reacts to: home.event.presence.Event, home.appliance.light.event.forced.Event
+        nothing here sends: home.event.presence.Event
         home.appliance.light.event.forced.Event.On -> Forced On
           scenes.yaml:1  schedule 'scene' (protocol.timer, through 'luce bagno commands')
       Forced On  is_on: true
+        reacts to: home.event.presence.Event, home.appliance.light.event.forced.Event
+        nothing here sends: home.event.presence.Event
         home.appliance.light.event.forced.Event.Off -> Off
           luci/bagno.yaml:8  schedule 'light off' (cron, through 'luce bagno commands')
         and 2 changes nothing here sends
@@ -267,6 +292,11 @@ def text(description: Dict[str, Any]) -> str:
 
 def _state_text(name: str, state: Dict[str, Any]) -> List[str]:
     lines = ["  {}  {}".format(name, flags(state["flags"])).rstrip()]
+    lines.append("    reacts to: " + (", ".join(state["reacts to"]) or "-"))
+    if state["never sent"]:
+        lines.append(
+            "    nothing here sends: " + ", ".join(state["never sent"])
+        )
     sent = [change for change in state["changes"] if change["sent by"]]
     for change in sent:
         lines.append(

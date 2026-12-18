@@ -13,6 +13,10 @@ resource around it, as one YAML stream (or JSON, or names).
 Every output starts with its target: the first line of a table, a comment
 before a YAML stream. JSON and names have no room for it, and write it to
 the standard error.
+
+An empty list isn't an error: it exits with 0, and says so on the standard
+error (``no appliances found with --collection 'Terrazzo'``). A table has
+then nothing but its target; YAML, JSON and names are empty.
 """
 
 import argparse
@@ -118,8 +122,19 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
                     "".join("{}/{}\n".format(i.KIND, i.name) for i in items)
                 )
                 return 0
-    stdout.write(_render(arguments.output, header, kind, items, stderr))
+    if not items and arguments.output == "table":
+        stdout.write(header + "\n")
+    else:
+        stdout.write(_render(arguments.output, header, kind, items, stderr))
+    if not items:
+        stderr.write(_nothing_found(kind, filters))
     return 0
+
+
+def _nothing_found(kind: kinds.Kind, filters: kinds.Filters) -> str:
+    if filters.given():
+        return "no {} found with {}\n".format(kind.PLURAL, filters.text())
+    return "no {} found\n".format(kind.PLURAL)
 
 
 def _render(

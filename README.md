@@ -178,6 +178,8 @@ homectl get appliance "Sonos Bagno" --related -o names  # just their kinds and n
 ```
 States (initial Off):
   Off  is_on: false  is_fading: false  is_circadian_rhythm: false
+    reacts to: home.event.sleepiness.Event, home.event.presence.Event, …
+    nothing here sends: home.event.presence.Event, …
     home.event.sleepiness.Event.Awake -> Fade In
       sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
     volume: sound.player.event.volume.Event
@@ -188,8 +190,9 @@ States (initial Off):
       nothing here sets it: its default
 ```
 
-For each state: the events that change it, where they lead and who sends
-them; the event that sets each property (a volume, a brightness…) in that
+For each state: the event types it reacts to, and those nothing in the
+configuration sends; the events that change it, where they lead and who
+sends them; the event that sets each property (a volume, a brightness…) in that
 state, and who sends it; then the events sent that its type ignores.
 
 ### Describing the rest
