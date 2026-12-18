@@ -139,6 +139,26 @@ the directory holding your YAML *Appliances*, *Performers* and *Scheduler Trigge
 [documentation](https://automate-home.readthedocs.io/en/latest/?badge=latest) for the
 full configuration file layout.
 
+## homectl
+
+`homectl` reads a configuration without running it, and lists the appliance
+types and events automate-home defines:
+
+```shell
+homectl get appliances --type light               # appliances of a type and its subtypes
+homectl get performers --appliance "luce bagno"   # the performers of an appliance
+homectl get schedules --collection Lights -o yaml # the schedules sending to a collection
+homectl get type sound.player -o yaml             # a type's states, events and transitions
+homectl get events                                # every event, with its values
+```
+
+Kinds are `appliances`, `performers`, `groups`, `schedules`, `types` and
+`events`; `-o` is `table` (the default), `yaml`, `json` or `names`. The
+configuration directory is `--config`, else `$HOMECTL_CONFIG`, else the
+`project_dir` of `configuration.ini` (`--ini`, or the one in the current
+directory), else the current directory. Every output starts with what it
+reads, e.g. `source: my-home (revision 6407ab3f9b8f)`.
+
 ## Contributing
 
 Pull requests are welcome!
