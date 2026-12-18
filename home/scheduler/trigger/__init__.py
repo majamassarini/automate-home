@@ -17,6 +17,7 @@ import logging
 import pytz
 from tzlocal import get_localzone
 from typing import Iterable, List, Tuple
+from home.scheduler.delivery import Delivery, When
 
 registry = list()
 
@@ -136,6 +137,14 @@ class Trigger(metaclass=Registry):
         :return: *Events* to be notified
         """
         return self._events
+
+    def deliveries(self) -> List[Delivery]:
+        """
+        What it delivers to its performers, and when
+        (:py:mod:`home.scheduler.delivery`). The base trigger notifies its
+        events when it fires.
+        """
+        return [Delivery(tuple(self._events), When.FIRES)]
 
 
 from home.scheduler.trigger import cron

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import home
 
 from home.scheduler.trigger.protocol.delay import Trigger as Parent
+from home.scheduler.delivery import Delivery, When
 
 
 class Trigger(Parent):
@@ -82,3 +83,15 @@ class Trigger(Parent):
         :return: list containing one ``(performer, resettable_trigger)`` pair
         """
         return self._delay.fork(performer)
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events only, when the timeout expires after the protocol
+        trigger fires: firing again restarts it."""
+        return [
+            Delivery(
+                tuple(self._delay.events),
+                When.FIRES,
+                after=self._delay.timeout,
+                armed_by=(self._protocol_trigger,),
+            )
+        ]

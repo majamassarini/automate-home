@@ -9,6 +9,8 @@ import datetime
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger import date
 from home.scheduler.trigger.protocol import Trigger as Parent
+from home.scheduler.delivery import Delivery, When
+from typing import List
 
 
 class Trigger(Parent, BaseTrigger):
@@ -78,3 +80,23 @@ class Trigger(Parent, BaseTrigger):
                 )
             )
         return result
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, then the protocol trigger's, when the protocol
+        trigger fires; its new events to the timer's performers when the
+        timeout expires. Firing again starts another timer: it doesn't
+        restart the first."""
+        return [
+            Delivery(
+                tuple(self._events) + tuple(self._protocol_trigger.events),
+                When.FIRES,
+                armed_by=(self._protocol_trigger,),
+            ),
+            Delivery(
+                tuple(self._stop_timer_events),
+                When.FIRES,
+                after=self._timeout,
+                armed_by=(self._protocol_trigger,),
+                to=self._stop_timer_performers,
+            ),
+        ]

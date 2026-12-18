@@ -18,6 +18,7 @@ from typing import Iterable, List, Tuple
 from home.scheduler.trigger.date import enable_events as date_enable_events
 from home.scheduler.trigger.protocol.delay import Delay
 from home.scheduler.trigger.state.entering.delay import Trigger as Parent
+from home.scheduler.delivery import Action
 
 
 class _EnableEventsDelay(Delay):
@@ -73,6 +74,8 @@ class Trigger(Parent):
     >>> trigger.is_triggered(off, fade_in)
     True
     """
+
+    ACTION = Action.ENABLE
 
     def __init__(
         self,

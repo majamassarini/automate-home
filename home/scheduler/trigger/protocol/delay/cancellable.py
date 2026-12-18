@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 from home.scheduler.trigger.protocol import Trigger as ProtocolTrigger
 from home.scheduler.trigger.protocol.delay.own_events import Trigger as Parent
+from home.scheduler.delivery import Delivery
 
 
 class Trigger(Parent):
@@ -121,3 +122,13 @@ class Canceller(ProtocolTrigger):
         for trigger in self._triggers:
             trigger.cancel(performer)
         return []
+
+    def deliveries(self) -> List[Delivery]:
+        """Nothing: it cancels the pending timers of its triggers
+        (:py:attr:`triggers`)."""
+        return []
+
+    @property
+    def triggers(self) -> List[Trigger]:
+        """The triggers whose pending timers it cancels."""
+        return self._triggers
