@@ -8,8 +8,10 @@ import doctest
 import home
 import home.configuration
 import home.configuration.build
+import home.configuration.wiring
 import home.appliance.contract
 import home.cli
+import home.cli.describe
 import home.cli.get
 import home.cli.kinds
 import home.cli.output
@@ -21,6 +23,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.configuration.resource))
     tests.addTests(doctest.DocTestSuite(home.configuration.configuration))
     tests.addTests(doctest.DocTestSuite(home.configuration.loader))
+    tests.addTests(doctest.DocTestSuite(home.configuration.wiring))
     tests.addTests(
         doctest.DocTestSuite(
             home.configuration.build, optionflags=doctest.ELLIPSIS
@@ -130,6 +133,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.appliance.attribute.mixin))
     tests.addTests(doctest.DocTestSuite(home.appliance.contract))
     tests.addTests(doctest.DocTestSuite(home.cli))
+    tests.addTests(doctest.DocTestSuite(home.cli.describe))
     tests.addTests(doctest.DocTestSuite(home.cli.get))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))
     tests.addTests(doctest.DocTestSuite(home.cli.output))

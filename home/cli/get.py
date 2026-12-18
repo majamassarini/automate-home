@@ -7,17 +7,19 @@
 """
 ``homectl get KIND [NAME]``: list the resources of a kind, or show one.
 
+``homectl get appliance NAME --related`` shows the appliance and every
+resource around it, as one YAML stream (or JSON, or names).
+
 Every output starts with its target: the first line of a table, a comment
 before a YAML stream. JSON and names have no room for it, and write it to
 the standard error.
 """
 
 import argparse
-import os
-from pathlib import Path
 from typing import Any, List, TextIO
 
 from home.cli import kinds, output, target
+from home.configuration.wiring import Around
 
 FORMATS = ("table", "yaml", "json", "names")
 
@@ -44,6 +46,13 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
         help="only what is around the appliances of this collection",
     )
     parser.add_argument("--type", help="only this type and the types under it")
+    parser.add_argument(
+        "--related",
+        action="store_true",
+        help="with an appliance's name: the appliance and every resource"
+        " around it (its performers, their groups, the schedules sending to"
+        " them or that they start), as yaml, json or names",
+    )
     parser.set_defaults(run=run)
 
 
@@ -72,23 +81,22 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         )
         return 1
 
+    if arguments.related and (
+        kind_class is not kinds.Appliances
+        or arguments.name is None
+        or arguments.output == "table"
+    ):
+        stderr.write(
+            "error: --related needs one appliance and another output than"
+            " table, e.g. homectl get appliance NAME --related -o yaml\n"
+        )
+        return 1
+
     if issubclass(kind_class, kinds._Resources):
-        try:
-            root = target.directory(
-                arguments.config, arguments.ini, os.environ, Path.cwd()
-            )
-            configuration = target.load(root)
-        except target.TargetError as error:
-            stderr.write("error: {}\n".format(error))
+        read = target.read(arguments, stderr)
+        if read is None:
             return 1
-        header = target.configuration_header(root, configuration)
-        if configuration.problems:
-            stderr.write(
-                "warning: the configuration has {}, the first is {}\n".format(
-                    _count(len(configuration.problems), "problem"),
-                    configuration.problems[0],
-                )
-            )
+        header, configuration = read
         kind: kinds.Kind = kind_class(configuration)  # type: ignore[call-arg]
     else:
         header = target.automate_home_header()
@@ -102,6 +110,14 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
                 "error: {} {!r} not found\n".format(kind.NAME, arguments.name)
             )
             return 1
+        if arguments.related:
+            items = Around.of(configuration, arguments.name).resources()
+            if arguments.output == "names":
+                stderr.write(header + "\n")
+                stdout.write(
+                    "".join("{}/{}\n".format(i.KIND, i.name) for i in items)
+                )
+                return 0
     stdout.write(_render(arguments.output, header, kind, items, stderr))
     return 0
 
@@ -128,11 +144,3 @@ def _render(
             + "\n"
         )
     return "".join(kind.name(item) + "\n" for item in items)
-
-
-def _count(number: int, noun: str) -> str:
-    """
-    >>> _count(1, "problem"), _count(19, "problem")
-    ('1 problem', '19 problems')
-    """
-    return "{} {}{}".format(number, noun, "" if number == 1 else "s")

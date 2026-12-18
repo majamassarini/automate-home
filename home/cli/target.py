@@ -32,10 +32,12 @@ x
 /etc/automate-home
 """
 
+import argparse
 import configparser
 import importlib.metadata
+import os
 from pathlib import Path
-from typing import Mapping, Optional
+from typing import Mapping, Optional, TextIO, Tuple
 
 import home.configuration
 from home.configuration import Configuration
@@ -115,3 +117,38 @@ def automate_home_header() -> str:
     except importlib.metadata.PackageNotFoundError:
         version = "(not installed)"
     return "source: automate-home {}".format(version)
+
+
+def read(
+    arguments: argparse.Namespace, stderr: TextIO
+) -> Optional[Tuple[str, Configuration]]:
+    """
+    The configuration the command's options name, and its header line.
+
+    Writes a warning when the configuration has problems, and returns None
+    after writing an error when it can't be read.
+    """
+    try:
+        root = directory(
+            arguments.config, arguments.ini, os.environ, Path.cwd()
+        )
+        configuration = load(root)
+    except TargetError as error:
+        stderr.write("error: {}\n".format(error))
+        return None
+    if configuration.problems:
+        stderr.write(
+            "warning: the configuration has {}, the first is {}\n".format(
+                count(len(configuration.problems), "problem"),
+                configuration.problems[0],
+            )
+        )
+    return configuration_header(root, configuration), configuration
+
+
+def count(number: int, noun: str) -> str:
+    """
+    >>> count(1, "problem"), count(19, "problem")
+    ('1 problem', '19 problems')
+    """
+    return "{} {}{}".format(number, noun, "" if number == 1 else "s")

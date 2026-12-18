@@ -17,13 +17,17 @@ anything to it.
     pip install automate-home
     homectl --help
 
-Commands follow the ``kubectl`` style: ``homectl get KIND [NAME]``, where
-``KIND`` is one of ``appliances``, ``performers``, ``groups``,
-``schedules``, ``types`` and ``events``, in the singular or the plural.
+Commands follow the ``kubectl`` style:
+
+* ``homectl get KIND [NAME]`` lists the resources of a kind, or shows one,
+  where ``KIND`` is one of ``appliances``, ``performers``, ``groups``,
+  ``schedules``, ``types`` and ``events``, in the singular or the plural;
+* ``homectl describe appliance NAME`` shows what an appliance does with the
+  events the configuration sends it, state by state.
 
 .. note::
-  ``homectl`` is read-only for now: ``describe``, the event flow, validation
-  and writing to the configuration come next.
+  ``homectl`` is read-only for now: the event flow, validation and writing
+  to the configuration come next.
 
 .. raw:: latex
 
@@ -47,8 +51,8 @@ with a sound player and a light in a bathroom:
       name: luce bagno
       type: light
       collection: Lights
-      events: [ !switch.Event.Off ]
-      events_disabled: [ !presence.Event.On ]
+      events: [ !home.appliance.light.event.forced.Event.Off ]
+      events_disabled: [ !home.event.presence.Event.On ]
 
 ``my-home/sonos/bagno.yaml``: a group, the performer sending the commands
 to the player, and the one receiving its KNX button
@@ -71,11 +75,11 @@ to the player, and the one receiving its KNX button
       triggers:
         - !knx_plugin.trigger.dpt_switch.On
           addresses: [!address knx.sonos_bagno_switch]
-          events: [ !forced.Event.On ]
+          events: [ !home.appliance.sound.player.event.forced.Event.On ]
       commands: []
 
-``my-home/sonos/wakeup.yaml``: wake up at 7:00, and switch the player off
-an hour after its button was pressed
+``my-home/sonos/wakeup.yaml``: wake up at 7:00, switch the player off an
+hour after its button was pressed, and lower the volume in the evening
 
 .. code-block:: yaml
 
@@ -85,14 +89,21 @@ an hour after its button was pressed
       for groups: [sound players commands for wakeup bath]
       hour: 7
       minute: 0
-      notify events: [ !sound.player.Event.FadeIn ]
+      notify events: [ !home.event.sleepiness.Event.Awake ]
     - kind: schedule
       name: turn sonos off after 1 hours
       type: protocol.delay.own_events
       for performers: [sonos commands bath]
       when triggered performers: sonos triggers bath
       timeout seconds: 3600
-      notify events: [ !switch.Event.Off ]
+      notify events: [ !home.appliance.sound.player.event.forced.Event.Off ]
+    - kind: schedule
+      name: evening volume
+      type: cron
+      for performers: [sonos commands bath]
+      hour: 20
+      minute: 0
+      notify events: [ !sound.player.event.volume.Event {value: 15} ]
 
 Which configuration
 -------------------
@@ -117,7 +128,7 @@ hash of its content, which changes whenever the configuration does.
 .. code-block:: text
 
     $ homectl get appliances
-    source: my-home (revision 071cb7137c6b)
+    source: my-home (revision bc860677b149)
     NAME         TYPE          COLLECTION     SOURCE
     Sonos Bagno  sound.player  Sound Players  appliances.yaml:1
     luce bagno   light         Lights         appliances.yaml:5
@@ -148,21 +159,22 @@ group.
 .. code-block:: text
 
     $ homectl get performers --appliance "Sonos Bagno"
-    source: my-home (revision 071cb7137c6b)
+    source: my-home (revision bc860677b149)
     NAME                 APPLIANCE    GROUPS                                  TRIGGERS  COMMANDS  SOURCE
     sonos commands bath  Sonos Bagno  sound players commands for wakeup bath  0         1         sonos/bagno.yaml:4
     sonos triggers bath  Sonos Bagno                                          1         0         sonos/bagno.yaml:11
 
     $ homectl get groups --appliance "Sonos Bagno"
-    source: my-home (revision 071cb7137c6b)
+    source: my-home (revision bc860677b149)
     NAME                                    PERFORMERS  DESCRIPTION  SOURCE
     sound players commands for wakeup bath  1                        sonos/bagno.yaml:1
 
     $ homectl get schedules --appliance "Sonos Bagno"
-    source: my-home (revision 071cb7137c6b)
+    source: my-home (revision bc860677b149)
     NAME                          TYPE                       TO                                      SOURCE
     wake up                       cron                       sound players commands for wakeup bath  sonos/wakeup.yaml:1
     turn sonos off after 1 hours  protocol.delay.own_events  sonos commands bath                     sonos/wakeup.yaml:8
+    evening volume                cron                       sonos commands bath                     sonos/wakeup.yaml:15
 
 ``-o yaml`` shows the whole wiring, with the tags as they are written
 (``!address`` and ``!secret`` are not resolved) and a comment with the
@@ -171,7 +183,7 @@ source of each resource. The output is valid YAML, and can be read back.
 .. code-block:: text
 
     $ homectl get performer "sonos triggers bath" -o yaml
-    # source: my-home (revision 071cb7137c6b)
+    # source: my-home (revision bc860677b149)
     # sonos/bagno.yaml:11
     kind: performer
     name: sonos triggers bath
@@ -182,8 +194,134 @@ source of each resource. The output is valid YAML, and can be read back.
       addresses:
       - !address 'knx.sonos_bagno_switch'
       events:
-      - !forced.Event.On ''
+      - !home.appliance.sound.player.event.forced.Event.On ''
     commands: []
+
+What does it do with what it is sent?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``describe appliance`` puts the configuration and the type's contract
+together. For each state, it shows:
+
+* the changes of state the configuration can cause: the event, the states
+  it can lead to, and who sends it, with the file and line;
+* for each property (a volume, a playlist, a brightness…), the event that
+  sets it **in that state**, and who sends it, or that nothing does and it
+  keeps its default;
+* how many other changes are possible that nothing in the configuration
+  sends (``homectl get type TYPE -o yaml`` lists them).
+
+.. code-block:: text
+
+    $ homectl describe appliance "Sonos Bagno"
+    source: my-home (revision bc860677b149)
+    Name:        Sonos Bagno
+    Type:        sound.player
+    Collection:  Sound Players
+    Source:      appliances.yaml:1
+    Events:      -
+    Disabled:    -
+
+    States (initial Off):
+      Off  is_on: false  is_fading: false  is_circadian_rhythm: false
+        home.event.sleepiness.Event.Awake -> Fade In
+          sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
+        home.appliance.sound.player.event.forced.Event.On -> Sleepy Forced On, Forced On
+          sonos/bagno.yaml:11  performer 'sonos triggers bath' (knx_plugin.trigger.dpt_switch.On)
+        volume: sound.player.event.volume.Event
+          sonos/wakeup.yaml:15  schedule 'evening volume' (cron, through 'sonos commands bath')
+        playlist: sound.player.event.playlist.Event
+          nothing here sets it: its default
+        and 4 changes nothing here sends
+      ...
+      Sleepy Forced On  is_on: true  is_fading: false  is_circadian_rhythm: false
+        home.appliance.sound.player.event.forced.Event.Off -> Off
+          sonos/wakeup.yaml:8  schedule 'turn sonos off after 1 hours' (protocol.delay.own_events, through 'sonos commands bath')
+        home.event.sleepiness.Event.Awake -> Forced On
+          sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
+        volume: sound.player.event.sleepy_volume.Event
+          nothing here sets it: its default
+        ...
+
+    Performers:
+      NAME                 GROUPS                                  TRIGGERS                          COMMANDS                  SOURCE
+      sonos commands bath  sound players commands for wakeup bath                                    soco_plugin.command.Play  sonos/bagno.yaml:4
+      sonos triggers bath                                          knx_plugin.trigger.dpt_switch.On                            sonos/bagno.yaml:11
+
+    Groups:
+      NAME                                    SOURCE
+      sound players commands for wakeup bath  sonos/bagno.yaml:1
+
+    Schedules:
+      NAME                          TYPE                       SOURCE
+      wake up                       cron                       sonos/wakeup.yaml:1
+      turn sonos off after 1 hours  protocol.delay.own_events  sonos/wakeup.yaml:8
+      evening volume                cron                       sonos/wakeup.yaml:15
+
+Here the ``evening volume`` schedule sets ``volume.Event``: it changes the
+volume in ``Off``, ``Forced On``… but not in ``Sleepy Forced On``, whose
+volume is ``sleepy_volume.Event``. A player forced on in the evening, when
+it is sleepy, keeps its default volume.
+
+When the configuration sends the appliance events that none of its type's
+states reacts to or keeps, they are listed after the states, with who sends
+them. They usually come from a group that sends to appliances of different
+types (sleepiness events sent to every curtain, used only by the bedroom
+ones), and sometimes from the wrong event, e.g. a plain light's
+``forced.Event.Off`` sent to a dimmerable light, which has its own forced
+event and ignores it:
+
+.. code-block:: text
+
+    Sent, but its type uses none of them:
+      home.appliance.light.event.forced.Event.Off
+        scenes.yaml:2  schedule 'exit home' (protocol, through 'lights first floor')
+
+The events of a performer's protocol triggers that a schedule passes on to
+other appliances (a ``protocol.Trigger`` sending an anemometer's wind
+events to the curtains) are not listed.
+
+``-o yaml`` and ``-o json`` give the same description as data: for each
+state its ``changes`` (``event``, ``to``, ``sent by``), its
+``properties`` (``event``, ``sent by``) and its ``flags``.
+
+``describe`` reads the events as the configuration writes them: a schedule
+that also passes on its protocol trigger's events (``protocol.Trigger``,
+``protocol.delay.Trigger``) shows only its own.
+
+Everything around an appliance
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``get appliance NAME --related`` gives the appliance and every resource
+around it: its performers, the groups they join, the schedules sending to
+them and the schedules their protocol triggers start, each once, as one
+YAML stream (or ``-o json``, or ``-o names``):
+
+.. code-block:: text
+
+    $ homectl get appliance "Sonos Bagno" --related -o names
+    appliance/Sonos Bagno
+    performer/sonos commands bath
+    performer/sonos triggers bath
+    group/sound players commands for wakeup bath
+    schedule/wake up
+    schedule/turn sonos off after 1 hours
+    schedule/evening volume
+
+    $ homectl get appliance "Sonos Bagno" --related -o yaml
+    # source: my-home (revision bc860677b149)
+    # appliances.yaml:1
+    kind: appliance
+    name: Sonos Bagno
+    type: sound.player
+    collection: Sound Players
+    events: []
+    events_disabled: []
+    ---
+    # sonos/bagno.yaml:4
+    kind: performer
+    name: sonos commands bath
+    ...
 
 Which appliances, schedules… of a kind?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -350,7 +488,8 @@ Exit status
 -----------
 
 ``0`` on success, ``1`` for an unknown kind, a resource that doesn't exist,
-a filter a kind doesn't have, or a configuration that can't be read:
+a filter a kind doesn't have, ``--related`` without one appliance, or a
+configuration that can't be read:
 
 .. code-block:: text
 
@@ -358,6 +497,8 @@ a filter a kind doesn't have, or a configuration that can't be read:
     error: appliance 'nobody' not found
     $ homectl get things
     error: unknown kind 'things', choose one of: appliances, performers, groups, schedules, types, events
+    $ homectl describe appliance nobody
+    error: appliance 'nobody' not found
 
 Problems in the configuration are warnings, not errors.
 
@@ -372,10 +513,14 @@ Reference
 
 .. automodule:: home.cli.get
 
+.. automodule:: home.cli.describe
+
 .. automodule:: home.cli.kinds
 
 .. automodule:: home.cli.target
 
 .. automodule:: home.cli.output
+
+.. automodule:: home.configuration.wiring
 
 .. automodule:: home.appliance.contract

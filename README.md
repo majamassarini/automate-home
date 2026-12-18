@@ -150,7 +150,7 @@ homectl --config my-home get appliances
 ```
 
 ```
-source: my-home (revision 071cb7137c6b)
+source: my-home (revision bc860677b149)
 NAME         TYPE          COLLECTION     SOURCE
 Sonos Bagno  sound.player  Sound Players  appliances.yaml:1
 luce bagno   light         Lights         appliances.yaml:5
@@ -165,6 +165,32 @@ homectl get groups --appliance "Sonos Bagno"        # the groups its performers 
 homectl get schedules --appliance "Sonos Bagno"     # the schedules that reach it
 homectl get performers --appliance "Sonos Bagno" -o yaml   # the full wiring, with source:line
 ```
+
+### What an appliance does with what it is sent
+
+```shell
+homectl describe appliance "Sonos Bagno"            # state by state: what changes it, who sends it
+homectl describe appliance "Sonos Bagno" -o yaml    # the same, as data
+homectl get appliance "Sonos Bagno" --related -o yaml   # it and everything around it, one YAML stream
+homectl get appliance "Sonos Bagno" --related -o names  # just their kinds and names
+```
+
+```
+States (initial Off):
+  Off  is_on: false  is_fading: false  is_circadian_rhythm: false
+    home.event.sleepiness.Event.Awake -> Fade In
+      sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
+    volume: sound.player.event.volume.Event
+      sonos/wakeup.yaml:15  schedule 'evening volume' (cron, through 'sonos commands bath')
+  ...
+  Sleepy Forced On  is_on: true  is_fading: false  is_circadian_rhythm: false
+    volume: sound.player.event.sleepy_volume.Event
+      nothing here sets it: its default
+```
+
+For each state: the events that change it, where they lead and who sends
+them; the event that sets each property (a volume, a brightness…) in that
+state, and who sends it; then the events sent that its type ignores.
 
 ### Filtering
 
@@ -213,7 +239,7 @@ or `names`, and `-o json` is always a list. The configuration directory is
 `--config` (before or after the command), else
 `$HOMECTL_CONFIG`, else the `project_dir` of `configuration.ini` (`--ini`, or
 the one in the current directory), else the current directory. Every output
-starts with what it reads, e.g. `source: my-home (revision 071cb7137c6b)`;
+starts with what it reads, e.g. `source: my-home (revision bc860677b149)`;
 when the configuration has problems (a performer for an appliance that
 doesn't exist, a group nobody declares…), a warning on the standard error
 says how many, and the first one. See the
