@@ -11,8 +11,9 @@ events each of these writes for it.
 
 This module reads what the configuration says. Which events a scheduler
 trigger really delivers, and in which order (a ``protocol.Trigger``
-replays its protocol trigger's events), is the scheduler triggers' own
-business (homino#154).
+replays its protocol trigger's events), the built scheduler triggers say
+themselves (:meth:`home.scheduler.Trigger.deliveries`), and ``homectl
+events`` shows it (:mod:`home.cli.flow`).
 
 >>> from home.tests.configuration.test_wiring import EXAMPLE
 >>> around = Around.of(EXAMPLE, "Sonos Bagno")
@@ -75,8 +76,9 @@ def passes_on(schedule: Schedule) -> bool:
     """
     Whether the schedule also sends the events of the protocol triggers of
     its ``when triggered performers``: every protocol type does, except
-    those sending only their own events (the rule tests/simulation.py
-    follows in homino, until the scheduler triggers say it, homino#154).
+    those sending only their own events. It reads the configuration; the
+    built scheduler trigger says what it really delivers
+    (:meth:`home.scheduler.Trigger.deliveries`).
 
     >>> from home.configuration.resource import Source
     >>> def schedule(type):
@@ -183,8 +185,8 @@ class Wired:
     SENT_LATER: ClassVar[tuple] = (("and notify new events", "to performers"),)
     # The protocol schedule types that send only their own events; every
     # other protocol type passes on the events of the protocol triggers of
-    # its "when triggered performers" (the rule tests/simulation.py follows
-    # in homino, until the scheduler triggers say it, homino#154).
+    # its "when triggered performers". The built scheduler triggers say it
+    # themselves: Trigger.deliveries().
     OWN_EVENTS_ONLY: ClassVar[tuple] = (
         "protocol.delay.own_events",
         "protocol.delay.cancellable",

@@ -195,6 +195,21 @@ configuration sends; the events that change it, where they lead and who
 sends them; the event that sets each property (a volume, a brightness…) in that
 state, and who sends it; then the events sent that its type ignores.
 
+### Who sends which event to whom
+
+```shell
+homectl events forced.On                         # every sender and receiver of an event
+homectl events --appliance "Sonos Bagno"         # what it receives, what it starts, its commands
+homectl events volume -o yaml                    # the same, as data
+```
+
+`events` builds the home as the brain does, without running it, so it shows
+what each schedule really delivers and in which order (a `protocol.Trigger`
+adds its protocol trigger's events). A `!` marks a delivery the appliance
+ignores and a property event sent in a state that takes the property from
+another event. It needs the plugins of the configuration installed; secrets
+are placeholders.
+
 ### Describing the rest
 
 ```shell

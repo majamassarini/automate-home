@@ -145,6 +145,27 @@ class Resolver(object):
         raise LookupError("nothing builds !{}".format(tag))
 
 
+class PlaceholderSecrets(Resolver):
+    """
+    A resolver giving every ``!secret`` the same placeholder, for a home
+    built to be read: who sends what to whom doesn't depend on a secret
+    (today the sun triggers' latitude and longitude).
+
+    >>> import tempfile
+    >>> root = Path(tempfile.mkdtemp())
+    >>> PlaceholderSecrets(root).resolve(Tagged("secret", "latitude"))
+    0.0
+    >>> root.rmdir()
+    """
+
+    PLACEHOLDER = 0.0
+
+    def _build(self, tag: str, value: Any) -> Any:
+        if tag == "secret":
+            return self.PLACEHOLDER
+        return super(PlaceholderSecrets, self)._build(tag, value)
+
+
 class Home(MyHome):
     """
     A home built from a :class:`Configuration`.
@@ -165,11 +186,14 @@ class Home(MyHome):
         :param root: the configuration directory
         """
         self._configuration = configuration
-        self._resolver = Resolver(root)
+        self._resolver = self._resolver_for(root)
         self._logger = logging.getLogger(__name__)
         for problem in configuration.problems:
             self._logger.error(str(problem))
         super(Home, self).__init__()
+
+    def _resolver_for(self, root: Path) -> Resolver:
+        return Resolver(root)
 
     @property
     def configuration(self) -> Configuration:
@@ -284,3 +308,15 @@ class Home(MyHome):
                     )
                 )
         return schedule_infos
+
+
+class HomeWithoutSecrets(Home):
+    """
+    A home built as :class:`Home` builds it, without reading
+    ``secrets.yaml``: every ``!secret`` is a placeholder
+    (:class:`PlaceholderSecrets`). Build it to see what the home does, not
+    to run it.
+    """
+
+    def _resolver_for(self, root: Path) -> Resolver:
+        return PlaceholderSecrets(root)

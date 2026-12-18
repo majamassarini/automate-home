@@ -297,7 +297,69 @@ state its ``changes`` (``event``, ``to``, ``sent by``), its
 
 ``describe`` reads the events as the configuration writes them: a schedule
 that also passes on its protocol trigger's events (``protocol.Trigger``,
-``protocol.delay.Trigger``) shows only its own.
+``protocol.delay.Trigger``) shows only its own. ``events`` shows what is
+really delivered.
+
+Who sends which event to whom?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``events`` builds the home as the brain builds it, without running it, and
+shows what every schedule really delivers, in the order the performer
+notifies it (the last one wins): a ``protocol.Trigger`` adds the events of
+the protocol trigger starting it, a sun trigger its phase, a state trigger
+sends on entering or leaving a state.
+
+``events EVENT`` gives every sender and receiver of an event. The event is
+its full name or its last parts, with or without ``Event``: ``forced.On``,
+``presence.On``, ``volume``. Under each receiving appliance, the changes of
+state it causes, from the appliance type's contract:
+
+.. code-block:: text
+
+    $ homectl events forced.Off
+    source: my-home (revision bc860677b149)
+    home.appliance.light.event.forced.Event.Off
+      luce bagno (light)
+        bagno.yaml:24  schedule 'sera' (cron, through 'luci'): forced.Off
+        bagno.yaml:30  schedule 'spegni dopo' (protocol.delay.own_events, through 'comando luce bagno', 60 s after 'pulsante bagno' fires): forced.Off
+        changes: Forced On -> Off, Forced On -> On, On -> Forced Off
+
+``events --appliance NAME`` gives what an appliance receives, by event, with
+what each event changes or the property it sets; the deliveries its
+protocol triggers start, to whatever appliance; and its commands:
+
+.. code-block:: text
+
+    $ homectl events --appliance "Sonos Bagno"
+    source: my-home (revision bc860677b149)
+    Sonos Bagno (sound.player)
+
+    Receives:
+      volume
+        sonos.yaml:13  schedule 'volume assonnato' (state.entering, through 'comando sonos', on entering 'Sleepy Forced On'): volume = 8
+          ! in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume
+        the volume of: Off, Forced Circadian Rhythm, Forced On, Forced Off, Greeting
+
+    Starts: -
+
+    Commands:
+      comando sonos: knx_plugin.command.dpt_switch.Switch
+
+Events are named without what the receiving appliance's type makes obvious
+(``forced.On`` for a light's ``home.appliance.light.event.forced.Event.On``).
+A ``!`` marks two mistakes:
+
+- a delivery whose events the appliance's type all ignores: the wiring
+  does nothing (a sensor's events that a schedule passes on to other
+  appliances aren't one);
+- a property event sent by a state trigger while the appliance is in a
+  state taking that property from another event: a ``volume`` in Sleepy
+  Forced On, which plays at the ``sleepy_volume``.
+
+Building needs the plugins of the configuration's protocol triggers and
+commands: each one that can't be imported is a warning, and what its
+protocol triggers send and start is missing. ``!secret`` values are
+placeholders: no ``secrets.yaml`` is read.
 
 Everything around an appliance
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -639,6 +701,8 @@ configuration that can't be read:
     error: appliance 'nobody' not found
     $ homectl describe things x
     error: can't describe 'things', choose one of: appliance, performer, group, schedule, type, event
+    $ homectl events
+    error: give either an EVENT or --appliance NAME
 
 A list with nothing in it isn't an error: it exits with ``0``, and says so on
 the standard error. A table then has only its ``source:`` line:
@@ -663,6 +727,12 @@ Reference
 .. automodule:: home.cli.get
 
 .. automodule:: home.cli.describe
+
+.. automodule:: home.cli.events
+
+.. automodule:: home.cli.flow
+
+.. automodule:: home.cli.built
 
 .. automodule:: home.cli.describe.appliance
 
