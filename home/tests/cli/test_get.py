@@ -221,7 +221,7 @@ class TestProblems(Command):
         self.assertIn("orphan", out)
         self.assertRegex(
             err,
-            r"warning: the configuration has 1 problems, the first is"
+            r"warning: the configuration has 1 problem, the first is"
             r" broken.yaml:1: performer 'orphan' is for appliance 'nobody'",
         )
 
@@ -329,6 +329,25 @@ class TestDiscovery(unittest.TestCase):
             self.assertEqual(out, "sound players commands for wakeup bath\n")
             status, out, _ = self.names(["--ini", str(ini)], {}, "/")
             self.assertEqual(out, "sound players commands for wakeup bath\n")
+
+    def test_the_options_after_the_command(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        status = main(
+            [
+                "get",
+                "groups",
+                "-o",
+                "names",
+                "--config",
+                str(self.directory.root),
+            ],
+            stdout,
+            stderr,
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(
+            stdout.getvalue(), "sound players commands for wakeup bath\n"
+        )
 
     def test_an_ini_file_without_a_project_dir(self):
         with tempfile.TemporaryDirectory() as cwd:
