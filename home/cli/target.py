@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+"""
+Which configuration a command reads, and the line naming it that every
+output starts with.
+
+The configuration directory is the first of:
+
+1. the ``--config`` option;
+2. the ``HOMECTL_CONFIG`` environment variable;
+3. ``project_dir`` in the ``[project]`` section of a ``configuration.ini``:
+   the one ``--ini`` names, or the one in the current directory;
+4. the current directory.
+
+>>> import os, tempfile
+>>> from pathlib import Path
+>>> with tempfile.TemporaryDirectory() as cwd:
+...     print(directory(None, None, {}, Path(cwd)) == Path(cwd))
+...     print(directory("my-home", None, {"HOMECTL_CONFIG": "x"}, Path(cwd)))
+...     print(directory(None, None, {"HOMECTL_CONFIG": "x"}, Path(cwd)))
+...     _ = Path(cwd, "configuration.ini").write_text(
+...         "[project]\\nproject_dir = /etc/automate-home\\n"
+...     )
+...     print(directory(None, None, {}, Path(cwd)))
+True
+my-home
+x
+/etc/automate-home
+"""
+
+import configparser
+import importlib.metadata
+from pathlib import Path
+from typing import Mapping, Optional
+
+import home.configuration
+from home.configuration import Configuration
+
+ENVIRONMENT = "HOMECTL_CONFIG"
+INI = "configuration.ini"
+
+
+class TargetError(Exception):
+    """The configuration can't be found or read."""
+
+
+def directory(
+    config: Optional[str],
+    ini: Optional[str],
+    environ: Mapping[str, str],
+    cwd: Path,
+) -> Path:
+    """
+    The configuration directory.
+
+    :param config: the ``--config`` option
+    :param ini: the ``--ini`` option
+    :param environ: the environment
+    :param cwd: the current directory
+    """
+    if config:
+        return Path(config)
+    if environ.get(ENVIRONMENT):
+        return Path(environ[ENVIRONMENT])
+    ini_file = Path(ini) if ini else cwd / INI
+    if ini or ini_file.is_file():
+        return _project_dir(ini_file)
+    return cwd
+
+
+def _project_dir(ini_file: Path) -> Path:
+    parser = configparser.ConfigParser()
+    try:
+        with open(ini_file) as fd:
+            parser.read_file(fd)
+        return Path(parser["project"]["project_dir"])
+    except OSError as error:
+        raise TargetError("can't read {}: {}".format(ini_file, error))
+    except (KeyError, configparser.Error):
+        raise TargetError(
+            "{} has no project_dir in its [project] section".format(ini_file)
+        )
+
+
+def load(root: Path) -> Configuration:
+    """The configuration in root.
+
+    :raises TargetError: when root isn't a directory
+    """
+    if not root.is_dir():
+        raise TargetError("{} is not a directory".format(root))
+    return home.configuration.load(root)
+
+
+def configuration_header(root: Path, configuration: Configuration) -> str:
+    """
+    >>> print(configuration_header(Path("my-home"), Configuration({})))
+    source: my-home (revision de39a67ab7dc)
+    """
+    return "source: {} (revision {})".format(root, configuration.revision[:12])
+
+
+def automate_home_header() -> str:
+    """The line naming what the appliance types and events come from.
+
+    >>> automate_home_header().startswith("source: automate-home ")
+    True
+    """
+    try:
+        version = importlib.metadata.version("automate-home")
+    except importlib.metadata.PackageNotFoundError:
+        version = "(not installed)"
+    return "source: automate-home {}".format(version)

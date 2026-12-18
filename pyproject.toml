@@ -31,6 +31,9 @@ dependencies = [
     "PyYAML",
 ]
 
+[project.scripts]
+homectl = "home.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "behave",
