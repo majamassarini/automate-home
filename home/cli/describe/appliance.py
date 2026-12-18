@@ -17,8 +17,8 @@ data (``-o yaml|json``) also has the event types each state keeps. Then the even
 that its type doesn't use, and its performers, groups and schedules.
 
 It reads the events as the configuration writes them: which events a
-scheduler trigger really delivers, and in which order, comes with
-homino#154.
+scheduler trigger really delivers, and in which order, is ``homectl
+events``.
 
 >>> from home.tests.configuration.test_wiring import EXAMPLE
 >>> description = appliance(EXAMPLE, "Sonos Bagno")

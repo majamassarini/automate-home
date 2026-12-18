@@ -128,6 +128,18 @@ def read(
     Writes a warning when the configuration has problems, and returns None
     after writing an error when it can't be read.
     """
+    found = read_root(arguments, stderr)
+    if found is None:
+        return None
+    header, configuration, _ = found
+    return header, configuration
+
+
+def read_root(
+    arguments: argparse.Namespace, stderr: TextIO
+) -> Optional[Tuple[str, Configuration, Path]]:
+    """As :func:`read`, with the configuration directory too, for a command
+    building the home."""
     try:
         root = directory(
             arguments.config, arguments.ini, os.environ, Path.cwd()
@@ -143,7 +155,7 @@ def read(
                 configuration.problems[0],
             )
         )
-    return configuration_header(root, configuration), configuration
+    return configuration_header(root, configuration), configuration, root
 
 
 def count(number: int, noun: str) -> str:
