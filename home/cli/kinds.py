@@ -72,6 +72,18 @@ class Filters:
         """
         return {name for name, value in vars(self).items() if value}
 
+    def text(self) -> str:
+        """
+        The filters given, as they were written.
+
+        >>> Filters(type="light", collection="terrazzo").text()
+        "--collection 'terrazzo' --type 'light'"
+        """
+        return " ".join(
+            "--{} {!r}".format(name, getattr(self, name))
+            for name in sorted(self.given())
+        )
+
 
 def is_type(value: str, prefix: str) -> bool:
     """

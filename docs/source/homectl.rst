@@ -205,6 +205,10 @@ What does it do with what it is sent?
 ``describe appliance`` puts the configuration and the type's contract
 together. For each state, it shows:
 
+* the event types the state reacts to, and those of them nothing in the
+  configuration sends: a state that reacts to ``alarm.armed`` when no
+  schedule sends it to the appliance can't reach its alarmed states (the
+  data, ``-o yaml|json``, also lists the event types each state keeps);
 * the changes of state the configuration can cause: the event, the states
   it can lead to, and who sends it, with the file and line;
 * for each property (a volume, a playlist, a brightness…), the event that
@@ -226,6 +230,8 @@ together. For each state, it shows:
 
     States (initial Off):
       Off  is_on: false  is_fading: false  is_circadian_rhythm: false
+        reacts to: home.event.sleepiness.Event, home.event.presence.Event, home.appliance.sound.player.event.greeting.Event, home.event.elapsed.Event, home.appliance.sound.player.event.forced.Event
+        nothing here sends: home.event.presence.Event, home.appliance.sound.player.event.greeting.Event, home.event.elapsed.Event
         home.event.sleepiness.Event.Awake -> Fade In
           sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
         home.appliance.sound.player.event.forced.Event.On -> Sleepy Forced On, Forced On
@@ -237,6 +243,8 @@ together. For each state, it shows:
         and 4 changes nothing here sends
       ...
       Sleepy Forced On  is_on: true  is_fading: false  is_circadian_rhythm: false
+        reacts to: home.event.sleepiness.Event, home.event.presence.Event, home.appliance.sound.player.event.forced.Event
+        nothing here sends: home.event.presence.Event
         home.appliance.sound.player.event.forced.Event.Off -> Off
           sonos/wakeup.yaml:8  schedule 'turn sonos off after 1 hours' (protocol.delay.own_events, through 'sonos commands bath')
         home.event.sleepiness.Event.Awake -> Forced On
@@ -631,6 +639,15 @@ configuration that can't be read:
     error: appliance 'nobody' not found
     $ homectl describe things x
     error: can't describe 'things', choose one of: appliance, performer, group, schedule, type, event
+
+A list with nothing in it isn't an error: it exits with ``0``, and says so on
+the standard error. A table then has only its ``source:`` line:
+
+.. code-block:: text
+
+    $ homectl get appliances --collection Terrazzo
+    source: my-home (revision bc860677b149)
+    no appliances found with --collection 'Terrazzo'
 
 Problems in the configuration are warnings, not errors.
 

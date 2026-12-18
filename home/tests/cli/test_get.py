@@ -182,6 +182,32 @@ class TestFilters(Command):
             self.names("get", "groups", "--appliance", "luce bagno"), []
         )
 
+    def test_nothing_found(self):
+        status, out, err = self.homectl(
+            "get", "appliances", "--collection", "Terrazzo"
+        )
+        self.assertEqual(status, 0, err)
+        self.assertEqual(1, len(out.splitlines()), out)
+        self.assertTrue(out.startswith("source: "), out)
+        self.assertEqual(
+            err, "no appliances found with --collection 'Terrazzo'\n"
+        )
+
+    def test_nothing_found_in_other_outputs(self):
+        for form, expected in (("yaml", 1), ("json", 1), ("names", 0)):
+            with self.subTest(form=form):
+                status, out, err = self.homectl(
+                    "get", "groups", "--appliance", "luce bagno", "-o", form
+                )
+                self.assertEqual(status, 0, err)
+                self.assertEqual(expected, len(out.splitlines()), out)
+                self.assertTrue(
+                    err.endswith(
+                        "no groups found with --appliance 'luce bagno'\n"
+                    ),
+                    err,
+                )
+
     def test_a_filter_a_kind_has_not(self):
         status, out, err = self.homectl("get", "groups", "--type", "x")
         self.assertEqual(status, 1)
