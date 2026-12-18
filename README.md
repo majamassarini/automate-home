@@ -142,22 +142,83 @@ full configuration file layout.
 ## homectl
 
 `homectl` reads a configuration without running it, and lists the appliance
-types and events automate-home defines:
+types and events automate-home defines. Every value points to the file and
+line it comes from.
 
 ```shell
-homectl get appliances --type light               # appliances of a type and its subtypes
-homectl get performers --appliance "luce bagno"   # the performers of an appliance
-homectl get schedules --collection Lights -o yaml # the schedules sending to a collection
-homectl get type sound.player -o yaml             # a type's states, events and transitions
-homectl get events                                # every event, with its values
+homectl --config my-home get appliances
 ```
 
+```
+source: my-home (revision 071cb7137c6b)
+NAME         TYPE          COLLECTION     SOURCE
+Sonos Bagno  sound.player  Sound Players  appliances.yaml:1
+luce bagno   light         Lights         appliances.yaml:5
+```
+
+### Around one appliance
+
+```shell
+homectl get appliance "luce bagno" -o yaml          # one appliance, tags as written
+homectl get performers --appliance "Sonos Bagno"    # its performers: triggers and commands
+homectl get groups --appliance "Sonos Bagno"        # the groups its performers join
+homectl get schedules --appliance "Sonos Bagno"     # the schedules that reach it
+homectl get performers --appliance "Sonos Bagno" -o yaml   # the full wiring, with source:line
+```
+
+### Filtering
+
+```shell
+homectl get appliances --type light                 # a type and its subtypes
+homectl get appliances --collection Lights          # one collection of the web UI
+homectl get schedules --collection Lights -o yaml   # the schedules sending to a collection
+homectl get schedules --type protocol               # protocol.Trigger, protocol.delay…
+homectl get performers --collection "Sound Players"
+```
+
+### Types and events
+
+These come from the installed automate-home and need no configuration.
+
+```shell
+homectl get types                                   # every appliance type, with its summary
+homectl get types --type light                      # the light types
+homectl get type sound.player -o yaml               # its states, events and transitions
+homectl get events                                  # every event, with its values
+homectl get event sound.player.event.volume.Event   # a valued event: int, float or str
+homectl get events -o names | grep volume           # the tag to write in a configuration
+```
+
+Event names are the YAML tags, as you write them in a configuration
+(`!home.appliance.light.event.forced.Event.On`, `!sound.player.event.volume.Event`).
+
+### Scripting
+
+```shell
+homectl get appliances -o names                     # one name per line
+homectl get appliances --type light -o names | wc -l
+homectl get performers --appliance "Sonos Bagno" -o json | jq '.[].name'
+homectl get type light.presence -o json | jq '.[0].transitions[]'
+```
+
+With `-o json` and `-o names` the `source:` line goes to the standard error,
+so the standard output can be piped. An unknown kind, a missing resource or
+a filter a kind doesn't support exit with status 1.
+
+### Options
+
 Kinds are `appliances`, `performers`, `groups`, `schedules`, `types` and
-`events`; `-o` is `table` (the default), `yaml`, `json` or `names`. The
-configuration directory is `--config`, else `$HOMECTL_CONFIG`, else the
-`project_dir` of `configuration.ini` (`--ini`, or the one in the current
-directory), else the current directory. Every output starts with what it
-reads, e.g. `source: my-home (revision 6407ab3f9b8f)`.
+`events` (singular or plural); `-o` is `table` (the default), `yaml`, `json`
+or `names`, and `-o json` is always a list. The configuration directory is
+`--config` (before or after the command), else
+`$HOMECTL_CONFIG`, else the `project_dir` of `configuration.ini` (`--ini`, or
+the one in the current directory), else the current directory. Every output
+starts with what it reads, e.g. `source: my-home (revision 071cb7137c6b)`;
+when the configuration has problems (a performer for an appliance that
+doesn't exist, a group nobody declares…), a warning on the standard error
+says how many, and the first one. See the
+[homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html)
+for more.
 
 ## Contributing
 

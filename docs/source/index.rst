@@ -162,6 +162,7 @@ A curtain model should let *other users* know that you **forced the curtain open
    appliances
    performer
    scheduler
+   homectl
    plugins
    projects
 ..   example_projects
