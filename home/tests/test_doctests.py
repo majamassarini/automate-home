@@ -234,6 +234,7 @@ def load_tests(loader, tests, ignore):
     # )
 
     tests.addTests(doctest.DocTestSuite(home.builder.scheduler.trigger.cron))
+    tests.addTests(doctest.DocTestSuite(home.builder.scheduler.trigger.date))
     tests.addTests(
         doctest.DocTestSuite(home.builder.scheduler.trigger.circadian_rhythm)
     )

@@ -4,6 +4,7 @@
 #
 # Copyright (C) 2021  Maja Massarini
 
+import datetime
 import unittest
 from pathlib import Path
 
@@ -179,6 +180,29 @@ class TestHome(Directory):
                 for performer in performers
                 for trigger in triggers
             ),
+        )
+
+    def test_a_date_schedule(self):
+        files = dict(FILES)
+        files["natale.yaml"] = (
+            """
+        kind: schedule
+        name: natale
+        type: date
+        for groups: [luci]
+        run_date: 2026-12-25 08:00:00
+        notify events: [ !{on} ]
+        """.format(
+                on=ON
+            )
+        )
+        built = self.build(files)
+        (trigger,) = built.find_scheduler_triggers("natale")
+        self.assertEqual("natale", trigger.name)
+        self.assertEqual(1, len(trigger.events))
+        self.assertEqual(
+            datetime.datetime(2026, 12, 25, 8, 0),
+            trigger.run_date.replace(tzinfo=None),
         )
 
     def test_a_trigger_that_cant_be_built_is_left_out(self):
