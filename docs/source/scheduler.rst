@@ -176,6 +176,20 @@ date.Trigger
 .. autoclass:: home.scheduler.trigger.date.Trigger
    :no-members:
 
+Example
+^^^^^^^^^^^^
+The following is a *Scheduler Trigger* triggered once, on Christmas
+morning at 8 am (``run_date`` is a date, or a date and a time; an optional
+``timezone`` can follow)::
+
+  kind: schedule
+  name: christmas morning
+  type: date
+  for groups: [curtains]
+  run_date: 2026-12-25 08:00:00
+  notify events:
+    - !home.event.sleepiness.Event.Awake
+
 .. raw:: latex
 
     \clearpage

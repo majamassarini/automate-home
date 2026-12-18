@@ -9,20 +9,43 @@ from home.scheduler.trigger.date import Trigger
 
 
 class Builder(Parent):
+    """
+    Build a :py:class:`home.scheduler.trigger.date.Trigger`: it sends its
+    ``notify events`` once, at ``run_date`` (a date, or a date and a time),
+    in the optional ``timezone``.
+
+    There is no builder for ``date.resettable.Trigger``: it is the timer a
+    delay trigger arms and disables when it fires again, and nothing in a
+    configuration could disable it.
+    """
+
     TAG_NAME = "date.Trigger"
 
     @property
     def trigger(self):
         return Trigger
 
-    def _get_kwargs(self, mapping):
-        run_date = mapping["run_date"]
-        timezone = mapping["timezone"] if "timezone" in mapping else None
-        return {"run_date": run_date, "timezone": timezone}
-
     def _run(self, mapping, group_of_performers):
-        kwargs = self._get_kwargs(mapping)
-        return [self.trigger(**kwargs)]
-
-
-from home.builder.scheduler.trigger.date import resettable
+        """
+        >>> import datetime
+        >>> import home
+        >>> map = {
+        ... "name": "christmas",
+        ... "notify events": [home.event.sleepiness.Event.Awake],
+        ... "run_date": datetime.datetime(2026, 12, 25, 8, 0)}
+        >>> (trigger,) = home.builder.scheduler.trigger.date.Builder()._run(map, [])
+        >>> trigger.name
+        'christmas'
+        >>> trigger.events
+        [<Event.Awake: 'Awake'>]
+        >>> trigger.run_date.replace(tzinfo=None)
+        datetime.datetime(2026, 12, 25, 8, 0)
+        """
+        return [
+            self.trigger(
+                mapping["name"],
+                mapping["notify events"],
+                run_date=mapping["run_date"],
+                timezone=mapping.get("timezone"),
+            )
+        ]
