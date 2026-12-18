@@ -96,7 +96,24 @@ def _short(event: enum.Enum) -> str:
 
 @dataclass(frozen=True)
 class Transition:
-    """A state change observed when a state is notified an event."""
+    """A state change observed when a state is notified an event.
+
+    >>> transition = Transition(
+    ...     "Missed", "home.event.motion.Event.Spotted", "Spotted"
+    ... )
+    >>> print(transition)
+    Missed --home.event.motion.Event.Spotted--> Spotted
+
+    Transitions compare by value, so they can be looked up in a contract:
+
+    >>> motion = of(home.appliance.sensor.motion.Appliance)
+    >>> transition in motion.transitions
+    True
+    >>> Transition("Missed", "home.event.motion.Event.Missed", "Spotted") in (
+    ...     motion.transitions
+    ... )
+    False
+    """
 
     source: str
     event: str
@@ -118,6 +135,25 @@ class StateContract:
       backing it in this state (``volume``: ``…sleepy_volume.Event`` in
       Sleepy Forced On), or None when the state has none;
     - ``forced``: the event type that forces it.
+
+    A sound player forced on while sleepy plays at the sleepy volume:
+
+    >>> player = of(home.appliance.sound.player.Appliance)
+    >>> sleepy = player.states["Sleepy Forced On"]
+    >>> sleepy.attributes["is_on"], sleepy.attributes["is_fading"]
+    (True, False)
+    >>> sleepy.attributes["volume"]
+    'sound.player.event.sleepy_volume.Event'
+    >>> sleepy.forced
+    'home.appliance.sound.player.event.forced.Event'
+    >>> "home.event.sleepiness.Event" in sleepy.reacts_to
+    True
+
+    A sensor can't be forced:
+
+    >>> motion = of(home.appliance.sensor.motion.Appliance)
+    >>> print(motion.states["Spotted"].forced)
+    None
     """
 
     name: str
@@ -127,6 +163,21 @@ class StateContract:
     forced: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
+        """The state as plain data, its lists sorted.
+
+        >>> state = StateContract(
+        ...     "On",
+        ...     reacts_to=["home.event.presence.Event"],
+        ...     stores=["home.event.presence.Event"],
+        ...     attributes={"is_on": True},
+        ... )
+        >>> from pprint import pprint
+        >>> pprint(state.to_dict())
+        {'attributes': {'is_on': True},
+         'forced': None,
+         'reacts to': ['home.event.presence.Event'],
+         'stores': ['home.event.presence.Event']}
+        """
         return {
             "reacts to": sorted(self.reacts_to),
             "stores": sorted(self.stores),
@@ -137,7 +188,14 @@ class StateContract:
 
 @dataclass
 class Contract:
-    """The contract of an appliance type."""
+    """The contract of an appliance type.
+
+    >>> motion = of(home.appliance.sensor.motion.Appliance)
+    >>> motion.type
+    'home.appliance.sensor.motion.Appliance'
+    >>> motion.initial, list(motion.states), motion.complete
+    ('Missed', ['Missed', 'Spotted'], True)
+    """
 
     type: str
     initial: str
@@ -146,13 +204,43 @@ class Contract:
     complete: bool  # False when the exploration stopped at LIMIT
 
     def transitions_from(self, state: str) -> List[Transition]:
+        """The transitions leaving a state.
+
+        >>> light = of(home.appliance.light.indoor.dimmerable.Appliance)
+        >>> for transition in light.transitions_from("Forced Show"):
+        ...     print(transition.event.rsplit(".", 3)[-3:], transition.target)
+        ['forced', 'Event', 'Not'] Off
+        ['forced', 'Event', 'Off'] Off
+        ['presence', 'Event', 'Off'] Off
+        """
         return [t for t in self.transitions if t.source == state]
 
     def transitions_to(self, state: str) -> List[Transition]:
+        """The transitions entering a state.
+
+        >>> light = of(home.appliance.light.indoor.dimmerable.Appliance)
+        >>> for transition in light.transitions_to("Forced Show"):
+        ...     print(transition.source, transition.event)
+        Off home.appliance.light.indoor.dimmerable.event.forced.Event.Show
+        """
         return [t for t in self.transitions if t.target == state]
 
     def to_dict(self) -> Dict[str, Any]:
-        """The contract as plain data, in a stable order."""
+        """The contract as plain data, in a stable order: states by name,
+        transitions by source, event and target. It can be written as JSON
+        or YAML as it is.
+
+        >>> import json
+        >>> data = of(home.appliance.sensor.motion.Appliance).to_dict()
+        >>> list(data)
+        ['type', 'initial', 'complete', 'states', 'transitions']
+        >>> for transition in data["transitions"]:
+        ...     print(transition)
+        ['Missed', 'home.event.motion.Event.Spotted', 'Spotted']
+        ['Spotted', 'home.event.motion.Event.Missed', 'Missed']
+        >>> json.loads(json.dumps(data)) == data
+        True
+        """
         return {
             "type": self.type,
             "initial": self.initial,
@@ -173,7 +261,17 @@ class Contract:
     @property
     def fingerprint(self) -> str:
         """A hash of :meth:`to_dict`: equal fingerprints mean the type
-        manages the same states, events, attributes and transitions."""
+        manages the same states, events, attributes and transitions.
+
+        >>> light = of(home.appliance.light.Appliance)
+        >>> len(light.fingerprint)
+        64
+        >>> light.fingerprint == of(home.appliance.light.Appliance).fingerprint
+        True
+        >>> presence = of(home.appliance.light.presence.Appliance)
+        >>> light.fingerprint == presence.fingerprint
+        False
+        """
         data = json.dumps(self.to_dict(), sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
@@ -205,6 +303,21 @@ def reacting_to(state: Any) -> List[enum.EnumMeta]:
 
 
 def _attributes(state: Any) -> Dict[str, Any]:
+    """What a concrete state tells the commands: the value of each boolean
+    attribute, the event type backing each valued one.
+
+    >>> state = home.appliance.light.indoor.dimmerable.Appliance("x")._state
+    >>> rhythm = _attributes(state.next(state.forced_enum.CircadianRhythm))
+    >>> for name in ("is_on", "is_circadian_rhythm", "is_showing"):
+    ...     print(name, rhythm[name])
+    is_on True
+    is_circadian_rhythm True
+    is_showing False
+    >>> rhythm["brightness"]
+    'light.event.circadian_rhythm.brightness.Event'
+    >>> rhythm["starting_brightness"]
+    'light.event.show.starting_brightness.Event'
+    """
     attributes: Dict[str, Any] = {}
     for klass in type(state).__mro__:
         if klass.__module__ != mixin.__name__:
