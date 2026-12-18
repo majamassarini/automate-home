@@ -93,6 +93,12 @@ notification. The performer applies them in that order, so the last one wins:
 | `!protocol.delay.Trigger` `notify more events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off, On]`: switched off and **on again** |
 | `!protocol.delay.own_events.Trigger` `notify events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off]` |
 
+Every scheduler trigger describes this itself: `trigger.deliveries()`
+(`home/scheduler/delivery.py`) lists the events it delivers, in order, and
+when (when it fires, after a timeout, on entering a state, …), so a tool
+that explains or simulates a configuration reads it instead of repeating
+these rules.
+
 Use `protocol.delay.Trigger` only when the replay is wanted:
 
 - the trigger has no events of its own and exists to postpone the button's

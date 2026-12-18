@@ -16,6 +16,7 @@ import datetime
 from typing import Iterable, List, Optional
 from home.scheduler.trigger import Trigger as Parent
 from apscheduler.triggers.base import BaseTrigger
+from home.scheduler.delivery import Delivery, When
 
 
 class Trigger(Parent, BaseTrigger):
@@ -80,6 +81,15 @@ class Trigger(Parent, BaseTrigger):
         self._next_fire_time = self._get_next_fire_time(
             None, self._localize(datetime.datetime.now())
         )
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, and one of its events in a day, in turn: the day
+        is split in as many equal parts as there are events in a day, from
+        midnight, and it fires at the end of each."""
+        return [
+            Delivery(tuple(self._events) + (event,), When.IN_TURN)
+            for event in self._events_in_a_day
+        ]
 
     @property
     def events(self) -> Iterable[home.Event]:  # type: ignore[override]

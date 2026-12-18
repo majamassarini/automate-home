@@ -13,9 +13,10 @@ if TYPE_CHECKING:
 
 import datetime
 
-from typing import Iterable
+from typing import Iterable, List
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger import Trigger as Parent
+from home.scheduler.delivery import Delivery, When
 
 
 class Trigger(Parent, BaseTrigger):
@@ -80,6 +81,17 @@ class Trigger(Parent, BaseTrigger):
         )  # prevent scheduler from removing trigger
         result = datetime.datetime.now(self._timezone) + timedelta
         return result
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, then the protocol trigger's, when the protocol
+        trigger fires."""
+        return [
+            Delivery(
+                tuple(self._events) + tuple(self._protocol_trigger.events),
+                When.FIRES,
+                armed_by=(self._protocol_trigger,),
+            )
+        ]
 
     @property
     def events(self):

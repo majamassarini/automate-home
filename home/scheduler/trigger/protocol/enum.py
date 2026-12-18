@@ -14,7 +14,9 @@ if TYPE_CHECKING:
 import enum
 import logging
 
-from typing import Iterable
+from home.scheduler.delivery import Delivery, When
+
+from typing import Iterable, List
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger.protocol import Trigger as Parent
 
@@ -104,3 +106,20 @@ class Trigger(Parent, BaseTrigger):
             self._selected = self._next_or_previous_event()
             return True
         return False
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, the protocol trigger's, and the next (or previous)
+        event of the enum, in turn: the first press sends the one after the
+        selected event."""
+        choices = list(self._selected.__class__)
+        step = 1 if self._direction == Direction.next else -1
+        start = choices.index(self._selected)
+        own = tuple(self._events) + tuple(self._protocol_trigger.events)
+        return [
+            Delivery(
+                own + (choices[(start + step * turn) % len(choices)],),
+                When.IN_TURN,
+                armed_by=(self._protocol_trigger,),
+            )
+            for turn in range(1, len(choices) + 1)
+        ]

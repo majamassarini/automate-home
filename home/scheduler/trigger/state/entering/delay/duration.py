@@ -12,7 +12,9 @@ if TYPE_CHECKING:
     import home
 
 from home.scheduler.trigger.state.entering import delay
-from typing import Iterable
+from typing import Iterable, List
+
+from home.scheduler.delivery import Delivery, When
 
 
 class Trigger(delay.Trigger):
@@ -55,3 +57,15 @@ class Trigger(delay.Trigger):
     def __str__(self):
         s = ", entering state delay for given duration: %s" % self._timeout
         return super(Trigger, self).__str__() + s
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, when the appliance has been in its state for the
+        state's duration."""
+        return [
+            Delivery(
+                tuple(self._delay.events),
+                When.ENTERING_FOR_ITS_DURATION,
+                self.ACTION,
+                state=self._state,
+            )
+        ]

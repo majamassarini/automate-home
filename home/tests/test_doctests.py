@@ -9,6 +9,7 @@ import home
 import home.configuration
 import home.configuration.build
 import home.configuration.wiring
+import home.scheduler.delivery
 import home.appliance.contract
 import home.cli
 import home.cli.describe
@@ -28,6 +29,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.configuration.configuration))
     tests.addTests(doctest.DocTestSuite(home.configuration.loader))
     tests.addTests(doctest.DocTestSuite(home.configuration.wiring))
+    tests.addTests(doctest.DocTestSuite(home.scheduler.delivery))
     tests.addTests(
         doctest.DocTestSuite(
             home.configuration.build, optionflags=doctest.ELLIPSIS

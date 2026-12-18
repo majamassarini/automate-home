@@ -95,6 +95,21 @@ Trigger Class
 .. autoclass:: home.scheduler.Trigger
    :no-members:
 
+What a trigger delivers
+-----------------------
+
+Every *Scheduler Trigger* says what it delivers to its *Performers*, and
+when, with ``deliveries()``. The events are in the order the *Performer*
+notifies them: the last one wins. For example, a
+``protocol.delay.Trigger`` started by a button carrying
+``forced.Event.On``, with ``notify more events: [forced.Event.Off]``,
+delivers ``(Off, On)`` after the timeout: the appliance is switched off
+and on again (see ``PROCESS.md``, "What a delayed protocol trigger
+delivers").
+
+.. automodule:: home.scheduler.delivery
+   :members:
+
 .. raw:: latex
 
     \clearpage

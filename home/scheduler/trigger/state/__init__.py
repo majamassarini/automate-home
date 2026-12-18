@@ -12,9 +12,10 @@ if TYPE_CHECKING:
     import home
 
 import datetime
-from typing import Iterable
+from typing import Iterable, List
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger import Trigger as Parent
+from home.scheduler.delivery import Action, Delivery, When
 
 
 class Trigger(Parent, BaseTrigger):
@@ -26,6 +27,9 @@ class Trigger(Parent, BaseTrigger):
     Use :py:class:`entering.Trigger` if you want to react to the
     *transition* into a state rather than to its steady presence.
     """
+
+    WHEN = When.STAYING
+    ACTION = Action.NOTIFY
 
     type = "APPLIANCE STATE"
 
@@ -83,6 +87,15 @@ class Trigger(Parent, BaseTrigger):
         )  # prevent scheduler from removing trigger
         result = datetime.datetime.now(self._timezone) + timedelta
         return result
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, when the appliance stays in, enters or leaves
+        (:py:attr:`WHEN`) its state."""
+        return [
+            Delivery(
+                tuple(self._events), self.WHEN, self.ACTION, state=self._state
+            )
+        ]
 
 
 from home.scheduler.trigger.state import delay, entering, exiting

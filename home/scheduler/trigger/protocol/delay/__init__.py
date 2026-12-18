@@ -19,6 +19,7 @@ from typing import Any, Dict, Iterable, List, Tuple
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger import date
 from home.scheduler.trigger.protocol import Trigger as Parent
+from home.scheduler.delivery import Delivery, When
 
 
 class Delay:
@@ -65,6 +66,11 @@ class Delay:
     @timeout.setter
     def timeout(self, value: float):
         self._timeout = value
+
+    @property
+    def events(self) -> List[home.Event]:
+        """The scheduler trigger's own events, delivered when it fires."""
+        return self._scheduler_trigger_events
 
     @property
     def protocol_trigger_events(self) -> List:
@@ -217,6 +223,20 @@ class Trigger(Parent, BaseTrigger):
         """
         self._delay.protocol_trigger_events = self._protocol_trigger.events  # type: ignore[assignment]
         return self._delay.fork(performer)
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, then the protocol trigger's, when the timeout
+        expires after the protocol trigger fires: firing again restarts
+        it."""
+        return [
+            Delivery(
+                tuple(self._delay.events)
+                + tuple(self._protocol_trigger.events),
+                When.FIRES,
+                after=self._delay.timeout,
+                armed_by=(self._protocol_trigger,),
+            )
+        ]
 
 
 from home.scheduler.trigger.protocol.delay import own_events

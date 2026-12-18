@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import home
 
 from home.scheduler.trigger.state import delay
+from home.scheduler.delivery import When
 
 
 class Trigger(delay.Trigger):
@@ -29,6 +30,8 @@ class Trigger(delay.Trigger):
     >>> trigger.is_triggered(off, fade_in)
     True
     """
+
+    WHEN = When.ENTERING
 
     def is_triggered(
         self, old_state: home.appliance.State, new_state: home.appliance.State

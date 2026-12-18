@@ -16,6 +16,7 @@ import logging
 from typing import Iterable, List, Tuple
 from home.scheduler.trigger.state import Trigger as Parent
 from home.scheduler.trigger.protocol.delay import Delay
+from home.scheduler.delivery import Delivery
 
 
 class Trigger(Parent):
@@ -99,3 +100,17 @@ class Trigger(Parent):
         :return: list containing one ``(performer, resettable_trigger)`` pair
         """
         return self._delay.fork(performer)
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, when the timeout expires after the appliance stays
+        in, enters or leaves (:py:attr:`WHEN`) its state: doing it again
+        restarts the timeout."""
+        return [
+            Delivery(
+                tuple(self._delay.events),
+                self.WHEN,
+                self.ACTION,
+                state=self._state,
+                after=self._delay.timeout,
+            )
+        ]

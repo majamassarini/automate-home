@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     import home
 
-from typing import Iterable
+from typing import Iterable, List
 from apscheduler.triggers.base import BaseTrigger
 from home.scheduler.trigger.protocol import Trigger as Parent
+from home.scheduler.delivery import Delivery, When
 
 
 class Trigger(Parent, BaseTrigger):
@@ -145,3 +146,14 @@ class Trigger(Parent, BaseTrigger):
             self._negative_b,
         )
         return super(Trigger, self).__str__() + s
+
+    def deliveries(self) -> List[Delivery]:
+        """Its events, B's protocol trigger's, its events again, then A's,
+        when both A and B have fired without being reset."""
+        return [
+            Delivery(
+                tuple(self._events) + tuple(self._positive_a.events),
+                When.FIRES,
+                armed_by=(self._positive_a, self._positive_b),
+            )
+        ]

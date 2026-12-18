@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     import home
 
 from home.scheduler.trigger.state import Trigger as Parent
+from home.scheduler.delivery import When
 
 
 class Trigger(Parent):
@@ -20,6 +21,8 @@ class Trigger(Parent):
     specified state (i.e. the state changes and the new state matches
     the configured state value).
     """
+
+    WHEN = When.ENTERING
 
     def is_triggered(
         self, old_state: home.appliance.State, new_state: home.appliance.State
