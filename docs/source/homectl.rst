@@ -841,6 +841,34 @@ Reference
 
 .. automodule:: home.cli.checks
 
+.. automodule:: home.cli.checks.base
+
+.. automodule:: home.cli.checks.always_send
+
+.. automodule:: home.cli.checks.another_states_property
+
+.. automodule:: home.cli.checks.appliance_type
+
+.. automodule:: home.cli.checks.build
+
+.. automodule:: home.cli.checks.configuration
+
+.. automodule:: home.cli.checks.dead_delivery
+
+.. automodule:: home.cli.checks.delay_trigger
+
+.. automodule:: home.cli.checks.empty_group
+
+.. automodule:: home.cli.checks.empty_schedule
+
+.. automodule:: home.cli.checks.plugin
+
+.. automodule:: home.cli.checks.reached_twice
+
+.. automodule:: home.cli.checks.unknown_state
+
+.. automodule:: home.cli.checks.unused_group
+
 .. automodule:: home.cli.built
 
 .. automodule:: home.cli.describe.appliance
