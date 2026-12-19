@@ -55,6 +55,8 @@ class BuildError(Exception):
 
     def __init__(self, source: Source, message: str):
         super().__init__("{}: {}".format(source, message))
+        self.source = source
+        self.message = message
 
 
 def _attribute(root: Any, dotted: str) -> Any:
@@ -260,8 +262,13 @@ class Home(MyHome):
                 self._resolve(resource.source, resource.triggers),
             )
         except BuildError as error:
-            self._logger.error("%s; it does nothing", error)
+            self._failed(error)
             return home.Performer(resource.name, appliance, [], [])
+
+    def _failed(self, error: BuildError) -> None:
+        """A performer or a schedule that can't be built, and does
+        nothing: it is logged."""
+        self._logger.error("%s; it does nothing", error)
 
     def _build_group_of_performers(self) -> Dict[str, List[home.Performer]]:
         return {
@@ -292,7 +299,16 @@ class Home(MyHome):
                     builder[1]()._run(mapping, self._group_of_performers)
                 )
             except TypeError as error:
-                self._logger.error("{}: {}".format(schedule.source, error))
+                self._failed(BuildError(schedule.source, str(error)))
+            except KeyError as error:
+                self._failed(
+                    BuildError(
+                        schedule.source,
+                        "{} {!r} needs the field {}".format(
+                            schedule.type, schedule.name, error
+                        ),
+                    )
+                )
         return scheduler_triggers
 
     def _build_schedule_infos(self) -> List[Any]:
@@ -320,3 +336,18 @@ class HomeWithoutSecrets(Home):
 
     def _resolver_for(self, root: Path) -> Resolver:
         return PlaceholderSecrets(root)
+
+
+class HomeRecordingFailures(HomeWithoutSecrets):
+    """
+    A home built to be checked: the performers and schedules that can't be
+    built are kept in :attr:`failures`, with their sources, instead of
+    being logged.
+    """
+
+    def __init__(self, configuration: Configuration, root: Path):
+        self.failures: List[BuildError] = []
+        super(HomeRecordingFailures, self).__init__(configuration, root)
+
+    def _failed(self, error: BuildError) -> None:
+        self.failures.append(error)

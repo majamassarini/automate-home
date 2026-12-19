@@ -135,11 +135,14 @@ def read(
     return header, configuration
 
 
-def read_root(
+def load_root(
     arguments: argparse.Namespace, stderr: TextIO
 ) -> Optional[Tuple[str, Configuration, Path]]:
-    """As :func:`read`, with the configuration directory too, for a command
-    building the home."""
+    """
+    The configuration the arguments name, with its header and directory,
+    or None (with an error) when there's none. Its problems are left to
+    the command: ``homectl validate`` reports them.
+    """
     try:
         root = directory(
             arguments.config, arguments.ini, os.environ, Path.cwd()
@@ -148,6 +151,18 @@ def read_root(
     except TargetError as error:
         stderr.write("error: {}\n".format(error))
         return None
+    return configuration_header(root, configuration), configuration, root
+
+
+def read_root(
+    arguments: argparse.Namespace, stderr: TextIO
+) -> Optional[Tuple[str, Configuration, Path]]:
+    """As :func:`read`, with the configuration directory too, for a command
+    building the home."""
+    found = load_root(arguments, stderr)
+    if found is None:
+        return None
+    configuration = found[1]
     if configuration.problems:
         stderr.write(
             "warning: the configuration has {}, the first is {}\n".format(
@@ -155,7 +170,7 @@ def read_root(
                 configuration.problems[0],
             )
         )
-    return configuration_header(root, configuration), configuration, root
+    return found
 
 
 def count(number: int, noun: str) -> str:

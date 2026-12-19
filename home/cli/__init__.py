@@ -17,9 +17,9 @@ import argparse
 import sys
 from typing import List, Optional, TextIO
 
-from home.cli import describe, events, get, graph
+from home.cli import describe, events, get, graph, validate
 
-COMMANDS = (get, describe, events, graph)
+COMMANDS = (get, describe, events, graph, validate)
 
 
 def options(default: Optional[str]) -> argparse.ArgumentParser:

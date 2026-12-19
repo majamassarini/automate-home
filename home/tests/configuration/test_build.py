@@ -221,7 +221,7 @@ class TestHome(Directory):
         self.assertNotIn("broken", [t.name for t in built.scheduler_triggers])
         self.assertIn(
             "ERROR:home.configuration.build:more.yaml:1: unsupported type for"
-            " timedelta seconds component: str",
+            " timedelta seconds component: str; it does nothing",
             logs.output,
         )
 

@@ -17,6 +17,7 @@ warning, because what its protocol triggers send and start is missing.
 """
 
 import importlib
+from dataclasses import dataclass
 import logging
 from pathlib import Path
 from typing import Dict, List, TextIO
@@ -24,7 +25,7 @@ from typing import Dict, List, TextIO
 import home
 from home.cli import target
 from home.configuration import Configuration
-from home.configuration.build import HomeWithoutSecrets
+from home.configuration.build import HomeRecordingFailures, HomeWithoutSecrets
 from home.configuration.resource import Tagged
 
 # Tags that name a value, not a plugin's class.
@@ -56,22 +57,51 @@ def plugins(configuration: Configuration) -> Dict[str, List[str]]:
     return found
 
 
-def import_plugins(configuration: Configuration, stderr: TextIO) -> None:
-    """Import the plugins the configuration uses, with a warning for each
-    one that can't be."""
+@dataclass(frozen=True)
+class Unimportable:
+    """A plugin the configuration uses that can't be imported."""
+
+    module: str
+    error: str
+    performers: List[str]
+
+    def __str__(self) -> str:
+        return (
+            "can't import {} ({}): the triggers and commands of {} aren't"
+            " built, and what they send and start is missing".format(
+                self.module,
+                self.error,
+                target.count(len(self.performers), "performer"),
+            )
+        )
+
+
+def import_plugins(configuration: Configuration) -> List[Unimportable]:
+    """
+    Import the plugins the configuration uses; those that can't be are
+    returned.
+
+    >>> from home.tests.configuration.test_wiring import EXAMPLE
+    >>> import sys
+    >>> found = import_plugins(EXAMPLE)
+    >>> sorted(u.module for u in found) == sorted(
+    ...     m for m in ("knx_plugin", "soco_plugin") if m not in sys.modules)
+    True
+    """
+    found = []
     for module, performers in plugins(configuration).items():
         try:
             importlib.import_module(module)
         except Exception as error:  # a plugin can fail in many ways
-            stderr.write(
-                "warning: can't import {} ({}): the triggers and commands of"
-                " {} aren't built, and what they send and start is"
-                " missing\n".format(
-                    module,
-                    error,
-                    target.count(len(performers), "performer"),
-                )
-            )
+            found.append(Unimportable(module, str(error), performers))
+    return found
+
+
+def warn_unimportable(configuration: Configuration, stderr: TextIO) -> None:
+    """Import the plugins the configuration uses, with a warning for each
+    one that can't be."""
+    for unimportable in import_plugins(configuration):
+        stderr.write("warning: {}\n".format(unimportable))
 
 
 def build(
@@ -81,9 +111,26 @@ def build(
     The home the configuration builds. Its problems aren't logged: the
     command already warns about them.
     """
-    import_plugins(configuration, stderr)
+    warn_unimportable(configuration, stderr)
     logging.disable(logging.CRITICAL)
     try:
         return HomeWithoutSecrets(configuration, root)
+    finally:
+        logging.disable(logging.NOTSET)
+
+
+def build_to_check(
+    configuration: Configuration, root: Path
+) -> HomeRecordingFailures:
+    """
+    The home the configuration builds, keeping what can't be built. The
+    plugins must have been imported (:func:`import_plugins`).
+
+    :raises BuildError: for an appliance or a schedule type that doesn't
+        exist, or a value that can't be resolved
+    """
+    logging.disable(logging.CRITICAL)
+    try:
+        return HomeRecordingFailures(configuration, root)
     finally:
         logging.disable(logging.NOTSET)
