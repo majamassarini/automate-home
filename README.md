@@ -202,11 +202,6 @@ homectl events forced.On                         # every sender and receiver of 
 homectl events --appliance "Sonos Bagno"         # what it receives, what it starts, its commands
 homectl events volume -o yaml                    # the same, as data
 homectl graph appliance "Sonos Bagno" -o mermaid # as a graph: text, mermaid or dot
-homectl graph type sound.player -o mermaid       # a type's states, as in APPLIANCES.md
-homectl validate [--strict]                      # what is wrong: file:line: level: message
-homectl lint --duplication [--appliance NAME]    # where the wiring repeats itself
-homectl contract check                           # does the wiring fit the installed automate-home
-homectl contract accept --all                    # after review, update contracts.lock.yaml
 ```
 
 `events` builds the home as the brain does, without running it, so it shows
@@ -229,6 +224,21 @@ homectl describe event home.event.presence.Event    # what every appliance type 
 An event a schedule sends that the type of an appliance it reaches
 ignores is marked, e.g. `ignored by light.indoor.dimmerable: luce cucina`.
 
+### Checking the configuration
+
+```shell
+homectl validate [--strict]                         # what is wrong: file:line: level: message
+homectl lint --duplication [--appliance NAME]       # where the wiring repeats itself
+homectl contract check                              # does the wiring fit the installed automate-home
+homectl contract accept --all                       # after review, update contracts.lock.yaml
+```
+
+`validate` exits with 1 on an error (with `--strict`, on a warning too), so
+it can block CI. `lint` is a report and always exits with 0. `contract
+check` exits with 1 when an appliance's contract changed since it was
+accepted: after upgrading automate-home, fix the wiring it reports, then
+`contract accept`.
+
 ### Filtering
 
 ```shell
@@ -247,6 +257,7 @@ These come from the installed automate-home and need no configuration.
 homectl get types                                   # every appliance type, with its summary
 homectl get types --type light                      # the light types
 homectl get type sound.player -o yaml               # its states, events and transitions
+homectl graph type sound.player -o mermaid          # its states as a diagram, as in APPLIANCES.md
 homectl get events                                  # every event, with its values
 homectl get event sound.player.event.volume.Event   # a valued event: int, float or str
 homectl get events -o names | grep volume           # the tag to write in a configuration
