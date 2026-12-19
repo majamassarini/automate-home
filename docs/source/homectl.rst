@@ -768,10 +768,10 @@ repeated items under it:
     $ homectl lint --duplication --appliance "Sonos Bagno"
     source: my-home (revision bc860677b149)
 
-    scheduler_triggers/fade.yaml:22: 7 state.entering.delay schedules 'fade in vol # bagno' differ only in notify events, and timeout expires [schedule-family]
+    appliances/Sound Players/Sonos Bagno.yaml:189: 7 state.entering.delay schedules 'fade in vol # bagno' differ only in notify events, and timeout expires [schedule-family]
         NAME                  NOTIFY EVENTS                          AND TIMEOUT EXPIRES  SOURCE
-        fade in vol 4 bagno   sound.player.fade_in.volume_scale 40   225                  scheduler_triggers/fade.yaml:22
-        fade in vol 5 bagno   sound.player.fade_in.volume_scale 50   450                  scheduler_triggers/fade.yaml:28
+        fade in vol 4 bagno   sound.player.fade_in.volume_scale 40   225                  appliances/Sound Players/Sonos Bagno.yaml:189
+        fade in vol 5 bagno   sound.player.fade_in.volume_scale 50   450                  appliances/Sound Players/Sonos Bagno.yaml:198
         …
         automate-home: the event values change step by step, like a ramp; a state or an attribute (start, end, duration) of the appliance would replace these schedules (/appliance-state-machine, "A new state instead of more wiring")
 

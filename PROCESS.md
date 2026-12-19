@@ -117,7 +117,7 @@ message has to stop it, e.g. a motion sensor's *on* arriving before the delayed
 `protocol.delay.cancellable.Trigger` (an own_events delay, with `notify
 events`) and `unless before triggered performers`:
 its builder also creates a `Canceller` with the same name, so the same
-`!schedule` binds it to the same performers, and the `Canceller`'s `fork`
+schedule binds it to the same performers, and the `Canceller`'s `fork`
 disables their pending timers.
 
 ### 3. Redis broadcasts from remote nodes

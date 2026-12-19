@@ -1,21 +1,18 @@
 # Configuration format
 
-The format automate-home reads (`home.configuration.load`). The legacy
-layout (`appliances.yaml`, `performer/`, `performers/`,
-`scheduler_triggers/`, `scheduler/`) is no longer read: homino moved to
-this format in majamassarini/homino#157. The design discussion is in
-majamassarini/homino#149.
+The format automate-home reads (`home.configuration.load`). The design
+discussion is in majamassarini/homino#149.
 
 ## Resources
 
 A home is described by **resources** of four kinds:
 
-| Kind | What it is | Today |
-|---|---|---|
-| `appliance` | a device and its state machine type | an entry of `appliances.yaml` |
-| `performer` | protocol triggers and commands for one appliance | a `!Performer` in `performer/` |
-| `group` | a named channel that schedules send events to | a key of a `performers/` file |
-| `schedule` | events sent when something happens, and who receives them | a scheduler trigger in `scheduler_triggers/` plus its `!schedule` entries in `scheduler/` |
+| Kind | What it is |
+|---|---|
+| `appliance` | a device and its state machine type |
+| `performer` | protocol triggers and commands for one appliance |
+| `group` | a named channel that schedules send events to |
+| `schedule` | events sent when something happens, and who receives them |
 
 Every resource has a `kind` and a `name`:
 
@@ -63,11 +60,10 @@ wiring are kept compatible by a generated contract lock
   the same name; two performers can't.
 - **Resources refer to each other by name.** References are listed for each
   kind below.
-- **Field names are today's.** Fields keep their current spelling, spaces
-  included (`for appliance`, `notify events`, `when appliance state became`).
-  New fields follow the same style (`in groups`, `for groups`).
+- **Field names are words.** Spaces included (`for appliance`, `notify
+  events`, `when appliance state became`, `in groups`, `for groups`).
 - **Values keep their tags.** A protocol trigger, a command or an event
-  inside a resource carries its tag as it does today. A tag means "build this
+  inside a resource carries its tag. A tag means "build this
   Python class", for example
   `!home.appliance.sound.player.event.forced.Event.On`. A resource kind is not
   a class, so it is a plain `kind:` field and not a tag.
@@ -79,10 +75,10 @@ wiring are kept compatible by a generated contract lock
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | yes | unique appliance name |
-| `type` | yes | appliance type: today's tag without `!` and `.Appliance` (`!sound.player.Appliance` → `sound.player`) |
-| `collection` | yes | the collection the web UI groups it under (today's top-level key in `appliances.yaml`) |
-| `events` | no, default `[]` | the events that initialize its state (today's `events`) |
-| `events_disabled` | no, default `[]` | events that initialize its state and are never updated afterwards (today's `events_disabled`) |
+| `type` | yes | appliance type: the module of its `Appliance` class under `home.appliance` (`sound.player`) |
+| `collection` | yes | the collection the web UI groups it under |
+| `events` | no, default `[]` | the events that initialize its state |
+| `events_disabled` | no, default `[]` | events that initialize its state and are never updated afterwards |
 
 `collection` has no default: the web UI lists appliances only through their
 collection, so an appliance without one would not appear there. `events` is
@@ -96,8 +92,8 @@ appliance starts from given events.
 | `name` | yes | unique performer name |
 | `for appliance` | yes | the appliance it belongs to |
 | `in groups` | no, default `[]` | the groups it receives events from |
-| `triggers` | yes | protocol triggers, as today |
-| `commands` | yes | protocol commands, as today |
+| `triggers` | yes | protocol triggers |
+| `commands` | yes | protocol commands |
 
 **References:** `for appliance` names an `appliance`, and every name in
 `in groups` names a `group`.
@@ -117,16 +113,16 @@ send to it with `for groups`.
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | yes | unique schedule name |
-| `type` | yes | scheduler trigger type: today's tag without `!` and `.Trigger` (`!state.entering.delay.Trigger` → `state.entering.delay`) |
+| `type` | yes | scheduler trigger type: the module of its `Trigger` class under `home.scheduler.trigger` (`state.entering.delay`) |
 | `for groups` | no, default `[]` | groups whose performers receive the events |
 | `for performers` | no, default `[]` | performers that receive the events directly |
-| *the type's own fields* | as today | `notify events`, `when appliance state became`, `and timeout expires`, `when triggered performers`, cron fields, … unchanged |
+| *the type's own fields* | as the type needs | `notify events`, `when appliance state became`, `and timeout expires`, `when triggered performers`, cron fields, … |
 
 **References:**
 - every name in `for groups` names a `group`;
 - every name in `for performers` names a `performer`;
-- the type's own performer references name a performer or a group, as
-  today: `when triggered performers`, `unless before triggered performers`,
+- the type's own performer references name a performer or a group:
+  `when triggered performers`, `unless before triggered performers`,
   `to performers`, `when A is triggered by performer`, `and B is triggered by
   performer`, `and A is not reset by performer` and `and B is not reset by
   performer`. These fields say which performers' protocol triggers start the
@@ -141,12 +137,12 @@ A schedule sends its events to:
   `for groups`;
 - every performer in its `for performers`.
 
-Each link delivers separately, as today's `!schedule` entries do. A
+Each link delivers separately. A
 performer reached through two links receives the events twice, and
 `ah validate` warns about it.
 
 The order in which different performers receive the same events is not
-defined. Only the commands inside one performer are ordered, as today. When
+defined. Only the commands inside one performer are ordered. When
 one performer must act after another, use a `state.entering.delay` schedule.
 
 ### Two ways to reach a performer, each with one meaning
@@ -156,10 +152,8 @@ one performer must act after another, use a `state.entering.delay` schedule.
   appliance joins existing behaviour from its own file, through its
   performers' `in groups`, without editing the schedule.
 - **`for performers`: a direct target.** Use it when the schedule exists for
-  one performer, e.g. the "next user" button of one player. Today this is
-  done through the implicit one-performer group every performer gets
-  (`home/my_home.py`), used by 190 of homino's 483 `!schedule` entries. The
-  new format has no implicit groups.
+  one performer, e.g. the "next user" button of one player. There are no
+  implicit groups: a performer isn't a group of itself.
 
 ## Validation
 
@@ -192,32 +186,12 @@ These words have the same meaning in the CLI and every related document:
   and live compute it the same way, so equal revisions mean the same
   configuration.
 
-## From the legacy layout
-
-| Legacy layout | Here |
-|---|---|
-| `appliances.yaml`: `Sound Players:` → `- !sound.player.Appliance {name, events}` | `kind: appliance`, `type: sound.player`, `collection: Sound Players`, `events` |
-| `!Performer {name, for appliance, triggers, commands}` | `kind: performer`, same fields, plus `in groups` |
-| `performers/x.yaml`: `group name: [performer, …]` | `kind: group` + `in groups: [group name]` on each listed performer |
-| `- !cron.Trigger {name, …}` | `kind: schedule`, `type: cron`, same fields |
-| `!schedule {trigger: T, for performers: G}` where `G` is a group | `for groups: [G]` on schedule `T` |
-| `!schedule {trigger: T, for performers: P}` where `P` is a performer | `for performers: [P]` on schedule `T` |
-| `{{ addresses.sonos.bagno }}` | `!address sonos.bagno` |
-| `{{ secrets.latitude }}` | `!secret latitude` |
-
 ## Example: Sonos Bagno
 
-In the legacy layout, the bathroom Sonos player was spread over seven files:
-- `appliances.yaml`;
-- `performer/sonos/player/bagno.yaml.j2`;
-- `performers/sonos.yaml`;
-- `scheduler_triggers/fade.yaml`, `calendario.yaml`, `greeting.yaml` and
-  `pulsanti_sonos.yaml`;
-- and the matching files in `scheduler/`.
-
-Here it is one file holding what only the player uses, plus a shared file
-for what it shares with the other players and appliances. The split is a
-choice: both files could be one, or each resource could have its own file.
+The bathroom Sonos player is one file holding what only the player uses,
+plus a shared file for what it shares with the other players and
+appliances. The split is a choice: both files could be one, or each
+resource could have its own file.
 
 ### `sonos_bagno.yaml`
 
@@ -251,7 +225,7 @@ events:
     value: "Night Alessandro"
 
 ---
-# Performers: a list in one document, as in today's performer files.
+# Performers: a list in one document.
 - kind: performer
   name: sonos triggers bath
   for appliance: Sonos Bagno

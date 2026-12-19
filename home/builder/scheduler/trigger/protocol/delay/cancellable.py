@@ -25,7 +25,7 @@ class Builder(Parent):
     Like ``protocol.delay.own_events.Trigger``, the events are given with
     ``notify events`` and the protocol trigger's events are not added.
 
-    They share the same name, so a ``!schedule`` of that name binds all of
+    They share the same name, so the schedule of that name binds all of
     them to the same performers: the first start a timer, the second
     cancel it.
 
