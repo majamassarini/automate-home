@@ -41,7 +41,9 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import home
 from home.appliance import contract
-from home.cli.describe.common import contract_of, ignores
+from home.cli.describe.common import contract_of
+from home.cli.describe.common import event_type as common_event_type
+from home.cli.describe.common import ignores, used_by
 from home.configuration.build import Home
 from home.configuration.resource import Appliance, Performer, Schedule, Tagged
 from home.configuration.wiring import reached_by
@@ -76,17 +78,27 @@ def event_type(event: Any) -> str:
 def short(name: str, appliance_type: Optional[str]) -> str:
     """
     An event's name, without what the appliance type receiving it makes
-    obvious: ``home.event.``, its own or its parent types' ``event``
-    package, and ``Event``.
+    obvious: ``home.event.``, ``Event``, and the ``event`` package of an
+    appliance type when the receiving type uses that event type. An event
+    the type doesn't use keeps its package, so it stands out (a plain
+    light's ``forced`` sent to a dimmerable light). For a type
+    automate-home doesn't have, the package of the type or of a parent
+    type is dropped.
 
-    >>> short("home.appliance.light.event.forced.Event.On", "light.zone.hue")
+    >>> short("home.appliance.light.event.forced.Event.On", "light.zone")
     'forced.On'
+    >>> short("home.appliance.light.indoor.dimmerable.event.forced.Event.On",
+    ...     "light.zone.hue")
+    'forced.On'
+    >>> short("home.appliance.light.event.forced.Event.Off",
+    ...     "light.indoor.dimmerable")
+    'light.forced.Off'
     >>> short("home.event.presence.Event.On", "light.zone.hue")
     'presence.On'
     >>> short("sound.player.event.sleepy_volume.Event", "sound.player")
     'sleepy_volume'
-    >>> short("home.appliance.sound.player.event.forced.Event.On", "light")
-    'sound.player.forced.On'
+    >>> short("home.appliance.light.event.forced.Event.On", "light.lamp")
+    'forced.On'
     """
     parts = name.split(".")
     if parts[:2] == ["home", "event"]:
@@ -95,14 +107,24 @@ def short(name: str, appliance_type: Optional[str]) -> str:
         parts = parts[2:]
     if "event" in parts:
         at = parts.index("event")
-        owner = ".".join(parts[:at])
-        if appliance_type is not None and (
-            appliance_type == owner or appliance_type.startswith(owner + ".")
-        ):
+        if _obvious(name, ".".join(parts[:at]), appliance_type):
             parts = parts[at + 1 :]
         else:
             parts = parts[:at] + parts[at + 1 :]
     return ".".join(part for part in parts if part != "Event")
+
+
+def _obvious(name: str, owner: str, appliance_type: Optional[str]) -> bool:
+    """Whether the appliance type receiving the event makes the event's
+    package, owner, obvious."""
+    if appliance_type is None:
+        return False
+    used = used_by(appliance_type)
+    if used is None:
+        return appliance_type == owner or appliance_type.startswith(
+            owner + "."
+        )
+    return common_event_type(name) in used
 
 
 def text(event: Any, appliance_type: Optional[str]) -> str:
