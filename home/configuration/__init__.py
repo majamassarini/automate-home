@@ -97,7 +97,6 @@ from home.configuration.configuration import (  # noqa: F401
     Problem,
 )
 from home.configuration.loader import (  # noqa: F401
-    LegacyLayout,
     Manifests,
     load,
 )

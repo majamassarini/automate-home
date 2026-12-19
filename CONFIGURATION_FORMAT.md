@@ -1,10 +1,9 @@
 # Configuration format
 
-**Status: proposed.** The loader doesn't read this format yet; it still
-expects the fixed layout (`appliances.yaml`, `performer/`, `performers/`,
-`scheduler_triggers/`, `scheduler/`). This document is the target of the
-unified loader (majamassarini/homino#151) and of the `ah` CLI
-(majamassarini/homino#143). The design discussion is in
+The format automate-home reads (`home.configuration.load`). The legacy
+layout (`appliances.yaml`, `performer/`, `performers/`,
+`scheduler_triggers/`, `scheduler/`) is no longer read: homino moved to
+this format in majamassarini/homino#157. The design discussion is in
 majamassarini/homino#149.
 
 ## Resources
@@ -193,9 +192,9 @@ These words have the same meaning in the CLI and every related document:
   and live compute it the same way, so equal revisions mean the same
   configuration.
 
-## From today's layout
+## From the legacy layout
 
-| Today | Here |
+| Legacy layout | Here |
 |---|---|
 | `appliances.yaml`: `Sound Players:` → `- !sound.player.Appliance {name, events}` | `kind: appliance`, `type: sound.player`, `collection: Sound Players`, `events` |
 | `!Performer {name, for appliance, triggers, commands}` | `kind: performer`, same fields, plus `in groups` |
@@ -208,7 +207,7 @@ These words have the same meaning in the CLI and every related document:
 
 ## Example: Sonos Bagno
 
-Today, the bathroom Sonos player is spread over seven files:
+In the legacy layout, the bathroom Sonos player was spread over seven files:
 - `appliances.yaml`;
 - `performer/sonos/player/bagno.yaml.j2`;
 - `performers/sonos.yaml`;
