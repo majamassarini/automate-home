@@ -797,6 +797,54 @@ The detectors:
 loops or templates on purpose: the report shows the repetition, so it can
 be removed where it comes from.
 
+Changing the configuration
+--------------------------
+
+``homectl apply`` writes resources into the configuration's files, by kind
+and name: it creates the ones that don't exist and updates the others. The
+file holds whole resources, as ``homectl get -o yaml`` prints them, in one
+or more documents, a resource or a list of them each:
+
+.. code-block:: text
+
+    $ homectl get schedule "fade in vol 4 bagno" -o yaml > step.yaml
+    $ # change its timeout in step.yaml
+    $ homectl apply -f step.yaml --dry-run
+    --- a/appliances/Sound Players/Sonos Bagno.yaml
+    +++ b/appliances/Sound Players/Sonos Bagno.yaml
+    @@ -193,7 +193,7 @@
+       when appliance state became: "Fade In"
+    -  and timeout expires: 225
+    +  and timeout expires: 230
+    source: would write appliances/Sound Players/Sonos Bagno.yaml (1 changed)
+    $ homectl apply -f step.yaml
+    source: wrote appliances/Sound Players/Sonos Bagno.yaml (1 changed)
+    source: revision 252b0dd20037 -> 6ccd9d632217
+
+``-f -`` reads the standard input.
+
+Only what changed is written:
+
+- a resource that exists is rewritten where it is, field by field. A field
+  whose value is the same keeps its text and its comments; a changed or new
+  field takes its text from the file given, comments included; a field the
+  file leaves out goes, with the comments right above it. A field left out
+  that has a default (``events: []``, ``for performers: []``…) is the same
+  as the default;
+- a new resource goes to ``--into FILE``, if given; else next to what it is
+  for: a performer in its appliance's file, a schedule in the file of the
+  first performer, or else the first group, it reaches; else an appliance in
+  ``appliances/<collection>/<name>.yaml``, a group or a schedule in
+  ``shared/<name>.yaml``.
+
+Nothing is written when the change adds an error: the whole configuration
+is checked, as ``homectl validate`` checks it, with the files changed, in a
+copy, before any file is written. Each file is then written to a temporary
+file and renamed over the old one. ``homectl apply`` never runs git: commit
+the change yourself.
+
+It writes a configuration in resources only, not one in the legacy layout.
+
 Upgrading automate-home
 -----------------------
 
@@ -1006,3 +1054,7 @@ Reference
 .. automodule:: home.cli.contract
 
 .. automodule:: home.configuration.lock
+
+.. automodule:: home.configuration.writer
+
+.. automodule:: home.cli.apply
