@@ -52,8 +52,10 @@ When a sound player transitions to Fade In, we need to reset `elapsed.Off` so th
 
 ```yaml
 # Trigger sends both events at the same time
-- !protocol.Trigger
+- kind: schedule
   name: "wakeup time"
+  type: protocol
+  for groups: ["sound players"]
   notify events:
     - !home.event.sleepiness.Event.Awake  # Triggers Fade In transition
     - !home.event.elapsed.Event.Off       # Should reset elapsed
@@ -65,8 +67,10 @@ When a sound player transitions to Fade In, we need to reset `elapsed.Off` so th
 
 ```yaml
 # Trigger fires when entering Fade In state
-- !state.entering.Trigger
+- kind: schedule
   name: "fade in reset elapsed"
+  type: state.entering
+  for groups: ["sound players"]
   notify events:
     - !home.event.elapsed.Event.Off
   when appliance state became: "Fade In"

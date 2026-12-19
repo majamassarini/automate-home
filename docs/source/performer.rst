@@ -15,7 +15,7 @@ When an *Appliance* changes its *State*, *Performers* translate the **transition
 
   When a trigger inside a *Performer* is triggered then the commands belonging to the same *Performer* are executed::
 
-    - !Performer
+    - kind: performer
       name: "sonos relative volume command up"
       for appliance: "a sound player"
       triggers:
@@ -23,7 +23,7 @@ When an *Appliance* changes its *State*, *Performers* translate the **transition
       commands:
         - !soco_plugin.command.volume.relative.Command {addresses: ["Bath"], fields: {"delta": 10}}
 
-    - !Performer
+    - kind: performer
       name: "sonos relative volume command down"
       for appliance: "a sound player"
       triggers:
@@ -141,7 +141,7 @@ Lux value changed example
 A really simple trigger, which is triggered by any knx received message on address 0xAAAA containing a lux value,
 can be used to always update the measured value inside an *Appliance* representing a lux sensor::
 
-  - !Performer
+  - kind: performer
     name: "sun lux sensor trigger"
     for appliance: "sun lux sensor"
     commands: []
@@ -239,11 +239,11 @@ Adjust lifx bulb color when knx switch is turned on example
 
 *Protocol Commands* inside a *Performer* are always executed when the *Appliance State* is changed by a *Protocol Trigger* in the **same** *Performer*::
 
-    - !Performer
+    - kind: performer
       name: "adjust lifx bulb color when turned on"
       for appliance: "a lifx bulb"
       triggers:
-      - !knx_plugin.trigger.dpt_switch.On.make([0xBBBB, ], [home.appliance.light.event.forced.Event.On,])
+      - !knx_plugin.trigger.dpt_switch.On {addresses: [0xBBBB], events: [ !home.appliance.light.event.forced.Event.On ]}
       commands:
         - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
 
@@ -266,26 +266,25 @@ Adjust lifx bulb color a few seconds later the knx switch is turned on example
 A *Performer Command* will send a message to the bus a few seconds after a *Protocol Trigger* is activated,
 if a *Scheduler Trigger* that references the *Protocol Trigger* has been **scheduled** with the *Performer Command* as a target::
 
-    - !Performer
+    - kind: performer
       name: "force on a lifx bulb"
       for appliance: "a lifx bulb"
       triggers:
-      - !knx_plugin.trigger.dpt_switch.On.make([0xBBBB, ], [home.appliance.light.event.forced.Event.On,])
+      - !knx_plugin.trigger.dpt_switch.On {addresses: [0xBBBB], events: [ !home.appliance.light.event.forced.Event.On ]}
       commands: []
-    - !Performer
+    - kind: performer
       name: "set color for a lifx bulb"
       for appliance: "a lifx bulb"
       triggers: []
       commands:
       - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
-   - !protocol.delay.Trigger
-     name: "adjust lifx bulb color"
-     notify more events: []
-     when triggered performers: "force on a lifx bulb"
-     and timeout expires: 3
-   - !schedule
-     trigger: "adjust lifx bulb color"
-     for performers: "set color for a lifx bulb"
+    - kind: schedule
+      name: "adjust lifx bulb color"
+      type: protocol.delay
+      for performers: ["set color for a lifx bulb"]
+      notify more events: []
+      when triggered performers: "force on a lifx bulb"
+      and timeout expires: 3
 
 .. raw:: latex
     :file: ./latex/scenario_lifx_command_multiple_performers.tex
@@ -324,7 +323,7 @@ from any configuration file:
  * ``!address <key>`` is replaced by the value at ``<key>`` in ``addresses.yaml``;
  * ``!secret <key>`` is replaced by the value at ``<key>`` in ``secrets.yaml``.
 
-Both files are in the configuration directory, next to ``appliances.yaml``. A key is a dotted path
+Both files are at the top of the configuration directory. A key is a dotted path
 through nested mappings::
 
    # addresses.yaml
@@ -338,8 +337,8 @@ through nested mappings::
    # secrets.yaml
    latitude: 45.5
 
-   # performer/luci.yaml
-   - !Performer
+   # luci.yaml
+   - kind: performer
      name: "luce cucina"
      for appliance: "luce cucina"
      triggers:
@@ -348,9 +347,10 @@ through nested mappings::
        - !lifx_plugin.command.SetColor
          addresses: [[!address lifx.studio.ip, !address lifx.studio.port]]
 
-   # scheduler_triggers/sole.yaml
-   - !sun.sunrise.Trigger
+   - kind: schedule
      name: "sunrise"
+     type: sun.sunrise
+     for groups: [curtains]
      notify more events: []
      latitude: !secret latitude
      longitude: !secret longitude

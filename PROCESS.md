@@ -47,7 +47,7 @@ into a protocol trigger and calls the callback, which invokes
 
 1. **`_schedule_by_protocol_trigger`** — walks every registered scheduler
    trigger and enqueues those that match the incoming protocol trigger (protocol
-   scheduler triggers, e.g. `!protocol.Trigger` in YAML).  The matching
+   scheduler triggers, e.g. a schedule of `type: protocol`).  The matching
    performers are notified *asynchronously* later by `_run`.
 
 2. **`_update_performers_by_protocol_trigger`** — finds every performer whose
@@ -88,10 +88,10 @@ its `fork` arms a `date.resettable.Trigger` that delivers, when it expires,
 **its own events followed by the protocol trigger's events**, all in one
 notification. The performer applies them in that order, so the last one wins:
 
-| YAML | Button's protocol trigger | Delivered after the timeout |
+| Schedule | Button's protocol trigger | Delivered after the timeout |
 |---|---|---|
-| `!protocol.delay.Trigger` `notify more events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off, On]`: switched off and **on again** |
-| `!protocol.delay.own_events.Trigger` `notify events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off]` |
+| `type: protocol.delay`, `notify more events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off, On]`: switched off and **on again** |
+| `type: protocol.delay.own_events`, `notify events: [forced.Event.Off]` | `[forced.Event.On]` | `[Off]` |
 
 Every scheduler trigger describes this itself: `trigger.deliveries()`
 (`home/scheduler/delivery.py`) lists the events it delivers, in order, and
