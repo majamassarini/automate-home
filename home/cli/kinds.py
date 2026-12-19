@@ -377,6 +377,8 @@ def _summary(klass: type) -> str:
     'A courtesy light that follows the sun.'
     >>> _summary(type("Undocumented", (), {}))
     ''
+    >>> _summary(type("Example", (), {"__doc__": ">>> 1 + 1"}))
+    ''
     """
     paragraph = (klass.__doc__ or "").strip().split("\n\n")[0]
     words = " ".join(line.strip() for line in paragraph.splitlines())
