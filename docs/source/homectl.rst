@@ -383,8 +383,21 @@ the same edge twice is drawn once, with every value.
            ! in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume
       runs: comando sonos: knx_plugin.command.dpt_switch.Switch
 
-``-o mermaid`` is a Mermaid flowchart, to paste in a GitHub comment or a
-Markdown file, and ``-o dot`` a Graphviz graph (``homectl graph appliance
+``graph type NAME`` draws an appliance type's states instead, from its
+contract: the transitions observed between them, the events between two
+states on one arrow. It reads no configuration. ``APPLIANCES.md`` is made
+of these diagrams, and a test checks that they match the code:
+
+.. code-block:: text
+
+    $ homectl graph type sensor.motion
+    sensor.motion, initially Missed
+      Missed -> Spotted: motion.Spotted
+      Spotted -> Missed: motion.Missed
+
+``-o mermaid`` is a Mermaid flowchart (a state diagram for a type), to
+paste in a GitHub comment or a Markdown file, and ``-o dot`` a Graphviz
+graph (``homectl graph appliance
 NAME -o dot | dot -Tsvg > graph.svg``). In both, an edge with a mistake
 is red and carries the ``!`` text. The first line is the ``source:``, as a
 comment.
@@ -732,7 +745,7 @@ configuration that can't be read:
     $ homectl events
     error: give either an EVENT or --appliance NAME
     $ homectl graph group luci
-    error: can't graph 'group', choose one of: appliance
+    error: can't graph 'group', choose one of: appliance, type
 
 A list with nothing in it isn't an error: it exits with ``0``, and says so on
 the standard error. A table then has only its ``source:`` line:

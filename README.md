@@ -202,6 +202,7 @@ homectl events forced.On                         # every sender and receiver of 
 homectl events --appliance "Sonos Bagno"         # what it receives, what it starts, its commands
 homectl events volume -o yaml                    # the same, as data
 homectl graph appliance "Sonos Bagno" -o mermaid # as a graph: text, mermaid or dot
+homectl graph type sound.player -o mermaid       # a type's states, as in APPLIANCES.md
 ```
 
 `events` builds the home as the brain does, without running it, so it shows
