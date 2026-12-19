@@ -13,14 +13,14 @@ be pasted back into a configuration file:
 
 >>> from home.configuration.resource import Tagged
 >>> print(yaml_documents([
-...     ("performers/sonos.yaml:3", {
+...     ("shared/sonos.yaml:3", {
 ...         "kind": "performer",
 ...         "name": "sonos bagno",
 ...         "triggers": [Tagged("switch.Event.Off", "")],
 ...         "commands": [Tagged("address", "knx.bagno")],
 ...     }),
 ... ]), end="")
-# performers/sonos.yaml:3
+# shared/sonos.yaml:3
 kind: performer
 name: sonos bagno
 triggers:
