@@ -40,6 +40,55 @@ class ScheduleFamily(Detector):
     Schedules of one type whose names differ only by a number; then,
     among the others, three or more of one type sending the same events to
     the same groups and performers, differing only in values.
+
+    Three volume steps are a family, and a ramp, whose fix belongs in
+    automate-home:
+
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import Schedule, Source, Tagged
+    >>> def volume(value):
+    ...     return [Tagged("sound.player.event.volume.Event", {"value": value})]
+    >>> home = Configuration({})
+    >>> for step in (1, 2, 10):
+    ...     home.add(Schedule(
+    ...         "fade {}".format(step), "state.entering.delay", [], ["sonos"],
+    ...         {"and timeout expires": step * 60,
+    ...          "notify events": volume(step * 10)},
+    ...         Source("fade.yaml", step)))
+    >>> [ramp] = ScheduleFamily().findings(home)
+    >>> print(ramp)  # doctest: +ELLIPSIS
+    fade.yaml:1: 3 state.entering.delay schedules 'fade #' differ only in and timeout expires, notify events [schedule-family]
+        NAME     AND TIMEOUT EXPIRES  NOTIFY EVENTS            SOURCE
+        fade 1   60                   sound.player.volume 10   fade.yaml:1
+        fade 2   120                  sound.player.volume 20   fade.yaml:2
+        fade 10  600                  sound.player.volume 100  fade.yaml:10
+        automate-home: the event values change step by step, like a ramp; ...
+
+    Differently named schedules are a family when there are at least three
+    of them with the same targets and events; a calendar of crons isn't a
+    ramp, so it stays in the configuration:
+
+    >>> awake = [Tagged("home.event.sleepiness.Event.Awake", "")]
+    >>> home = Configuration({})
+    >>> for line, (name, hour) in enumerate(
+    ...         [("alba", 6), ("pranzo", 12), ("cena", 19)], start=1):
+    ...     home.add(Schedule(name, "cron", ["luci"], [],
+    ...         {"hour": hour, "notify events": awake},
+    ...         Source("orari.yaml", line)))
+    >>> [hours] = ScheduleFamily().findings(home)
+    >>> print(hours.message)
+    3 cron schedules to the same targets differ only in hour
+    >>> hours.hint
+    ''
+
+    Two differently named schedules aren't a family:
+
+    >>> home = Configuration({})
+    >>> for line, name in enumerate(["alba", "cena"], start=1):
+    ...     home.add(Schedule(name, "cron", ["luci"], [], {"hour": line},
+    ...         Source("orari.yaml", line)))
+    >>> list(ScheduleFamily().findings(home))
+    []
     """
 
     ID = "schedule-family"

@@ -23,9 +23,36 @@ STATE_FIELDS = (
 
 
 class RepeatedWiring(Detector):
-    """Appliances of one type whose performers and schedules have the same
+    """
+    Appliances of one type whose performers and schedules have the same
     shape (protocol tags, events, schedule types and states), differing
-    only by names and addresses."""
+    only by names and addresses.
+
+    Two lights with one button each, on different addresses, are wired the
+    same way; a third light, whose button only switches it off, isn't:
+
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import (
+    ...     Appliance, Performer, Source, Tagged)
+    >>> def light(name, address, event, line):
+    ...     home.add(Appliance(name, "light", "Luci", [], [],
+    ...         Source("luci.yaml", line)))
+    ...     home.add(Performer("pulsante " + name, name, [],
+    ...         [Tagged("knx_plugin.trigger.dpt_switch.On", {
+    ...             "addresses": [Tagged("address", address)],
+    ...             "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
+    ...         [], Source("pulsanti.yaml", line)))
+    >>> home = Configuration({})
+    >>> light("cucina", "knx.cucina", "On", 1)
+    >>> light("sala", "knx.sala", "On", 2)
+    >>> light("bagno", "knx.bagno", "Off", 3)
+    >>> [found] = RepeatedWiring().findings(home)
+    >>> print(found)
+    luci.yaml:1: 2 light appliances are wired the same way, differing only by names and addresses [repeated-wiring]
+        APPLIANCE  PERFORMERS  SCHEDULES  SOURCE
+        cucina     1           0          luci.yaml:1
+        sala       1           0          luci.yaml:2
+    """
 
     ID = "repeated-wiring"
 

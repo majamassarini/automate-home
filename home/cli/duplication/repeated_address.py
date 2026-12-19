@@ -17,8 +17,39 @@ from home.configuration.resource import Performer, Tagged
 
 
 class RepeatedAddress(Detector):
-    """The same protocol trigger address (and scene number) in the
-    triggers of more than one performer."""
+    """
+    The same protocol trigger address (and scene number) in the triggers
+    of more than one performer.
+
+    One button, declared again for each event it sends:
+
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import Performer, Source, Tagged
+    >>> def button(name, event, number, line):
+    ...     return Performer(name, "luce", [], [Tagged(
+    ...         "knx_plugin.trigger.dpt_scene_control.Activate",
+    ...         {"addresses": [Tagged("address", "knx.scene")],
+    ...          "number": number,
+    ...          "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
+    ...         [], Source("pulsanti.yaml", line))
+    >>> home = Configuration({})
+    >>> home.add(button("accendi", "On", 1, 1))
+    >>> home.add(button("spegni", "Off", 1, 9))
+    >>> [found] = RepeatedAddress().findings(home)
+    >>> print(found)
+    pulsanti.yaml:1: knx.scene number 1 is a protocol trigger of 2 performers [repeated-address]
+        PERFORMER  TRIGGER                             EVENTS            SOURCE
+        accendi    trigger.dpt_scene_control.Activate  light.forced.On   pulsanti.yaml:1
+        spegni     trigger.dpt_scene_control.Activate  light.forced.Off  pulsanti.yaml:9
+
+    Another scene number on the same address is another button:
+
+    >>> home = Configuration({})
+    >>> home.add(button("accendi", "On", 1, 1))
+    >>> home.add(button("spegni", "Off", 2, 9))
+    >>> list(RepeatedAddress().findings(home))
+    []
+    """
 
     ID = "repeated-address"
 

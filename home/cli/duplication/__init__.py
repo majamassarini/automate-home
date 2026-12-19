@@ -38,8 +38,30 @@ DETECTORS: Sequence[Detector] = (
 def run(
     configuration: Configuration, appliance: Optional[str]
 ) -> List[Finding]:
-    """Every finding, by detector, then file and line; with an appliance,
-    only those about it."""
+    """
+    Every finding, by detector, then file and line; with an appliance,
+    only those about it.
+
+    >>> from home.configuration.resource import (
+    ...     Group, Performer, Schedule, Source)
+    >>> home = Configuration({})
+    >>> for name, appliance in [("cucina", "luce cucina"),
+    ...                         ("sala", "luce sala")]:
+    ...     home.add(Group(name, None, Source("gruppi.yaml", 1)))
+    ...     home.add(Performer("comando " + name, appliance, [name], [], [],
+    ...         Source("luci.yaml", 1)))
+    ...     home.add(Schedule("notte " + name, "cron", [name], [], {},
+    ...         Source("orari.yaml", 1)))
+    >>> [f.message for f in run(home, None)]  # doctest: +NORMALIZE_WHITESPACE
+    ["group 'cucina' links one schedule, 'notte cucina', to one performer,
+      'comando cucina'",
+     "group 'sala' links one schedule, 'notte sala', to one performer,
+      'comando sala'"]
+    >>> [f.appliances for f in run(home, "luce sala")]
+    [('luce sala',)]
+    >>> count(run(home, None))
+    {'single-link-group': 2}
+    """
     found = [
         finding
         for detector in DETECTORS
