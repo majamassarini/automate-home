@@ -5,6 +5,8 @@
 # Copyright (C) 2021  Maja Massarini
 
 import doctest
+import importlib
+import pkgutil
 import home
 import home.configuration
 import home.configuration.build
@@ -159,6 +161,9 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.events))
     tests.addTests(doctest.DocTestSuite(home.cli.graph))
     tests.addTests(doctest.DocTestSuite(home.cli.checks))
+    for check in pkgutil.iter_modules(home.cli.checks.__path__):
+        module = importlib.import_module("home.cli.checks." + check.name)
+        tests.addTests(doctest.DocTestSuite(module))
     tests.addTests(doctest.DocTestSuite(home.cli.validate))
     tests.addTests(doctest.DocTestSuite(home.appliance.thermostat.presence))
     tests.addTests(

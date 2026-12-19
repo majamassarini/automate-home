@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+"""Commands sent on every web UI change."""
+
+from typing import Any, Iterator, List
+
+from home.cli.checks.base import Check, Checked, Finding
+from home.cli.checks.base import Level
+
+
+class AlwaysSendingCommand(Check):
+    """A performer without triggers with a command that sends even when
+    the state doesn't change: it runs, and sends, on every change of its
+    appliance from the web UI (homino#91)."""
+
+    ID = "always-send"
+    LEVEL = Level.WARNING
+
+    def findings(self, checked: Checked) -> Iterator[Finding]:
+        if checked.home is None:
+            return
+        for performer in checked.home.performers:
+            written = checked.configuration.performer(performer.name)
+            if written is None or written.triggers:
+                continue
+            state = performer.appliance.state
+            for command, tag in zip(
+                performer.commands, _tags(written.commands)
+            ):
+                if _sends_on_no_change(command, state):
+                    yield self.finding(
+                        written.source,
+                        "performer {!r} has no triggers, and its command {}"
+                        " sends even when the state doesn't change: it is"
+                        " sent on every web UI change of {!r}".format(
+                            performer.name,
+                            tag,
+                            written.for_appliance,
+                        ),
+                    )
+
+
+def _tags(written: List[Any]) -> List[str]:
+    """The tags of commands as written, in their order."""
+    return [getattr(item, "tag", type(item).__name__) for item in written]
+
+
+def _sends_on_no_change(command: Any, state: Any) -> bool:
+    try:
+        return bool(command.make_msgs_from(state, state))
+    except Exception:  # a plugin's command can fail in many ways
+        return False
