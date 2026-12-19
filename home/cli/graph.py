@@ -6,7 +6,8 @@
 
 """
 ``homectl graph appliance NAME``: the events flowing through one
-appliance, as a graph.
+appliance, as a graph. ``homectl graph type NAME``: an appliance type's
+states and transitions (:class:`StateGraph`).
 
 Edges go sender → event → appliance → commands:
 
@@ -28,14 +29,14 @@ drawn red. ``-o text`` is a tree, ``-o mermaid`` a Mermaid flowchart and
 import argparse
 import enum
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, TextIO, Tuple
+from typing import Any, Dict, List, Optional, TextIO, Tuple
 
 from home.cli import built, flow, target
 from home.cli.describe.common import contract_of
 from home.configuration.resource import Appliance
 
 FORMATS = ("text", "mermaid", "dot")
-KINDS = ("appliance",)
+KINDS = ("appliance", "type")
 
 
 class Kind(enum.Enum):
@@ -426,11 +427,165 @@ def dot(found: ApplianceGraph) -> str:
 RENDERERS = {"text": text, "mermaid": mermaid, "dot": dot}
 
 
+@dataclass(frozen=True)
+class StateEdge:
+    source: str
+    target: str
+    events: Tuple[str, ...]
+
+    @property
+    def label(self) -> str:
+        return ", ".join(self.events)
+
+
+@dataclass
+class StateGraph:
+    """
+    An appliance type's state machine, from its contract
+    (:mod:`home.appliance.contract`): its states and the transitions
+    observed between them, the events of the transitions between two
+    states on one edge, named as for that type (``forced.On``).
+
+    It needs no configuration: it is the same for every appliance of the
+    type.
+
+    >>> light = StateGraph.of("light")
+    >>> light.initial, light.states
+    ('Off', ['Off', 'Forced On', 'On', 'Forced Off'])
+    >>> for edge in light.edges[:3]:
+    ...     print(edge.source, "->", edge.target, ":", edge.label)
+    Off -> Forced On : forced.On
+    Off -> On : courtesy.On, sun.brightness.DeepDark
+    Forced On -> Off : forced.Not, forced.Off
+    """
+
+    type: str
+    initial: str
+    states: List[str]
+    edges: List[StateEdge]
+
+    @classmethod
+    def of(cls, type_name: str) -> Optional["StateGraph"]:
+        """The graph of a type, by name, or None when there's no such
+        type.
+
+        >>> print(StateGraph.of("lamp"))
+        None
+        """
+        found = contract_of(type_name)
+        if found is None:
+            return None
+        events: Dict[Tuple[str, str], List[str]] = {}
+        for transition in found.transitions:
+            names = events.setdefault(
+                (transition.source, transition.target), []
+            )
+            name = flow.short(transition.event, type_name)
+            if name not in names:
+                names.append(name)
+        return cls(
+            type_name,
+            found.initial,
+            list(found.states),
+            [
+                StateEdge(source, target, tuple(sorted(names)))
+                for (source, target), names in events.items()
+            ],
+        )
+
+    def _id(self, state: str) -> str:
+        return "s{}".format(self.states.index(state) + 1)
+
+    def text(self) -> str:
+        """
+        Each state with where each event leads it.
+
+        >>> print(StateGraph.of("sensor.motion").text(), end="")
+        sensor.motion, initially Missed
+          Missed -> Spotted: motion.Spotted
+          Spotted -> Missed: motion.Missed
+        """
+        lines = ["{}, initially {}".format(self.type, self.initial)]
+        for edge in self.edges:
+            lines.append(
+                "  {} -> {}: {}".format(edge.source, edge.target, edge.label)
+            )
+        return "\n".join(lines) + "\n"
+
+    def mermaid(self) -> str:
+        """
+        A Mermaid state diagram.
+
+        >>> print(StateGraph.of("sensor.motion").mermaid(), end="")
+        stateDiagram-v2
+          state "Missed" as s1
+          state "Spotted" as s2
+          [*] --> s1
+          s1 --> s2 : motion.Spotted
+          s2 --> s1 : motion.Missed
+        """
+        lines = ["stateDiagram-v2"]
+        for state in self.states:
+            lines.append(
+                '  state "{}" as {}'.format(
+                    _mermaid_text(state), self._id(state)
+                )
+            )
+        lines.append("  [*] --> {}".format(self._id(self.initial)))
+        for edge in self.edges:
+            lines.append(
+                "  {} --> {} : {}".format(
+                    self._id(edge.source),
+                    self._id(edge.target),
+                    _mermaid_text(edge.label),
+                )
+            )
+        return "\n".join(lines) + "\n"
+
+    def dot(self) -> str:
+        """
+        A Graphviz graph.
+
+        >>> print(StateGraph.of("sensor.motion").dot(), end="")
+        digraph "sensor.motion" {
+          rankdir=LR;
+          start [shape=point];
+          s1 [shape=box, style=rounded, label="Missed"];
+          s2 [shape=box, style=rounded, label="Spotted"];
+          start -> s1;
+          s1 -> s2 [label="motion.Spotted"];
+          s2 -> s1 [label="motion.Missed"];
+        }
+        """
+        lines = [
+            "digraph {} {{".format(_dot_text(self.type)),
+            "  rankdir=LR;",
+            "  start [shape=point];",
+        ]
+        for state in self.states:
+            lines.append(
+                "  {} [shape=box, style=rounded, label={}];".format(
+                    self._id(state), _dot_text(state)
+                )
+            )
+        lines.append("  start -> {};".format(self._id(self.initial)))
+        for edge in self.edges:
+            lines.append(
+                "  {} -> {} [label={}];".format(
+                    self._id(edge.source),
+                    self._id(edge.target),
+                    _dot_text(edge.label),
+                )
+            )
+        lines.append("}")
+        return "\n".join(lines) + "\n"
+
+
 def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     parser = subparsers.add_parser(
         "graph",
         parents=[options],
-        help="the events flowing through an appliance, as a graph",
+        help="the events flowing through an appliance, or a type's states, as a graph",
         description=__doc__.split("\n\n")[0].strip(),
     )
     parser.add_argument("kind", metavar="KIND", help=", ".join(KINDS))
@@ -447,6 +602,8 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
             )
         )
         return 1
+    if arguments.kind == "type":
+        return _run_type(arguments, stdout, stderr)
     found = target.read_root(arguments, stderr)
     if found is None:
         return 1
@@ -464,4 +621,19 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     else:
         comment = "%%" if arguments.output == "mermaid" else "//"
         stdout.write("{} {}\n{}".format(comment, header, rendered))
+    return 0
+
+
+def _run_type(
+    arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
+) -> int:
+    """An appliance type's state machine: it comes from automate-home, so
+    it reads no configuration and has no ``source:`` line."""
+    found = StateGraph.of(arguments.name)
+    if found is None:
+        stderr.write(
+            "error: appliance type {!r} not found\n".format(arguments.name)
+        )
+        return 1
+    stdout.write(getattr(found, arguments.output)())
     return 0

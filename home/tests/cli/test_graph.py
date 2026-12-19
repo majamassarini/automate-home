@@ -69,5 +69,29 @@ class TestGraph(Command):
         status, _, err = self.homectl("graph", "group", "luci")
         self.assertEqual(1, status)
         self.assertEqual(
-            "error: can't graph 'group', choose one of: appliance\n", err
+            "error: can't graph 'group', choose one of: appliance, type\n", err
         )
+
+    def test_a_type_needs_no_configuration(self):
+        status, out, err = self.homectl(
+            "graph", "type", "sensor.motion", config=False
+        )
+        self.assertEqual((0, ""), (status, err))
+        self.assertEqual(
+            "sensor.motion, initially Missed\n"
+            "  Missed -> Spotted: motion.Spotted\n"
+            "  Spotted -> Missed: motion.Missed\n",
+            out,
+        )
+
+    def test_a_type_as_mermaid_and_dot(self):
+        _, out, _ = self.homectl("graph", "type", "light", "-o", "mermaid")
+        self.assertEqual("stateDiagram-v2", out.splitlines()[0])
+        self.assertIn('  state "Forced On" as s2', out.splitlines())
+        _, out, _ = self.homectl("graph", "type", "light", "-o", "dot")
+        self.assertIn("  start -> s1;", out.splitlines())
+
+    def test_an_unknown_type(self):
+        status, out, err = self.homectl("graph", "type", "lamp")
+        self.assertEqual((1, ""), (status, out))
+        self.assertEqual("error: appliance type 'lamp' not found\n", err)
