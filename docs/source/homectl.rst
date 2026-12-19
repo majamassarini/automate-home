@@ -843,8 +843,6 @@ copy, before any file is written. Each file is then written to a temporary
 file and renamed over the old one. ``homectl apply`` never runs git: commit
 the change yourself.
 
-It writes a configuration in resources only, not one in the legacy layout.
-
 Upgrading automate-home
 -----------------------
 

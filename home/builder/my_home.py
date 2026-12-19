@@ -11,7 +11,7 @@ from home.configuration.build import Home
 
 
 class Yaml(Home):
-    """The home in a configuration directory, in either layout."""
+    """The home in a configuration directory."""
 
     def __init__(self, yaml_dir):
         self._yaml_dir = yaml_dir

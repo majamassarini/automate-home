@@ -13,7 +13,7 @@ from unittest import mock
 
 from home import configuration
 from home.tests.cli.test_get import Command
-from home.tests.configuration.test_configuration import LEGACY, MANIFESTS
+from home.tests.configuration.test_configuration import MANIFESTS
 
 COMMENTED = dict(
     MANIFESTS,
@@ -302,12 +302,3 @@ class TestRefused(Apply):
         status, _, err = self.apply("- {name: luci}\n")
         self.assertEqual(1, status)
         self.assertIn("a resource needs a kind", err)
-
-
-class TestLegacy(Apply):
-    FILES = LEGACY
-
-    def test_the_legacy_layout_is_refused(self):
-        status, _, err = self.apply("kind: group\nname: luci\n")
-        self.assertEqual(1, status)
-        self.assertIn("is in the legacy layout", err)

@@ -10,11 +10,7 @@ import unittest
 from pathlib import Path
 
 from home import configuration
-from home.configuration import (
-    LegacyLayout,
-    Source,
-    Tagged,
-)
+from home.configuration import Source, Tagged
 
 ADDRESSES = """\
 knx:
@@ -25,63 +21,7 @@ SECRETS = """\
 latitude: 45.0
 """
 
-# One configuration, written in today's layout ...
-LEGACY = {
-    "appliances.yaml": """\
-        !Appliances
-        Sound Players:
-          - !sound.player.Appliance
-            name: "Sonos Bagno"
-            events: []
-        Lights:
-          - !light.Appliance
-            name: "luce bagno"
-            events: [ !switch.Event.Off ]
-            events_disabled: [ !presence.Event.On ]
-        """,
-    "performer/sonos.yaml": """\
-        - !Performer
-          name: "sonos commands bath"
-          for appliance: "Sonos Bagno"
-          triggers: []
-          commands:
-            - !soco_plugin.command.Play {addresses: [bagno]}
-        - !Performer
-          name: "sonos triggers bath"
-          for appliance: "Sonos Bagno"
-          triggers:
-            - !knx_plugin.trigger.dpt_switch.On
-              addresses: [!address knx.sonos_bagno_switch]
-              events: [ !forced.Event.On ]
-          commands: []
-        """,
-    "performers/sonos.yaml": """\
-        sound players commands for wakeup bath:
-          - "sonos commands bath"
-        """,
-    "scheduler_triggers/wakeup.yaml": """\
-        - !cron.Trigger
-          name: "wake up"
-          hour: 7
-          minute: 0
-          notify events: [ !sound.player.Event.FadeIn ]
-        - !protocol.delay.own_events.Trigger
-          name: "turn sonos off after 1 hours"
-          when triggered performers: "sonos triggers bath"
-          timeout seconds: 3600
-          notify events: [ !switch.Event.Off ]
-        """,
-    "scheduler/wakeup.yaml": """\
-        - !schedule
-          trigger: "wake up"
-          for performers: "sound players commands for wakeup bath"
-        - !schedule
-          trigger: "turn sonos off after 1 hours"
-          for performers: "sonos commands bath"
-        """,
-}
-
-# ... and in resources with a kind and a name.
+# A configuration in resources with a kind and a name.
 MANIFESTS = {
     "appliances.yaml": """\
         - kind: appliance
@@ -152,69 +92,45 @@ class ConfigurationDirectory(object):
         self._directory.cleanup()
 
 
-class TestBothLayouts(unittest.TestCase):
+class TestLoad(unittest.TestCase):
     def setUp(self):
-        self.legacy = ConfigurationDirectory(LEGACY)
-        self.manifests = ConfigurationDirectory(MANIFESTS)
-        self.addCleanup(self.legacy.cleanup)
-        self.addCleanup(self.manifests.cleanup)
+        self.directory = ConfigurationDirectory(MANIFESTS)
+        self.addCleanup(self.directory.cleanup)
+        self.loaded = configuration.load(self.directory.root)
 
-    def test_each_layout_is_recognised(self):
-        self.assertTrue(LegacyLayout.is_used_by(self.legacy.root))
-        self.assertFalse(LegacyLayout.is_used_by(self.manifests.root))
-
-    def test_they_give_the_same_resources(self):
-        legacy = configuration.load(self.legacy.root)
-        manifests = configuration.load(self.manifests.root)
-        self.assertEqual([], legacy.problems)
-        self.assertEqual([], manifests.problems)
-        self.assertEqual(manifests.dump(), legacy.dump())
-        self.assertEqual(manifests.revision, legacy.revision)
+    def test_it_has_no_problems(self):
+        self.assertEqual([], self.loaded.problems)
 
     def test_the_revision_is_stable(self):
         self.assertEqual(
-            configuration.load(self.manifests.root).revision,
-            configuration.load(self.manifests.root).revision,
+            self.loaded.revision,
+            configuration.load(self.directory.root).revision,
         )
 
-    def test_the_legacy_layout_moves_groups_and_targets(self):
-        loaded = configuration.load(self.legacy.root)
+    def test_groups_and_targets(self):
         self.assertEqual(
             ["sound players commands for wakeup bath"],
-            loaded.performer("sonos commands bath").in_groups,
+            self.loaded.performer("sonos commands bath").in_groups,
         )
         self.assertEqual(
             ["sound players commands for wakeup bath"],
-            loaded.schedule("wake up").for_groups,
+            self.loaded.schedule("wake up").for_groups,
         )
         self.assertEqual(
             ["sonos commands bath"],
-            loaded.schedule("turn sonos off after 1 hours").for_performers,
+            self.loaded.schedule(
+                "turn sonos off after 1 hours"
+            ).for_performers,
         )
 
     def test_disabled_events_are_kept(self):
-        for root in (self.legacy.root, self.manifests.root):
-            self.assertEqual(
-                [Tagged("presence.Event.On", "")],
-                configuration.load(root)
-                .appliance("luce bagno")
-                .events_disabled,
-            )
-
-    def test_the_type_is_the_tag_without_its_class(self):
-        loaded = configuration.load(self.legacy.root)
-        self.assertEqual("sound.player", loaded.appliance("Sonos Bagno").type)
         self.assertEqual(
-            "protocol.delay.own_events",
-            loaded.schedule("turn sonos off after 1 hours").type,
+            [Tagged("presence.Event.On", "")],
+            self.loaded.appliance("luce bagno").events_disabled,
         )
 
     def test_tagged_values_are_kept_unbuilt(self):
-        trigger = (
-            configuration.load(self.manifests.root)
-            .performer("sonos triggers bath")
-            .triggers[0]
-        )
+        trigger = self.loaded.performer("sonos triggers bath").triggers[0]
         self.assertEqual("knx_plugin.trigger.dpt_switch.On", trigger.tag)
         self.assertEqual(
             [Tagged("address", "knx.sonos_bagno_switch")],
@@ -222,19 +138,13 @@ class TestBothLayouts(unittest.TestCase):
         )
 
     def test_where_each_resource_is_written(self):
-        legacy = configuration.load(self.legacy.root)
-        manifests = configuration.load(self.manifests.root)
-        self.assertEqual(
-            Source("performer/sonos.yaml", 7),
-            legacy.performer("sonos triggers bath").source,
-        )
         self.assertEqual(
             Source("sonos/bagno.yaml", 11),
-            manifests.performer("sonos triggers bath").source,
+            self.loaded.performer("sonos triggers bath").source,
         )
         self.assertEqual(
             Source("sonos/bagno.yaml", 1),
-            manifests.group("sound players commands for wakeup bath").source,
+            self.loaded.group("sound players commands for wakeup bath").source,
         )
 
 
@@ -302,7 +212,7 @@ class TestChanges(unittest.TestCase):
             self.load(MANIFESTS).revision, self.load(files).revision
         )
 
-    def test_the_revision_ignores_secrets_and_layout(self):
+    def test_the_revision_ignores_secrets_and_files(self):
         files = dict(MANIFESTS)
         files["secrets.yaml"] = "latitude: 46.0\n"
         files["all.yaml"] = (
@@ -438,77 +348,3 @@ class TestProblems(unittest.TestCase):
             .schedule("z")
             .fields["notify events"],
         )
-
-
-class TestLegacyProblems(unittest.TestCase):
-    APPLIANCES = """\
-        !Appliances
-        Sound Players:
-          - !sound.player.Appliance {name: "Sonos Bagno", events: [ ]}
-        """
-
-    def problems(self, files):
-        files = dict(files)
-        files.setdefault("appliances.yaml", self.APPLIANCES)
-        directory = ConfigurationDirectory(files)
-        self.addCleanup(directory.cleanup)
-        return [str(p) for p in LegacyLayout(directory.root).load().problems]
-
-    def test_a_file_that_isnt_a_list(self):
-        self.assertEqual(
-            ["performer/a.yaml:1: not a list"],
-            self.problems({"performer/a.yaml": "name: x\n"}),
-        )
-
-    def test_an_item_that_isnt_a_mapping_or_misses_a_field(self):
-        self.assertEqual(
-            [
-                "performer/a.yaml:1: not a mapping",
-                "performer/a.yaml:2: needs 'for appliance'",
-            ],
-            self.problems(
-                {"performer/a.yaml": "- x\n- !Performer {name: y}\n"}
-            ),
-        )
-
-    def test_appliances_and_groups_that_arent_mappings(self):
-        self.assertEqual(
-            [
-                "appliances.yaml:1: not a mapping",
-                "performers/a.yaml:1: not a mapping",
-            ],
-            self.problems(
-                {
-                    "appliances.yaml": "- Sonos Bagno\n",
-                    "performers/a.yaml": "- a group\n",
-                }
-            ),
-        )
-
-    def test_a_schedule_for_a_trigger_that_doesnt_exist(self):
-        self.assertEqual(
-            [
-                "scheduler/a.yaml:1: !schedule names scheduler trigger"
-                " 'wake up', which doesn't exist"
-            ],
-            self.problems(
-                {
-                    "scheduler/a.yaml": """\
-                        - !schedule
-                          trigger: wake up
-                          for performers: sonos commands bath
-                        """
-                }
-            ),
-        )
-
-    def test_the_layout_needs_an_appliances_mapping(self):
-        for appliances in (None, "", "- Sonos Bagno\n", "Lights: []\n"):
-            files = {} if appliances is None else {"a.yaml": ""}
-            directory = ConfigurationDirectory(files)
-            self.addCleanup(directory.cleanup)
-            if appliances is not None:
-                (directory.root / "appliances.yaml").write_text(appliances)
-            self.assertFalse(
-                LegacyLayout.is_used_by(directory.root), repr(appliances)
-            )

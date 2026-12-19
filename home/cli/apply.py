@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, TextIO, Tuple
 
 from home.cli import checks, target
 from home.configuration import Configuration, load
-from home.configuration.loader import NOT_RESOURCES, LegacyLayout
+from home.configuration.loader import NOT_RESOURCES
 from home.configuration.writer import Change, Changes, WriteError
 
 
@@ -164,12 +164,6 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     if found is None:
         return 1
     _, configuration, root = found
-    if LegacyLayout.is_used_by(root):
-        stderr.write(
-            "error: {} is in the legacy layout: homectl apply writes"
-            " resources only\n".format(root)
-        )
-        return 1
     into = _into(root, arguments.into, stderr)
     if into is None:
         return 1

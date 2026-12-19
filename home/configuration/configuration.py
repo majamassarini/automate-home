@@ -257,7 +257,7 @@ class Configuration(object):
         """
         The resources as plain data, in a canonical order: by kind, then by
         name. Where they are written is left out, so the same resources
-        dump the same in any layout.
+        dump the same however they are split into files.
         """
         dumped = []
         for kind in KINDS:
