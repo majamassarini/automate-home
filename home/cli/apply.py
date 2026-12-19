@@ -17,17 +17,13 @@ changes, file by file, and writes nothing.
 """
 
 import argparse
-import difflib
-import shutil
 import sys
-import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, TextIO, Tuple
+from typing import Any, Optional, TextIO
 
-from home.cli import checks, target
-from home.configuration import Configuration, load
+from home.cli import landing, target
 from home.configuration.loader import NOT_RESOURCES
-from home.configuration.writer import Change, Changes, WriteError
+from home.configuration.writer import Changes, WriteError
 
 
 def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
@@ -63,85 +59,6 @@ def _given(filename: str) -> str:
     return Path(filename).read_text(encoding="utf-8")
 
 
-def _key(finding: checks.Finding) -> Tuple[str, str, str]:
-    """
-    What a finding says, wherever it is: lines move when files change. The
-    home that can't be built is one finding, whatever stops it first.
-    """
-    if finding.check == "build":
-        return (finding.level.value, finding.check, "")
-    return (finding.level.value, finding.check, finding.message)
-
-
-def new_errors(
-    configuration: Configuration, root: Path, files: Dict[str, str]
-) -> List[checks.Finding]:
-    """
-    The errors the configuration in root would have, with files written,
-    that it hasn't today. It is checked in a copy of its YAML files.
-    """
-    before = {
-        _key(f)
-        for f in checks.run(checks.Checked(configuration, root))
-        if f.level is checks.Level.ERROR
-    }
-    with tempfile.TemporaryDirectory() as directory:
-        copy = Path(directory)
-        for path in root.rglob("*.yaml"):
-            relative = path.relative_to(root)
-            (copy / relative).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, copy / relative)
-        for name, text in files.items():
-            (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            (copy / name).write_text(text, encoding="utf-8")
-        after = checks.run(checks.Checked(load(copy), copy))
-    return [
-        f
-        for f in after
-        if f.level is checks.Level.ERROR and _key(f) not in before
-    ]
-
-
-def report(changed: List[Change], files: List[str], verb: str) -> str:
-    """
-    >>> from home.configuration.writer import Change
-    >>> print(report([Change("appliance", "a", "x.yaml", "changed", None),
-    ...               Change("performer", "b", "x.yaml", "added", None)],
-    ...              ["x.yaml"], "wrote"), end="")
-    source: wrote x.yaml (1 changed, 1 added)
-    """
-    lines = []
-    for path in files:
-        actions = [c.action for c in changed if c.path == path]
-        lines.append(
-            "source: {} {} ({})".format(
-                verb,
-                path,
-                ", ".join(
-                    "{} {}".format(actions.count(a), a)
-                    for a in ("changed", "added")
-                    if a in actions
-                ),
-            )
-        )
-    return "".join(line + "\n" for line in lines)
-
-
-def diff(root: Path, files: Dict[str, str]) -> str:
-    """The changes, as a unified diff, file by file."""
-    lines: List[str] = []
-    for name, text in files.items():
-        path = root / name
-        old = path.read_text(encoding="utf-8") if path.exists() else ""
-        lines += difflib.unified_diff(
-            old.splitlines(keepends=True),
-            text.splitlines(keepends=True),
-            "a/" + name if path.exists() else "/dev/null",
-            "b/" + name,
-        )
-    return "".join(lines)
-
-
 def _into(root: Path, into: Optional[str], stderr: TextIO) -> Optional[str]:
     """--into, relative to root, or "" if not given; None if it's wrong."""
     if not into:
@@ -169,34 +86,9 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         return 1
     try:
         changes = Changes.of(root, _given(arguments.filename), into or None)
-        files = changes.files()
     except (OSError, WriteError) as error:
         stderr.write("error: {}\n".format(error))
         return 1
-    if not files:
-        stdout.write("source: nothing to change\n")
-        return 0
-
-    errors = new_errors(configuration, root, files)
-    if arguments.dry_run:
-        stdout.write(diff(root, files))
-        stdout.write(report(changes.changed, sorted(files), "would write"))
-    if errors:
-        stderr.write(
-            "error: the change adds {}, nothing was written:\n".format(
-                target.count(len(errors), "error")
-            )
-        )
-        stderr.writelines("  {}\n".format(e) for e in errors)
-        return 1
-    if arguments.dry_run:
-        return 0
-
-    written = changes.write()
-    stdout.write(report(changes.changed, written, "wrote"))
-    stdout.write(
-        "source: revision {} -> {}\n".format(
-            configuration.revision[:12], load(root).revision[:12]
-        )
+    return landing.land(
+        changes, configuration, root, arguments.dry_run, stdout, stderr
     )
-    return 0

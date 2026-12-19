@@ -246,7 +246,7 @@ def items(text: str, label: str) -> Iterator[Item]:
             if isinstance(node, yaml.SequenceNode):
                 for item in node.value:
                     yield _item(loader, item, text, label, True)
-            elif node is not None:
+            elif node is not None and node.tag != _NULL:
                 yield _item(loader, node, text, label, False)
     except yaml.YAMLError as error:
         raise WriteError("{}: not YAML: {}".format(label, error))
@@ -279,15 +279,24 @@ def _file_name(name: str) -> str:
 
 @dataclass
 class Change:
-    """One resource written: changed where it was, or added."""
+    """One resource written: changed where it was, added, or deleted."""
 
     kind: str
     name: str
     path: str
     action: str
-    given: Item
+    #: the resource as it is to be, unless it is deleted
+    given: Optional[Item]
     #: the resource as written today, when it exists
     current: Optional[Item] = None
+
+
+@dataclass
+class Trimmed(Change):
+    """A resource with names taken out of some of its list fields."""
+
+    #: the new value of each list field; an empty list leaves it out
+    lists: Dict[str, List[str]] = field(default_factory=dict)
 
 
 class Placement:
@@ -353,6 +362,19 @@ class Changes:
     changed: List[Change] = field(default_factory=list)
     texts: Dict[str, str] = field(default_factory=dict)
 
+    def _current(self) -> Dict[Tuple[str, str], Tuple[str, Item]]:
+        """Read the configuration's files: each resource, with its file."""
+        current: Dict[Tuple[str, str], Tuple[str, Item]] = {}
+        for file in sorted(self.root.rglob("*.yaml")):
+            relative = file.relative_to(self.root).as_posix()
+            if relative in NOT_RESOURCES:
+                continue
+            text = file.read_text(encoding="utf-8")
+            self.texts[relative] = text
+            for item in items(text, relative):
+                current[(item.kind, item.name)] = (relative, item)
+        return current
+
     @classmethod
     def of(cls, root: Path, given: str, into: Optional[str]) -> "Changes":
         """
@@ -361,15 +383,7 @@ class Changes:
         :param into: the file, relative to root, new resources go to
         """
         changes = cls(root)
-        current: Dict[Tuple[str, str], Tuple[str, Item]] = {}
-        for file in sorted(root.rglob("*.yaml")):
-            relative = file.relative_to(root).as_posix()
-            if relative in NOT_RESOURCES:
-                continue
-            text = file.read_text(encoding="utf-8")
-            changes.texts[relative] = text
-            for item in items(text, relative):
-                current[(item.kind, item.name)] = (relative, item)
+        current = changes._current()
         where = {key: path for key, (path, _) in current.items()}
         placement = Placement(where, into)
         seen = set()
@@ -399,20 +413,64 @@ class Changes:
                 )
         return changes
 
-    def files(self) -> Dict[str, str]:
-        """The new text of each file that changes, by path."""
+    @classmethod
+    def deleting(
+        cls,
+        root: Path,
+        deleted: List[Tuple[str, str]],
+        trimmed: Dict[Tuple[str, str], Dict[str, List[str]]],
+    ) -> "Changes":
+        """
+        :param root: the configuration directory
+        :param deleted: the resources to delete, by kind and name
+        :param trimmed: the new value of list fields (``in groups``, ``for
+            groups``, ``for performers``), by resource; an empty list
+            leaves the field out
+        """
+        changes = cls(root)
+        current = changes._current()
+        for key in deleted:
+            if key not in current:
+                raise WriteError(
+                    "{} {!r} isn't written in {}".format(*key, root)
+                )
+            path, item = current[key]
+            changes.changed.append(
+                Change(item.kind, item.name, path, "deleted", None, item)
+            )
+        for key, lists in trimmed.items():
+            path, item = current[key]
+            changes.changed.append(
+                Trimmed(
+                    item.kind, item.name, path, "changed", None, item, lists
+                )
+            )
+        return changes
+
+    def files(self) -> Dict[str, Optional[str]]:
+        """The new text of each file that changes, by path: None for a
+        file left without resources, which goes."""
         edits: Dict[str, List[Tuple[int, int, str]]] = {}
         added: Dict[str, List[str]] = {}
         for change in self.changed:
             if change.current is None:
+                assert change.given is not None
                 added.setdefault(change.path, []).append(
                     change.given.resource_text()
+                )
+            elif isinstance(change, Trimmed):
+                edits.setdefault(change.path, []).extend(
+                    _trim_edits(change.current, change.lists)
+                )
+            elif change.given is None:
+                edits.setdefault(change.path, []).append(
+                    _deletion(change.current)
                 )
             else:
                 edits.setdefault(change.path, []).extend(
                     _field_edits(change.current, change.given)
                 )
-        texts = {}
+        texts: Dict[str, Optional[str]] = {}
         for path in sorted(set(edits) | set(added)):
             text = self.texts.get(path, "")
             for start, end, replacement in sorted(
@@ -421,15 +479,22 @@ class Changes:
                 text = text[:start] + replacement + text[end:]
             for resource in added.get(path, []):
                 text = _append(text, resource)
-            texts[path] = text
+            text = _without_empty_documents(text)
+            texts[path] = (
+                text if any(True for _ in items(text, path)) else None
+            )
         return texts
 
     def write(self) -> List[str]:
         """Write the files that change, each through a temporary file
-        renamed over it; return their paths."""
+        renamed over it, and remove those left without resources; return
+        their paths."""
         files = self.files()
         for path, text in files.items():
             target = self.root / path
+            if text is None:
+                target.unlink()
+                continue
             target.parent.mkdir(parents=True, exist_ok=True)
             handle, temporary = tempfile.mkstemp(
                 dir=target.parent, suffix=".tmp"
@@ -466,6 +531,101 @@ def _field_edits(current: Item, given: Item) -> List[Tuple[int, int, str]]:
     if added:
         edits.append((after, after, added))
     return edits
+
+
+def _trim_edits(
+    current: Item, lists: Dict[str, List[str]]
+) -> List[Tuple[int, int, str]]:
+    """
+    The edits leaving in each list field only the names kept, in its own
+    style: a block list loses the lines of the others, a flow list is
+    written again with the names kept. A list left empty goes, with the
+    comments right above it.
+    """
+    text = current.text
+    edits = []
+    for key, value in current.fields():
+        if key.value not in lists:
+            continue
+        kept = lists[key.value]
+        start = _line_start(text, key.start_mark.index)
+        end = _line_end(text, _last(key, current.node))
+        if not kept:
+            edits.append((_comments_above(text, start), end, ""))
+        elif isinstance(value, yaml.SequenceNode) and not value.flow_style:
+            edits += [
+                (
+                    _line_start(text, entry.start_mark.index),
+                    _line_end(text, _end(entry)),
+                    "",
+                )
+                for entry in value.value
+                if entry.value not in kept
+            ]
+        else:
+            entries = (
+                value.value
+                if isinstance(value, yaml.SequenceNode)
+                else [value]
+            )
+            written = [
+                text[e.start_mark.index : e.end_mark.index]
+                for e in entries
+                if e.value in kept
+            ]
+            edits.append(
+                (
+                    value.start_mark.index,
+                    value.end_mark.index,
+                    "[{}]".format(", ".join(written)),
+                )
+            )
+    return edits
+
+
+_NULL = "tag:yaml.org,2002:null"
+
+
+def _without_empty_documents(text: str) -> str:
+    """
+    text without the ``---`` of documents left empty, which the loader
+    would report as not resources: a ``---`` followed by nothing but blank
+    lines and comments before the next ``---`` or the end.
+
+    >>> print(_without_empty_documents("---\\n# a\\n---\\n- kind: group\\n"), end="")
+    # a
+    ---
+    - kind: group
+    >>> _without_empty_documents("---\\n\\n")
+    '\\n'
+    """
+    lines = text.splitlines(keepends=True)
+    kept = []
+    for number, line in enumerate(lines):
+        if line.rstrip() == "---":
+            following = [
+                later.strip()
+                for later in lines[number + 1 :]
+                if later.strip() and not later.lstrip().startswith("#")
+            ]
+            if not following or following[0] == "---":
+                continue
+        kept.append(line)
+    return "".join(kept)
+
+
+def _deletion(current: Item) -> Tuple[int, int, str]:
+    """The edit taking a resource out of its text, with the comments right
+    above it and one blank line around it."""
+    text = current.text
+    first = current.node.value[0][0]
+    start = _comments_above(text, _line_start(text, first.start_mark.index))
+    end = _line_end(text, _last(current.node.value[-1][0], current.node))
+    if text[end : end + 1] == "\n":
+        end += 1
+    elif start > 0 and not text[_line_start(text, start - 1) : start].strip():
+        start = _line_start(text, start - 1)
+    return (start, end, "")
 
 
 def _append(text: str, resource: str) -> str:

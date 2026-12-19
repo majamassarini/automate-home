@@ -32,24 +32,8 @@ commands:
 import json
 from typing import Any, List, Optional, Sequence, Tuple
 
-import yaml
-
 from home.configuration.configuration import _plain
-from home.configuration.resource import Tagged
-
-
-class _Dumper(yaml.SafeDumper):
-    def ignore_aliases(self, data: Any) -> bool:
-        return True
-
-
-def _tagged(dumper: yaml.SafeDumper, value: Tagged) -> yaml.Node:
-    node = dumper.represent_data(value.value)
-    node.tag = "!" + value.tag
-    return node
-
-
-_Dumper.add_representer(Tagged, _tagged)
+from home.configuration.dumper import dump
 
 
 def table(columns: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
@@ -78,13 +62,7 @@ def yaml_documents(documents: List[Tuple[Optional[str], Any]]) -> str:
     (when it has one)."""
     parts = []
     for source, document in documents:
-        text = yaml.dump(
-            document,
-            Dumper=_Dumper,
-            sort_keys=False,
-            allow_unicode=True,
-            default_flow_style=False,
-        )
+        text = dump(document)
         if source:
             text = "# {}\n{}".format(source, text)
         parts.append(text)
@@ -96,6 +74,7 @@ def json_documents(documents: List[Any]) -> str:
     The documents as a JSON list. A tagged value is a one-key mapping from
     its tag.
 
+    >>> from home.configuration.resource import Tagged
     >>> print(json_documents([{"kind": "group", "name": "sonos",
     ...     "events": [Tagged("switch.Event.Off", "")]}]))
     [

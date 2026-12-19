@@ -16,7 +16,9 @@ import home.appliance.contract
 import home.appliance.contract_changes
 import home.configuration.lock
 import home.configuration.writer
-import home.cli.apply
+import home.cli.landing
+import home.configuration.dumper
+import home.configuration.references
 import home.cli.contract
 import home.cli
 import home.cli.describe
@@ -156,7 +158,9 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.appliance.contract_changes))
     tests.addTests(doctest.DocTestSuite(home.configuration.lock))
     tests.addTests(doctest.DocTestSuite(home.configuration.writer))
-    tests.addTests(doctest.DocTestSuite(home.cli.apply))
+    tests.addTests(doctest.DocTestSuite(home.cli.landing))
+    tests.addTests(doctest.DocTestSuite(home.configuration.dumper))
+    tests.addTests(doctest.DocTestSuite(home.configuration.references))
     tests.addTests(doctest.DocTestSuite(home.cli.contract))
     tests.addTests(doctest.DocTestSuite(home.cli))
     tests.addTests(doctest.DocTestSuite(home.cli.describe))

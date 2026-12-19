@@ -20,7 +20,9 @@ from typing import List, Optional, TextIO
 from home.cli import (
     apply,
     contract,
+    delete,
     describe,
+    edit,
     events,
     get,
     graph,
@@ -28,7 +30,18 @@ from home.cli import (
     validate,
 )
 
-COMMANDS = (get, describe, events, graph, validate, lint, contract, apply)
+COMMANDS = (
+    get,
+    describe,
+    events,
+    graph,
+    validate,
+    lint,
+    contract,
+    apply,
+    delete,
+    edit,
+)
 
 
 def options(default: Optional[str]) -> argparse.ArgumentParser:
