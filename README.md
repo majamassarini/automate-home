@@ -205,6 +205,8 @@ homectl graph appliance "Sonos Bagno" -o mermaid # as a graph: text, mermaid or 
 homectl graph type sound.player -o mermaid       # a type's states, as in APPLIANCES.md
 homectl validate [--strict]                      # what is wrong: file:line: level: message
 homectl lint --duplication [--appliance NAME]    # where the wiring repeats itself
+homectl contract check                           # does the wiring fit the installed automate-home
+homectl contract accept --all                    # after review, update contracts.lock.yaml
 ```
 
 `events` builds the home as the brain does, without running it, so it shows

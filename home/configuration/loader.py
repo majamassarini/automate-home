@@ -26,6 +26,7 @@ import yaml
 
 from home.builder.values import ADDRESSES_FILE_NAME, SECRETS_FILE_NAME
 from home.configuration.configuration import Configuration
+from home.configuration.lock import LOCK_FILE_NAME
 from home.configuration.resource import (
     Appliance,
     Group,
@@ -35,7 +36,8 @@ from home.configuration.resource import (
     Tagged,
 )
 
-VALUES_FILES = (ADDRESSES_FILE_NAME, SECRETS_FILE_NAME)
+# The files of the configuration directory that aren't resources
+NOT_RESOURCES = (ADDRESSES_FILE_NAME, SECRETS_FILE_NAME, LOCK_FILE_NAME)
 
 
 class _Loader(yaml.SafeLoader):
@@ -108,7 +110,7 @@ class Manifests(_Reader):
     def load(self) -> Configuration:
         configuration = Configuration(self._addresses())
         for path in self._files(self._root):
-            if path.parent == self._root and path.name in VALUES_FILES:
+            if path.parent == self._root and path.name in NOT_RESOURCES:
                 continue
             for loader, node in self._documents(path, configuration):
                 items = (
