@@ -164,7 +164,6 @@ A curtain model should let *other users* know that you **forced the curtain open
    scheduler
    homectl
    plugins
-   projects
 ..   scenes
 ..   features
 
