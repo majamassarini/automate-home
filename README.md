@@ -231,7 +231,6 @@ homectl validate [--strict]                         # what is wrong: file:line: 
 homectl lint --duplication [--appliance NAME]       # where the wiring repeats itself
 homectl contract check                              # does the wiring fit the installed automate-home
 homectl contract accept --all                       # after review, update contracts.lock.yaml
-homectl apply -f FILE [--dry-run]                   # create or update resources, only what changed
 ```
 
 `validate` exits with 1 on an error (with `--strict`, on a warning too), so
@@ -239,6 +238,24 @@ it can block CI. `lint` is a report and always exits with 0. `contract
 check` exits with 1 when an appliance's contract changed since it was
 accepted: after upgrading automate-home, fix the wiring it reports, then
 `contract accept`.
+
+### Changing the configuration
+
+```shell
+homectl get schedule "wake up" -o yaml > wake-up.yaml   # take a resource, edit it
+homectl apply -f wake-up.yaml --dry-run                 # what would change, as a diff per file
+homectl apply -f wake-up.yaml                           # write it
+homectl apply -f new.yaml --into shared/luci.yaml       # new resources into a file of your choice
+homectl apply -f -                                      # the resources from the standard input
+```
+
+`apply` creates or updates resources by kind and name, and writes only what
+changed: a resource that exists is rewritten where it is, field by field,
+so the other fields and their comments stay as they are. A new resource
+goes next to what it is for (a performer in its appliance's file, a
+schedule in its performer's or group's), or to `--into`. Nothing is written
+if the change adds an error that `validate` would report, and `apply` never
+runs git: review the diff and commit it yourself.
 
 ### Filtering
 
