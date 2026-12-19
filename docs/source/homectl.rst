@@ -700,6 +700,61 @@ an event carrying a number or a string is written with it
 
     \clearpage
 
+What is wrong
+-------------
+
+``validate`` checks the whole configuration, and gives one finding a line,
+``file:line: level: message [check]``. It builds the home as ``events``
+does: the plugins the configuration uses must be installed, and
+``!secret`` values are placeholders.
+
+.. code-block:: text
+
+    $ homectl validate
+    source: my-home (revision bc860677b149)
+    scenari.yaml:2: error: schedule 'exit home' (protocol, through 'comando luci primo piano', when 'exit home' fires) sends light.forced.Off, scene.Triggered to 'luce 27 primo piano cucina' (light.indoor.dimmerable), whose type ignores all of it [dead-delivery]
+    sole.yaml:2: warning: schedule 'sunrise' (sun.sunrise, through 'comando luci') sends sun.phase.Sunrise to 31 appliances: light.presence ×13, light.zone ×7, light ×5, …, whose types ignore all of it [ignored-event]
+    1 error, 1 warning
+
+**Errors** are mistakes, the configuration doesn't do what it says; the
+command exits with ``1``:
+
+- ``configuration``: YAML that doesn't parse, a name defined twice in a
+  kind, a reference to a performer or a group that doesn't exist;
+- ``appliance-type``: an appliance type automate-home doesn't have;
+- ``plugin``: a plugin the configuration names that can't be imported;
+- ``build``: a trigger or a command its plugin can't make, a schedule its
+  type rejects or that misses a field;
+- ``dead-delivery``: a delivery whose events the appliance's type all
+  ignores, when an event is clearly wrong for it (another type's event, a
+  value that isn't an event) or its own protocol trigger sends it;
+- ``unknown-state``: a state trigger waiting for a state no appliance it
+  reaches has;
+- ``delay-trigger``: a ``protocol.delay`` without a comment saying why
+  "the replay is" wanted, a ``protocol.delay.own_events`` or
+  ``.cancellable`` with ``notify more events``, a ``.cancellable`` with
+  nothing cancelling it.
+
+**Warnings** are wiring that does nothing or is worth a look; with
+``--strict`` they fail too:
+
+- ``ignored-event``: a general event (sun, sleepiness, alarm, …) sent,
+  usually through a group of mixed types, to appliances whose type ignores
+  it;
+- ``another-states-property``: a property event a state trigger sends
+  while the appliance is in a state taking the property from another event
+  (a ``volume`` in Sleepy Forced On);
+- ``empty-group``, ``unused-group``, ``empty-schedule``: a group no
+  performer joins, a group no schedule sends to or names, a schedule
+  sending to nobody;
+- ``reached-twice``: a performer one schedule reaches through more than
+  one group, whose commands run twice;
+- ``always-send``: a performer without triggers with a command sending
+  even when the state doesn't change, sent on every web UI change.
+
+``-o yaml`` and ``-o json`` give the findings as data, with a count by
+check.
+
 Output formats
 --------------
 
@@ -749,6 +804,9 @@ configuration that can't be read:
     $ homectl graph group luci
     error: can't graph 'group', choose one of: appliance, type
 
+``homectl validate`` exits with ``1`` when it finds an error, or, with
+``--strict``, a warning.
+
 A list with nothing in it isn't an error: it exits with ``0``, and says so on
 the standard error. A table then has only its ``source:`` line:
 
@@ -778,6 +836,10 @@ Reference
 .. automodule:: home.cli.flow
 
 .. automodule:: home.cli.graph
+
+.. automodule:: home.cli.validate
+
+.. automodule:: home.cli.checks
 
 .. automodule:: home.cli.built
 

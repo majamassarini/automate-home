@@ -203,6 +203,7 @@ homectl events --appliance "Sonos Bagno"         # what it receives, what it sta
 homectl events volume -o yaml                    # the same, as data
 homectl graph appliance "Sonos Bagno" -o mermaid # as a graph: text, mermaid or dot
 homectl graph type sound.player -o mermaid       # a type's states, as in APPLIANCES.md
+homectl validate [--strict]                      # what is wrong: file:line: level: message
 ```
 
 `events` builds the home as the brain does, without running it, so it shows
