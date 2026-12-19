@@ -126,42 +126,53 @@ The following is a *Scheduler Trigger* triggered from Monday to Friday
 at 7:15 am.
 
 It has one event: *home.event.sleepiness.Event.Awake*.
-If notified to a curtain *Appliance* will probably raise the curtain::
+If notified to a curtain *Appliance* will probably raise the curtain.
+``for performers`` names the *Performers* it is notified to::
 
-  !cron.Trigger
-    name: "wakeup time scheduler trigger"
-    notify events:
-      - !home.event.sleepiness.Event.Awake
-    day_of_week: "mon-fri"
-    hour: 7
-    minute: 15
-
-The *Scheduler Trigger* is scheduled with the specified *Performers* through this syntax::
-
-  !schedule
-    trigger: "wakeup time scheduler trigger"
-    for performers: "curtain command performer"
+  kind: schedule
+  name: "wakeup time scheduler trigger"
+  type: cron
+  for performers: ["curtain command performer"]
+  notify events:
+    - !home.event.sleepiness.Event.Awake
+  day_of_week: "mon-fri"
+  hour: 7
+  minute: 15
 
 The *Performer* is defined like this::
 
-  !Performer
+  kind: performer
+  name: "curtain command performer"
+  for appliance: "a curtain appliance"
+  commands:
+  - !knx_plugin.command.dpt_updown.UpDown {addresses: [0x1111,]}
+  triggers: []
+
+If needed, a group of *Performers* can be declared, and each *Performer*
+joins it with ``in groups``::
+
+  - kind: group
+    name: "curtain commands"
+
+  - kind: performer
     name: "curtain command performer"
     for appliance: "a curtain appliance"
+    in groups: ["curtain commands"]
     commands:
     - !knx_plugin.command.dpt_updown.UpDown {addresses: [0x1111,]}
     triggers: []
 
-If needed, a list of *Performers* can be created::
+The *Scheduler Trigger* then notifies the whole group, with ``for groups``::
 
-  curtain commands:
-  - "curtain command performer"
-  - "another curtain command performer"
-
-And could be scheduled with the *Scheduler Trigger*::
-
-  !schedule
-    trigger: "wakeup time scheduler trigger"
-    for performers: "curtain commands"
+  kind: schedule
+  name: "wakeup time scheduler trigger"
+  type: cron
+  for groups: ["curtain commands"]
+  notify events:
+    - !home.event.sleepiness.Event.Awake
+  day_of_week: "mon-fri"
+  hour: 7
+  minute: 15
 
 .. raw:: latex
 
@@ -219,12 +230,14 @@ Example
 ^^^^^^^^^^^^
 ::
 
-  !sun.sunrise.Trigger
-    name: "sunrise scheduler trigger"
-    notify more events: []
-    latitude: 44.00
-    longitude: 12.00
-    elevation: 280
+  kind: schedule
+  name: "sunrise scheduler trigger"
+  type: sun.sunrise
+  for groups: [curtains]
+  notify more events: []
+  latitude: 44.00
+  longitude: 12.00
+  elevation: 280
 
 .. raw:: latex
 
@@ -240,12 +253,14 @@ Example
 ^^^^^^^^^^^^
 ::
 
-  !sun.twilight.civil.Trigger
-    name: "start of morning twilight scheduler trigger"
-    notify more events: []
-    latitude: 44.00
-    longitude: 12.00
-    elevation: 280
+  kind: schedule
+  name: "start of morning twilight scheduler trigger"
+  type: sun.twilight.civil.sunrise
+  for groups: [curtains]
+  notify more events: []
+  latitude: 44.00
+  longitude: 12.00
+  elevation: 280
 
 .. raw:: latex
 
@@ -261,12 +276,14 @@ Example
 ^^^^^^^^^^^^
 ::
 
-  !sun.sunset.Trigger
-    name: "sunset scheduler trigger"
-    notify more events: []
-    latitude: 44.00
-    longitude: 12.00
-    elevation: 280
+  kind: schedule
+  name: "sunset scheduler trigger"
+  type: sun.sunset
+  for groups: [curtains]
+  notify more events: []
+  latitude: 44.00
+  longitude: 12.00
+  elevation: 280
 
 
 .. raw:: latex
@@ -283,12 +300,14 @@ Example
 ^^^^^^^^^^^^
 ::
 
-  !sun.twilight.civil.sunset.Trigger
-    name: "end of civil twilight scheduler trigger"
-    notify more events: []
-    latitude: 44.00
-    longitude: 12.00
-    elevation: 280
+  kind: schedule
+  name: "end of civil twilight scheduler trigger"
+  type: sun.twilight.civil.sunset
+  for groups: [curtains]
+  notify more events: []
+  latitude: 44.00
+  longitude: 12.00
+  elevation: 280
 
 .. raw:: latex
 
@@ -306,24 +325,30 @@ Example
 This trigger could be used, when you do not have an internal lux sensor,
 to approximate the time of day when the sun is entering from a window::
 
-  !sun.sunhit.Trigger
+  - kind: schedule
     name: "sun hit east exposed window"
+    type: sun.sunhit
+    for groups: [curtains]
     notify more events: []
     latitude: 45
     longitude: 12
     elevation: 800
     position: !Position {bottom_altitude: 10, upper_altitude: 90, min_azimuth: 45, max_azimuth: 135}
 
-  !sun.sunhit.Trigger
+  - kind: schedule
     name: "sun hit sud exposed window"
+    type: sun.sunhit
+    for groups: [curtains]
     notify more events: []
     latitude: 45
     longitude: 12
     elevation: 800
     position: !Position {bottom_altitude: 10, upper_altitude: 90, min_azimuth: 135, max_azimuth: 225}
 
-  !sun.sunhit.Trigger
+  - kind: schedule
     name: "sun hit west exposed window"
+    type: sun.sunhit
+    for groups: [curtains]
     notify more events: []
     latitude: 45
     longitude: 12
@@ -347,13 +372,15 @@ This trigger should probably be used every time you use a sun.sunhit.Trigger.
 
 Its definition is like the following::
 
-  !sun.sunleft.Trigger
-    name: "sun left east exposed window"
-    notify more events: []
-    latitude: 45
-    longitude: 12
-    elevation: 800
-    position: !Position {bottom_altitude: 10, upper_altitude: 90, min_azimuth: 20, max_azimuth: 145}
+  kind: schedule
+  name: "sun left east exposed window"
+  type: sun.sunleft
+  for groups: [curtains]
+  notify more events: []
+  latitude: 45
+  longitude: 12
+  elevation: 800
+  position: !Position {bottom_altitude: 10, upper_altitude: 90, min_azimuth: 20, max_azimuth: 145}
 
 .. raw:: latex
 
@@ -372,26 +399,22 @@ An example showing how *curtain Appliances* can be notified of a *strong wind Ev
 
 The *Protocol Trigger* is bound with the *anemometer Appliance* through the following Performer::
 
-  !Performer
-    name: "strong wind performer"
-    for appliance: "anemometer"
-    commands: []
-    triggers:
-    - !knx_plugin.trigger.dpt_value_wsp.Strong {addresses: [0xAAAA,], events: [home.event.wind.Event.Strong,]}
+  kind: performer
+  name: "strong wind performer"
+  for appliance: "anemometer"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_value_wsp.Strong {addresses: [0xAAAA,], events: [home.event.wind.Event.Strong,]}
 
-A *Protocol Scheduler Trigger* is built for the *Protocol Trigger* found in the above *Performer*::
+A *Protocol Scheduler Trigger* is built for the *Protocol Trigger* found in the above *Performer*,
+and notifies its events to the curtains::
 
-  !protocol.Trigger
-    name: "strong wind scheduler trigger"
-    notify more events: []
-    when triggered performers: "strong wind performer"
-
-
-The *Scheduler Trigger* is scheduled to notify events to the curtains::
-
-  !schedule
-    trigger: "strong wind performer"
-    for performers: "curtain commands"
+  kind: schedule
+  name: "strong wind scheduler trigger"
+  type: protocol
+  for groups: ["curtain commands"]
+  notify more events: []
+  when triggered performers: "strong wind performer"
 
 .. raw:: latex
 
@@ -411,26 +434,23 @@ seconds after a movement sensor is no more triggered
 
 The *Protocol Trigger* is bound with the *movement sensor Appliance* through the following Performer::
 
-  !Performer
-    name: "courtesy off performer"
-    for appliance: "movement sensor"
-    commands: []
-    triggers:
-    - !knx_plugin.trigger.dpt_switch.Off {addresses: [0xBBBB,], events: [home.event.courtesy.Event.Off,]}
+  kind: performer
+  name: "courtesy off performer"
+  for appliance: "movement sensor"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_switch.Off {addresses: [0xBBBB,], events: [home.event.courtesy.Event.Off,]}
 
-A *Protocol Scheduler Trigger* is built for the *Protocol Trigger* found in the above *Performer*::
+A *Protocol Scheduler Trigger* is built for the *Protocol Trigger* found in the above *Performer*,
+and notifies its events to the lights::
 
-  !protocol.delay.Trigger
-    name: "courtesy off scheduler trigger"
-    notify more events: []
-    when triggered performers: "courtesy off performer"
-    and timeout expires: 180
-
-The *Scheduler Trigger* is scheduled to notify events to the lights::
-
-  !schedule
-    trigger: "courtesy off scheduler trigger"
-    for performers: "lights commands"
+  kind: schedule
+  name: "courtesy off scheduler trigger"
+  type: protocol.delay
+  for groups: ["lights commands"]
+  notify more events: []
+  when triggered performers: "courtesy off performer"
+  and timeout expires: 180
 
 When the timeout expires the lights are notified the movement sensor's
 ``courtesy.Event.Off``: ``notify more events`` is empty, the delay only
@@ -472,27 +492,29 @@ A button forces a sound player *On*; the player has to be switched off one
 hour later. The button's *Protocol Trigger* carries
 ``forced.Event.On``::
 
-  !Performer
-    name: "force on player"
-    for appliance: "player"
-    commands: []
-    triggers:
-    - !knx_plugin.trigger.dpt_switch.On
-      addresses: [0xCCCC]
-      events:
-        - !home.appliance.sound.player.event.forced.Event.On
+  kind: performer
+  name: "force on player"
+  for appliance: "player"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_switch.On
+    addresses: [0xCCCC]
+    events:
+      - !home.appliance.sound.player.event.forced.Event.On
 
 With a ``protocol.delay.Trigger`` the player would be notified
 ``[forced.Event.Off, forced.Event.On]`` after an hour: it would be switched
 off and immediately on again. A ``protocol.delay.own_events.Trigger``
 notifies ``forced.Event.Off`` alone::
 
-  !protocol.delay.own_events.Trigger
-    name: "turn the player off after 1 hour"
-    notify events:
-      - !home.appliance.sound.player.event.forced.Event.Off
-    when triggered performers: "force on player"
-    and timeout expires: 3600
+  kind: schedule
+  name: "turn the player off after 1 hour"
+  type: protocol.delay.own_events
+  for groups: ["player commands"]
+  notify events:
+    - !home.appliance.sound.player.event.forced.Event.Off
+  when triggered performers: "force on player"
+  and timeout expires: 3600
 
 Pressing the button again within the hour restarts the timer, like for
 ``protocol.delay.Trigger``.
@@ -517,14 +539,18 @@ A motion sensor sends *on* when it sees someone and *off* when it no longer
 does. The zone light has to be switched off 10 seconds after *off*, unless the
 sensor sends *on* again in the meantime::
 
-  !protocol.Trigger
+  - kind: schedule
     name: "presence on da interno ingresso"
+    type: protocol
+    for groups: ["zone light commands"]
     notify more events:
       - !home.event.presence.Event.On
     when triggered performers: "interno ingresso trigger on"
 
-  !protocol.delay.cancellable.Trigger
+  - kind: schedule
     name: "presence off da interno ingresso"
+    type: protocol.delay.cancellable
+    for groups: ["zone light commands"]
     notify events:
       - !home.event.presence.Event.Off
     when triggered performers: "interno ingresso trigger off"
@@ -553,45 +579,39 @@ Choose a user (A/B/C), using a knx up/down button, to select a playlist for a so
 
 Define *Performers* and  *Protocol Triggers*::
 
-  - !Performer
+  - kind: performer
     name: "next user button"
     for appliance: "a sound player"
     triggers:
       - !knx_plugin.trigger.dpt_updown.Up { addresses: [ 0x0C0A ] }
     commands: [ ]
 
-  - !Performer
+  - kind: performer
     name: "previous user button"
     for appliance: "a sound player"
     triggers:
       - !knx_plugin.trigger.dpt_updown.Down { addresses: [ 0x0C0A ] }
     commands: [ ]
 
-Define *Scheduler Triggers*::
+Define the *Scheduler Triggers*, for the player's command *Performer*::
 
-  - !protocol.enum.Trigger
-    name: "choose next user bagno"
+  - kind: schedule
+    name: "choose next user"
+    type: protocol.enum
+    for performers: ["sound player commands"]
     notify more events: []
     plus selected event: !home.event.user.Event.A
     or: "next"
     when triggered performers: "next user button"
 
-  - !protocol.enum.Trigger
+  - kind: schedule
     name: "choose previous user"
+    type: protocol.enum
+    for performers: ["sound player commands"]
     notify more events: []
     plus selected event: !home.event.user.Event.A
     or: "previous"
     when triggered performers: "previous user button"
-
-Schedule the *Scheduler Triggers*::
-
-  - !schedule
-    trigger: "choose next user bagno"
-    for performers: "comandi sonos bagno"
-
-  - !schedule
-    trigger: "choose previous user bagno"
-    for performers: "comandi sonos bagno"
 
 .. raw:: latex
 
@@ -620,29 +640,25 @@ Calculate mean value for wind speed in a time base of 60 seconds. Notify when sp
 
 Define the trigger *Performer*, using an home assistant sensor::
 
-  - !Performer
-    name: "wind performer"
-    for appliance: "anemometer"
-    commands: []
-    triggers:
-      - !home_assistant_plugin.service.sensor.float.trigger.Always {entity_id: "sensor.wind_speed"}
+  kind: performer
+  name: "wind performer"
+  for appliance: "anemometer"
+  commands: []
+  triggers:
+    - !home_assistant_plugin.service.sensor.float.trigger.Always {entity_id: "sensor.wind_speed"}
 
-Define the *Scheduler Trigger*::
+Define the *Scheduler Trigger*, for the curtain's command *Performer*::
 
-  - !protocol.mean.LesserThan
-    name: "weak wind trigger"
-    notify more events:
-      - !home.event.wind.Event.Weak
-    when triggered performers: "wind performer"
-    num of samples: 5
-    hit value: 1
-    timeout seconds: 60
-
-Schedule the *Scheduler Trigger*::
-
-  - !schedule
-    trigger: "weak wind trigger"
-    for performers: "a curtain command performer"
+  kind: schedule
+  name: "weak wind trigger"
+  type: protocol.mean.LesserThan
+  for performers: ["a curtain command performer"]
+  notify more events:
+    - !home.event.wind.Event.Weak
+  when triggered performers: "wind performer"
+  num of samples: 5
+  hit value: 1
+  timeout seconds: 60
 
 .. raw:: latex
 
@@ -661,29 +677,25 @@ Calculate mean value for sun brightness in a time base of 60 seconds. Notify whe
 
 Define the trigger *Performer*, using a knx sensor::
 
-  - !Performer
-    name: "luxmeter"
-    for appliance: "luxmeter"
-    commands: []
-    triggers:
-    - !knx_plugin.trigger.dpt_value_lux.Always {addresses: [0x0A04]}
+  kind: performer
+  name: "luxmeter"
+  for appliance: "luxmeter"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_value_lux.Always {addresses: [0x0A04]}
 
-Define the *Scheduler Trigger*::
+Define the *Scheduler Trigger*, for the curtain's command *Performer*::
 
-  - !protocol.mean.GreaterThan
-    name: "sun is bright (slowly changing)"
-    notify more events:
-      - !home.event.sun.brightness.Event.Bright
-    when triggered performers: "luxmeter"
-    num of samples: 250
-    hit value: 40000
-    timeout seconds: 60
-
-Schedule the *Scheduler Trigger*::
-
-  - !schedule
-    trigger: "sun is bright (slowly changing)"
-    for performers: "a curtain command performer"
+  kind: schedule
+  name: "sun is bright (slowly changing)"
+  type: protocol.mean.GreaterThan
+  for performers: ["a curtain command performer"]
+  notify more events:
+    - !home.event.sun.brightness.Event.Bright
+  when triggered performers: "luxmeter"
+  num of samples: 250
+  hit value: 40000
+  timeout seconds: 60
 
 .. raw:: latex
 
@@ -720,8 +732,10 @@ Example
 
 An example showing how the *temperature* of a Light can be adjusted during the day::
 
-  !circadian_rhythm.Trigger
+  kind: schedule
   name: "adjust light temperature during the day"
+  type: circadian_rhythm
+  for performers: ["lifx bulb command"]
   events: []
   events_in_a_day:
     - !light.event.circadian_rhythm.temperature.Event { value: 2700 }
@@ -739,18 +753,12 @@ An example showing how the *temperature* of a Light can be adjusted during the d
 
 A *Protocol Command* is linked with the *lifx bulb Appliance* through the following Performer::
 
-  !Performer
-    name: "lifx bulb command"
-    for appliance: "lifx bulb"
-    commands:
-      - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
-    triggers: []
-
-The *Scheduler Trigger* is scheduled to notify events to the light::
-
-  !schedule
-    trigger: "adjust light temperature during the day"
-    for performers: "lifx bulb command"
+  kind: performer
+  name: "lifx bulb command"
+  for appliance: "lifx bulb"
+  commands:
+    - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
+  triggers: []
 
 
 .. raw:: latex
@@ -770,26 +778,22 @@ Set the lowest possible volume when entering *Fade In* state in a sound player.
 
 Define the *Scheduler Trigger*::
 
-  - !state.entering.delay.Trigger
-    name: "fade in vol 1"
-    notify events:
-      - !sound.player.event.fade_in.volume.Event { value: 1 }
-    when appliance state became: "Fade In"
-
-Schedule the *Scheduler Trigger*::
-
-  - !schedule
-    trigger: "fade in vol 1"
-    for performers: "fade sonos"
+  kind: schedule
+  name: "fade in vol 1"
+  type: state.entering
+  for performers: ["fade sonos"]
+  notify events:
+    - !sound.player.event.fade_in.volume.Event { value: 1 }
+  when appliance state became: "Fade In"
 
 Define the *Performer* used by the scheduler::
 
-  - !Performer
-    name: "fade sonos"
-    for appliance: "sonos bagno"
-    commands:
-      - !soco_plugin.command.volume.ramp.Command { addresses: [ "Bagno" ], fields: { "ramp_type": 'SLEEP_TIMER_RAMP_TYPE' } }
-    triggers: [ ]
+  kind: performer
+  name: "fade sonos"
+  for appliance: "sonos bagno"
+  commands:
+    - !soco_plugin.command.volume.ramp.Command { addresses: [ "Bagno" ], fields: { "ramp_type": 'SLEEP_TIMER_RAMP_TYPE' } }
+  triggers: [ ]
 
 .. raw:: latex
 
@@ -808,27 +812,23 @@ Ramp up the volume when entering *Fade In* state in a sound player.
 
 Define the *Scheduler Trigger*::
 
-  - !state.entering.delay.Trigger
-    name: "fade in vol 5"
-    notify events:
-      - !sound.player.event.fade_in.volume.Event { value: 5 }
-    when appliance state became: "Fade In"
-    and timeout expires: 10
-
-Schedule the *Scheduler Trigger*::
-
-  - !schedule
-    trigger: "fade in vol 5"
-    for performers: "fade sonos"
+  kind: schedule
+  name: "fade in vol 5"
+  type: state.entering.delay
+  for performers: ["fade sonos"]
+  notify events:
+    - !sound.player.event.fade_in.volume.Event { value: 5 }
+  when appliance state became: "Fade In"
+  and timeout expires: 10
 
 Define the *Performer* used by the scheduler::
 
-  - !Performer
-    name: "fade sonos"
-    for appliance: "sonos bagno"
-    commands:
-      - !soco_plugin.command.volume.ramp.Command { addresses: [ "Bagno" ], fields: { "ramp_type": 'SLEEP_TIMER_RAMP_TYPE' } }
-    triggers: [ ]
+  kind: performer
+  name: "fade sonos"
+  for appliance: "sonos bagno"
+  commands:
+    - !soco_plugin.command.volume.ramp.Command { addresses: [ "Bagno" ], fields: { "ramp_type": 'SLEEP_TIMER_RAMP_TYPE' } }
+  triggers: [ ]
 
 
 .. raw:: latex
@@ -849,26 +849,22 @@ The time is expressed by the *Appliance state through its duration property*.
 
 Define the *Scheduler Trigger*::
 
-  - !state.entering.delay.duration.Trigger
-    name: "disable sprinkler"
-    notify events:
-      - !home.event.enable.Event.Off
-    when appliance state became (and appliance state duration elapsed): "On"
-
-Schedule the *Scheduler Trigger*::
-
-  - !schedule
-    trigger: "disable sprinkler"
-    for performers: "sprinkler command performer"
+  kind: schedule
+  name: "disable sprinkler"
+  type: state.entering.delay.duration
+  for performers: ["sprinkler command performer"]
+  notify events:
+    - !home.event.enable.Event.Off
+  when appliance state became (and appliance state duration elapsed): "On"
 
 Define the *Performer* used by the scheduler::
 
-  - !Performer
-    name: "sprinkler command performer"
-    for appliance: "a sprinkler"
-    commands:
-      - !knx_plugin.command.dpt_switch.OnOff { addresses: [ 0x0C1C ] }
-    triggers: [ ]
+  kind: performer
+  name: "sprinkler command performer"
+  for appliance: "a sprinkler"
+  commands:
+    - !knx_plugin.command.dpt_switch.OnOff { addresses: [ 0x0C1C ] }
+  triggers: [ ]
 
 
 .. raw:: latex

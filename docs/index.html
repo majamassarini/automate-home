@@ -191,9 +191,10 @@
                         <div class="card-content">
                             <div class="content">
                 <pre class="is-family-code">
-!Appliances
-  My lights:
-    - !light.presence.Appliance {name: "a presence light"}
+kind: appliance
+name: "a presence light"
+type: light.presence
+collection: My lights
                 </pre>
                             </div>
                         </div>
@@ -207,9 +208,10 @@
                         <div class="card-content">
                             <div class="content">
                 <pre class="is-family-code">
-!Appliances
-  My lights:
-    - !light.zone.Appliance {name: "a zone light"}
+kind: appliance
+name: "a zone light"
+type: light.zone
+collection: My lights
                 </pre>
                             </div>
                         </div>
@@ -223,9 +225,10 @@
                         <div class="card-content">
                             <div class="content">
                 <pre class="is-family-code">
-!Appliances
-  My lights:
-    - !light.indoor.dimmerable.hue.Appliance {name: "an indoor hue light"}
+kind: appliance
+name: "an indoor hue light"
+type: light.indoor.dimmerable.hue
+collection: My lights
                 </pre>
                             </div>
                         </div>
@@ -252,26 +255,24 @@
                         </header>
                         <div class="card-content">
                                 <pre class="is-family-code">
-# performer definitions (in performer dir)
+- kind: performer
+  name: "on/off command for a presence light"
+  for appliance: "a presence light"
+  triggers: []
+  commands:
+  - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xAACD]}
 
--!Performer
- name: "on/off command for a presence light"
- for appliance: "a presence light"
- triggers: []
- commands:
- - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xAACD]}
-
--!Performer
- name: "forced on/forced off event for a presence light"
- for appliance: "a presence light"
- triggers:
- - !knx_plugin.trigger.dpt_switch.On
-      addresses: [0xAACE, 0xAACF]
-      events: !home.appliance.light.event.forced.Event.On
- - !knx_plugin.trigger.dpt_switch.Off
-      addresses: [0xAACE, 0xAACF]
-      events: !home.appliance.light.event.forced.Event.Off
- commands: []
+- kind: performer
+  name: "forced on/forced off event for a presence light"
+  for appliance: "a presence light"
+  triggers:
+  - !knx_plugin.trigger.dpt_switch.On
+    addresses: [0xAACE, 0xAACF]
+    events: [ !home.appliance.light.event.forced.Event.On ]
+  - !knx_plugin.trigger.dpt_switch.Off
+    addresses: [0xAACE, 0xAACF]
+    events: [ !home.appliance.light.event.forced.Event.Off ]
+  commands: []
                 </pre>
                         </div>
                     </div>
@@ -283,26 +284,24 @@
                         </header>
                         <div class="card-content">
                                 <pre class="is-family-code">
-# performer definitions (in performer dir)
+- kind: performer
+  name: "on/off command for a zone light"
+  for appliance: "a zone light"
+  triggers: []
+  commands:
+  - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xBBCD]}
 
--!Performer
- name: "on/off command for a zone light"
- for appliance: "a zone light"
- triggers: []
- commands:
- - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xBBCD]}
-
--!Performer
- name: "forced on/forced off event for a zone light"
- for appliance: "a zone light"
- triggers:
- - !knx_plugin.trigger.dpt_switch.On
-      addresses: [0xBBCE, 0xBBCF]
-      events: !home.appliance.light.event.forced.Event.On
- - !knx_plugin.trigger.dpt_switch.Off
-      addresses: [0xBBCE, 0xBBCF]
-      events: !home.appliance.light.event.forced.Event.Off
- commands: []
+- kind: performer
+  name: "forced on/forced off event for a zone light"
+  for appliance: "a zone light"
+  triggers:
+  - !knx_plugin.trigger.dpt_switch.On
+    addresses: [0xBBCE, 0xBBCF]
+    events: [ !home.appliance.light.event.forced.Event.On ]
+  - !knx_plugin.trigger.dpt_switch.Off
+    addresses: [0xBBCE, 0xBBCF]
+    events: [ !home.appliance.light.event.forced.Event.Off ]
+  commands: []
                 </pre>
                         </div>
                     </div>
@@ -314,23 +313,21 @@
                         </header>
                         <div class="card-content">
                                 <pre class="is-family-code">
-# performer definitions (in performer dir)
-
-- !Performer
+- kind: performer
   name: "on/off command for a hue light"
   for appliance: "an indoor hue light"
   commands:
     - !knx_plugin.command.dpt_switch.OnOff {addresses: [0xCCCE]}
   triggers: []
 
-- !Performer
+- kind: performer
   name: "color command for a hue light"
   for appliance: "an indoor hue light"
   commands:
     - !lifx_plugin.command.SetColor {addresses: [["172.31.10.245", 56700]]}
   triggers: []
 
-- !Performer
+- kind: performer
   name: "forced lux balancing/off events from push button 1"
   for appliance: "an indoor hue light"
   commands: []
@@ -344,7 +341,7 @@
       events:
         - !home.appliance.light.indoor.dimmerable.event.forced.Event.Off
 
-- !Performer
+- kind: performer
   name: "forced circadian rhythm/off events from push button 2"
   for appliance: "an indoor hue light"
   commands: []
@@ -358,7 +355,7 @@
       events:
         - !home.appliance.light.indoor.dimmerable.event.forced.Event.Off
 
-- !Performer
+- kind: performer
   name: "forced show event from scene button"
   for appliance: "an indoor hue light"
   commands: [ ]
@@ -369,7 +366,7 @@
       events:
         - !home.appliance.light.indoor.dimmerable.event.forced.Event.Show
 
-- !Performer
+- kind: performer
   name: "color event for a hue light"
   for appliance: "an indoor hue light"
   commands: []
@@ -404,33 +401,23 @@
                             <p class="is-centered mb-4 mt-4">Send a <em>Presence Off Event</em> to the light <em>30
                                 seconds later</em> a <em>KNX motion sensor</em> sense no more motion.</p>
                             <pre class="is-family-code">
-# performer definitions (in performer dir)
+- kind: performer
+  name: "no motion event from sensor X"
+  for appliance: "motion sensor X"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.dpt_switch.Off
+    addresses: [ 0xAABB ]
+    events: []
 
-!Performer
- name: "no motion event from sensor X"
- for appliance: "motion sensor X"
- commands: []
- triggers:
- - !knx_plugin.trigger.dpt_switch.Off
-   addresses: [ 0xAABB ]
-   events:
-
-
-# scheduler triggers definitions (in scheduler_triggers dir)
-
-!protocol.delay.Trigger
+- kind: schedule
   name: "send no presence event when no motion is triggered from sensor X"
+  type: protocol.delay
+  for performers: ["on/off command for a presence light"]
   notify more events:
     - !home.event.presence.Event.Off
   when triggered performers: "no motion event from sensor X"
   and timeout expires: 30
-
-
-# scheduler definition (in scheduler dir)
-
-!schedule
- trigger: "send no presence event when no motion is triggered from sensor X"
- for performers: "on/off command for a presence light"
                                 </pre>
                         </div>
                     </div>
@@ -444,32 +431,23 @@
                             <p class="is-centered mb-4 mt-4">Send a <em>Toggle Event</em> to the light
                                 when in an <em>alarmed on/off</em> state.</p>
                             <pre class="is-family-code">
-
-# scheduler triggers definitions (in scheduler_triggers dir)
-
-- !state.entering.delay.Trigger
+- kind: schedule
   name: "toggle alarmed on -> alarmed off"
+  type: state.entering.delay
+  for performers: ["on/off command for a hue light"]
   notify events:
     - !home.event.toggle.Event.Off
   when appliance state became: "Alarmed On"
   and timeout expires: 60
-- !state.entering.delay.Trigger
+
+- kind: schedule
   name: "toggle alarmed off -> alarmed on"
+  type: state.entering.delay
+  for performers: ["on/off command for a hue light"]
   notify events:
     - !home.event.toggle.Event.On
   when appliance state became: "Alarmed Off"
   and timeout expires: 60
-
-
-# scheduler definition (in scheduler dir)
-
-- !schedule
-  trigger: "toggle alarmed on -> alarmed off"
-  for performers: "on/off command for a hue light"
-
-- !schedule
-  trigger: "toggle alarmed off -> alarmed on"
-  for performers: "on/off command for a hue light"
                                 </pre>
                         </div>
                     </div>
@@ -483,19 +461,13 @@
                             <p class="is-centered mb-4 mt-4">Synchronize the Lifx Bulb device with its
                                 <em>light</em> model a few seconds later it is powered on again.</p>
                             <pre class="is-family-code">
-# scheduler triggers definitions (in scheduler_triggers) dir
-
-- !protocol.delay.Trigger
-  name: "synchronize lifx bulb settings with model"
-  notify more events: []
-  when triggered performers: "forced on/forced off event for a hue light"
-  and timeout expires: 8
-
-# scheduler definition (in scheduler dir)
-
-!schedule
- trigger: "synchronize lifx bulb settings with model"
- for performers: "color command for a hue light"
+kind: schedule
+name: "synchronize lifx bulb settings with model"
+type: protocol.delay
+for performers: ["color command for a hue light"]
+notify more events: []
+when triggered performers: "forced on/forced off event for a hue light"
+and timeout expires: 8
                 </pre>
                         </div>
                     </div>

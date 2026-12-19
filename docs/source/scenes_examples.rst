@@ -20,35 +20,45 @@ The "sleepy" snapshot:
 
 A *Protocol Trigger* is bound with the *scene button Appliance* through the following Performer::
 
-  !Performer
-    name: "scene button trigger"
-    for appliance: "scene button"
-    commands: []
-    triggers:
-    - !knx_plugin.trigger.custom_scene.Equal {addresses: [0xAAAA], number: 3}
+  kind: performer
+  name: "scene button trigger"
+  for appliance: "scene button"
+  commands: []
+  triggers:
+  - !knx_plugin.trigger.custom_scene.Equal {addresses: [0xAAAA], number: 3}
 
-The following *Protocol Scheduler Triggers* are built using the above *Performer*::
+The following *Protocol Scheduler Triggers* are built using the above *Performer*,
+each notifying the Sonos player or the Lifx bulb through ``for performers``::
 
-  !protocol.Trigger
+  - kind: schedule
     name: "turn on Sonos player"
-    notify more events: [!home.appliance.sound.player.event.forced.Event.On]
+    type: protocol
+    for performers: ["sonos player command"]
+    notify more events: [ !home.appliance.sound.player.event.forced.Event.On ]
     when triggered performers: "scene button trigger"
 
-  !protocol.delay.own_events.Trigger
+  - kind: schedule
     name: "turn off Sonos player in one hour"
-    notify events: [!home.appliance.sound.player.event.forced.Event.Off]
+    type: protocol.delay.own_events
+    for performers: ["sonos player command"]
+    notify events: [ !home.appliance.sound.player.event.forced.Event.Off ]
     when triggered performers: "scene button trigger"
     and timeout expires: 3600
 
-  !protocol.Trigger
+  - kind: schedule
     name: "set a calming color to Lifx bulb"
-    notify more events: [!home.appliance.light.event.forced.Event.On,
-                         !home.appliance.light.event.hue.Event(270)]
+    type: protocol
+    for performers: ["lifx color command"]
+    notify more events:
+      - !home.appliance.light.event.forced.Event.On
+      - !home.appliance.light.event.hue.Event { value: 270 }
     when triggered performers: "scene button trigger"
 
-  !protocol.delay.own_events.Trigger
+  - kind: schedule
     name: "turn off the Lifx bulb in one hour"
-    notify events: [!home.appliance.light.event.forced.Event.Off]
+    type: protocol.delay.own_events
+    for performers: ["lifx color command"]
+    notify events: [ !home.appliance.light.event.forced.Event.Off ]
     when triggered performers: "scene button trigger"
     and timeout expires: 3600
 
@@ -59,28 +69,10 @@ the button's events after it, and if the button's *Protocol Trigger* carried a
 (see "Choosing between protocol.delay.Trigger and protocol.delay.own_events.Trigger"
 in :doc:`scheduler`).
 
-The *Scheduler Triggers* are scheduled to notify events to the Sonos Player and the Lifx Bulb::
-
-  !schedule
-    trigger: "turn on Sonos player"
-    for performers: "sonos player command"
-
-  !schedule
-    trigger: "turn off Sonos player in one hour"
-    for performers: "sonos player command"
-
-  !schedule
-    trigger: "set a calming color to Lifx bulb"
-    for performers: "lifx color command"
-
-  !schedule
-    trigger: "turn off the Lifx bulb in one hour"
-    for performers: "lifx command"
-
 The Sonos player *Protocol Commands* are *Home Assistant* protocol commands:
 The *Performer* is defined like this::
 
-  - !Performer
+  - kind: performer
     name: "sonos player command"
     for appliance: "sonos player"
     commands:
@@ -90,7 +82,7 @@ The *Performer* is defined like this::
 
 The *lifx color command* *Performer* is defined like this::
 
-  - !Performer
+  - kind: performer
     name: "lifx color command"
     for appliance: "lifx bulb"
     commands:
