@@ -10,61 +10,27 @@ from home.appliance.light.zone.hue import state
 
 class Appliance(Parent):
     """
-    A zone light whose brightness, hue, saturation and temperature can be set,
-    like a Philips Hue bulb.
+    A zone light for a bulb whose brightness, hue, saturation and colour
+    temperature can be set, such as a Philips Hue. It has the same states and
+    transitions as :class:`home.appliance.light.zone.Appliance`. As for every
+    light, a saturation of 0 means white at the colour temperature, and any
+    other saturation the colour of the hue.
 
-    It moves between states exactly like a **zone light** (*home.appliance.light.zone.Appliance*):
-    automatically turned **on** when someone is in or near the light zone and the sun brightness is very low,
-    turned **off** when nobody is there or the sun brightness is high, **forced on/off** by the user,
-    **alarmed on/off** (blinking) when someone is detected while the alarm in the light zone is armed.
+    Each state reads its values from its own events:
 
-    Each state that turns the light on chooses where its values come from.
-    As for every light, a saturation of 0 means white at the color temperature,
-    any other saturation the color of the hue:
+    - On: ``circadian_rhythm.brightness``, ``.hue``, ``.saturation`` and
+      ``.temperature``, scheduled during the day;
+    - Alarmed On: ``alarm.brightness``, ``alarm.hue`` and ``alarm.saturation``
+      (red by default: 100%, 0°, 100%), and ``temperature``;
+    - Forced On and the off states: ``brightness``, ``hue``, ``saturation`` and
+      ``temperature``, the user's values.
 
-    - **On**: the light follows the *circadian rhythm*: brightness, hue, saturation and temperature
-      are read from the *home.appliance.light.event.circadian_rhythm.(brightness|hue|saturation|temperature)*
-      events, which a scheduler trigger notifies during the day.
-    - **Forced on**: the light uses the values the user sets: brightness, hue, saturation and temperature
-      are read from the *home.appliance.light.event.(brightness|hue|saturation|temperature)* events.
-    - **Alarmed on**: the light uses the alarm values: brightness, hue and saturation
-      are read from the *home.appliance.light.event.alarm.(brightness|hue|saturation)* events,
-      red at full brightness by default.
-    - **Alarmed off**: the off phase of the blinking, the light is off.
+    Its forced events are ``home.appliance.light.indoor.dimmerable.event.forced``,
+    the ones the Home Assistant and KNX triggers of hue lights send. Only
+    ``On``, ``Off`` and ``Not`` move it: ``CircadianRhythm``, ``LuxBalance``
+    and ``Show`` leave it as it is.
 
-    This light model reacts to the same events as a zone light, except for the forced events:
-
-    - **home.appliance.light.indoor.dimmerable.event.forced.Event**: tells the system a user turned on/off the light.
-
-      - *home.appliance.light.indoor.dimmerable.event.forced.Event.On* -> the system moves the light model
-        from off state to *forced on* state if the model is not already in the on state.
-      - *home.appliance.light.indoor.dimmerable.event.forced.Event.Off* -> the system moves the light model
-        from forced on state to *off* state, or from the on state to the *forced off* state.
-      - *home.appliance.light.indoor.dimmerable.event.forced.Event.(CircadianRhythm|LuxBalance|Show)* ->
-        the system does not change the light state.
-
-    - **home.event.courtesy.Event**, **home.event.presence.Event**, **home.event.alarm.armed.Event**,
-      **home.event.sun.brightness.Event** and **home.event.toggle.Event**: see the zone light.
-
-    - **home.appliance.light.event.(brightness|hue|saturation|temperature).Event**: the values the user sets,
-      used in the *forced on* state.
-
-    - **home.appliance.light.event.circadian_rhythm.(brightness|hue|saturation|temperature).Event**:
-      the circadian rhythm values, used in the *on* state.
-
-    - **home.appliance.light.event.alarm.(brightness|hue|saturation).Event**: the alarm values,
-      used in the *alarmed on* state.
-
-    Final states:
-
-    - **Forced on**
-    - **Forced off**
-    - **On**
-    - **Off**
-    - **Alarmed on**
-    - **Alarmed off**
-
-    Default state is **Off**.
+    Default state: **Off**.
 
     >>> import home
     >>> l = home.appliance.light.zone.hue.Appliance("a zone hue light", [])

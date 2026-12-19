@@ -10,42 +10,16 @@ from home.appliance import Appliance as Parent
 
 class Appliance(Parent):
     """
-    An indoor blackout Curtain. Designed to model an indoor automated curtain in a bedroom.
+    A blackout curtain for a bedroom. It closes at civil sunset or when the
+    occupant falls asleep, and opens at civil sunrise once the occupant is
+    awake or sleepy.
 
-    It will be **closed** by the system at the sunset.
+    - Closed → Opened at ``sun.twilight.civil.Sunrise`` unless the occupant is
+      asleep, or on ``sleepiness.Awake`` or ``Sleepy`` after sunrise.
+    - The forced states unlock when the natural state agrees: Forced Opened at
+      sunrise or on waking up, Forced Closed at sunset or on falling asleep.
 
-    It will be **opened** by the system when its time to wake up the user.
-
-    It can be forced opened or forced closed by the user.
-
-
-    This curtain model reacts to the following events:
-
-    - **home.appliance.curtain.event.forced.Event.(Opened|Closed)**: tells the system a user *opened/closed* the curtain.
-
-      - *home.appliance.curtain.event.forced.Event.Opened* -> a user *forced opened* a closed curtain.
-      - *home.appliance.curtain.event.forced.Event.Closed* -> a user *forced closed* an opened curtain.
-
-    - **home.event.sun.twilight.civil.Event.(Sunrise|Sunset)**: tells the system that it is *sunrise/sunset*.
-
-      - *home.event.sun.twilight.civil.Event.Sunrise* -> the system will *open* the curtain if the user should not yet
-        being asleep.
-      - *home.event.sun.twilight.civil.Event.Sunset* -> the system will *close* the curtain.
-
-    - **home.event.sleepiness.Event.(Asleep|Awake|Sleepy)**: tells the system that the user should be *asleep/awake*.
-
-      - *home.event.sleepiness.Event.(Asleep|Sleepy)* -> the system will do nothing.
-      - *home.event.sleepiness.Event.Awake* -> the system will *open* the curtain if the sun is already rised.
-
-
-    Final states:
-
-    - **Forced closed**
-    - **Forced opened**
-    - **Closed**
-    - **Opened**
-
-    Default state is **Opened**.
+    Default state: **Opened**.
 
     >>> import home
     >>> c = home.appliance.curtain.indoor.blackout.Appliance("a curtain", [])

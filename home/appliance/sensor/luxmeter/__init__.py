@@ -10,9 +10,8 @@ from home.appliance.sensor.luxmeter.state import State
 
 class Appliance(Parent):
     """
-    A Lux sensor.
-
-    Has just one state with an always changing lux value expressed in lux.
+    A light sensor. It has a single state, and keeps the last light level,
+    in lux.
 
     >>> import home
     >>> l  = home.appliance.sensor.luxmeter.Appliance("lux sensor", [])

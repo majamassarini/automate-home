@@ -10,6 +10,9 @@ from home.appliance.sensor.powermeter.state import State
 
 class Appliance(Parent):
     """
+    A power meter. It has a single state, and keeps the last power it
+    measured.
+
     >>> import home
     >>> a  = home.appliance.sensor.powermeter.Appliance("a meter", [])
     >>> str(a)

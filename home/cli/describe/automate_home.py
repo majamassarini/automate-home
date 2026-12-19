@@ -32,7 +32,7 @@ class Types(AutomateHomeDescriber):
     >>> description = describer.describe("light.presence")
     >>> print(describer.text(description), end="")  # doctest: +ELLIPSIS
     Name:         light.presence
-    Description:  A light automatically turned **off** when no one is supposed to be using it.
+    Description:  A light that only the user turns on, and that turns itself off when everybody leaves.
     Initial:      Off
     Fingerprint:  ...
     <BLANKLINE>
