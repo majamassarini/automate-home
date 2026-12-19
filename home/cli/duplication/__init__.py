@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+"""
+The detectors of ``homectl lint --duplication``: where the wiring repeats
+itself. It is a report, never an error: each finding becomes a cleanup in
+the configuration, or, when it says so, an automate-home change (a
+missing state or attribute).
+
+Each detector is a module of this package; :data:`DETECTORS` lists them in
+the order they run.
+"""
+
+from typing import Dict, List, Optional, Sequence
+
+from home.cli.duplication.base import Detector, Finding
+from home.cli.duplication.identical_commands import IdenticalCommands
+from home.cli.duplication.repeated_address import RepeatedAddress
+from home.cli.duplication.repeated_wiring import RepeatedWiring
+from home.cli.duplication.schedule_family import ScheduleFamily
+from home.cli.duplication.single_link_group import SingleLinkGroup
+from home.configuration import Configuration
+
+__all__ = ["DETECTORS", "Detector", "Finding", "count", "run"]
+
+DETECTORS: Sequence[Detector] = (
+    ScheduleFamily(),
+    RepeatedAddress(),
+    IdenticalCommands(),
+    SingleLinkGroup(),
+    RepeatedWiring(),
+)
+
+
+def run(
+    configuration: Configuration, appliance: Optional[str]
+) -> List[Finding]:
+    """Every finding, by detector, then file and line; with an appliance,
+    only those about it."""
+    found = [
+        finding
+        for detector in DETECTORS
+        for finding in detector.findings(configuration)
+        if appliance is None or appliance in finding.appliances
+    ]
+    order = [d.ID for d in DETECTORS]
+    return sorted(
+        found,
+        key=lambda f: (order.index(f.detector), f.source.path, f.source.line),
+    )
+
+
+def count(found: List[Finding]) -> Dict[str, int]:
+    counted: Dict[str, int] = {}
+    for finding in found:
+        counted[finding.detector] = counted.get(finding.detector, 0) + 1
+    return counted

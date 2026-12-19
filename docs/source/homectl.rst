@@ -755,6 +755,48 @@ command exits with ``1``:
 ``-o yaml`` and ``-o json`` give the findings as data, with a count by
 check.
 
+Where the wiring repeats itself
+-------------------------------
+
+``lint --duplication`` reports what repeats itself in the configuration, as
+written: nothing is built. It is a report, never an error, and it exits
+with ``0``. Each finding is ``file:line: message [detector]``, with the
+repeated items under it:
+
+.. code-block:: text
+
+    $ homectl lint --duplication --appliance "Sonos Bagno"
+    source: my-home (revision bc860677b149)
+
+    scheduler_triggers/fade.yaml:22: 7 state.entering.delay schedules 'fade in vol # bagno' differ only in notify events, and timeout expires [schedule-family]
+        NAME                  NOTIFY EVENTS                          AND TIMEOUT EXPIRES  SOURCE
+        fade in vol 4 bagno   sound.player.fade_in.volume_scale 40   225                  scheduler_triggers/fade.yaml:22
+        fade in vol 5 bagno   sound.player.fade_in.volume_scale 50   450                  scheduler_triggers/fade.yaml:28
+        …
+        automate-home: the event values change step by step, like a ramp; a state or an attribute (start, end, duration) of the appliance would replace these schedules (/appliance-state-machine, "A new state instead of more wiring")
+
+    1 schedule-family
+
+The detectors:
+
+- ``schedule-family``: schedules of one type whose names differ only by a
+  number, and three or more differently named ones sending the same
+  events to the same targets, differing only in values. The varying
+  values are side by side. When the events' values change step by step,
+  the finding says the fix belongs in automate-home;
+- ``repeated-address``: a protocol trigger address (and scene number) in
+  more than one performer, with the events each one sends;
+- ``identical-commands``: performers of one appliance with the same
+  commands;
+- ``single-link-group``: a group one performer joins and one schedule
+  sends to: the schedule can name the performer;
+- ``repeated-wiring``: appliances of one type wired the same way,
+  differing only by names and addresses.
+
+``--appliance NAME`` keeps what is about one appliance. The format has no
+loops or templates on purpose: the report shows the repetition, so it can
+be removed where it comes from.
+
 Output formats
 --------------
 
@@ -838,6 +880,22 @@ Reference
 .. automodule:: home.cli.graph
 
 .. automodule:: home.cli.validate
+
+.. automodule:: home.cli.lint
+
+.. automodule:: home.cli.duplication
+
+.. automodule:: home.cli.duplication.base
+
+.. automodule:: home.cli.duplication.schedule_family
+
+.. automodule:: home.cli.duplication.repeated_address
+
+.. automodule:: home.cli.duplication.identical_commands
+
+.. automodule:: home.cli.duplication.single_link_group
+
+.. automodule:: home.cli.duplication.repeated_wiring
 
 .. automodule:: home.cli.checks
 

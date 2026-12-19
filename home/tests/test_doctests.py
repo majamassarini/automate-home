@@ -29,6 +29,8 @@ import home.cli.events
 import home.cli.graph
 import home.cli.checks
 import home.cli.validate
+import home.cli.duplication
+import home.cli.lint
 
 
 def load_tests(loader, tests, ignore):
@@ -165,6 +167,12 @@ def load_tests(loader, tests, ignore):
         module = importlib.import_module("home.cli.checks." + check.name)
         tests.addTests(doctest.DocTestSuite(module))
     tests.addTests(doctest.DocTestSuite(home.cli.validate))
+    tests.addTests(doctest.DocTestSuite(home.cli.lint))
+    for detector in pkgutil.iter_modules(home.cli.duplication.__path__):
+        module = importlib.import_module(
+            "home.cli.duplication." + detector.name
+        )
+        tests.addTests(doctest.DocTestSuite(module))
     tests.addTests(doctest.DocTestSuite(home.appliance.thermostat.presence))
     tests.addTests(
         doctest.DocTestSuite(home.appliance.thermostat.presence.event.setpoint)
