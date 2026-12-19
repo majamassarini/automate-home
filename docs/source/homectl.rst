@@ -843,6 +843,46 @@ copy, before any file is written. Each file is then written to a temporary
 file and renamed over the old one. ``homectl apply`` never runs git: commit
 the change yourself.
 
+``homectl edit appliance NAME`` opens what ``homectl get appliance NAME
+--related -o yaml`` shows in ``$VISUAL``, else ``$EDITOR``, else ``vi``.
+Once it's saved and closed, what changed is written as ``apply`` writes it.
+When the change adds an error nothing is written, and the edited text is
+kept in a file, to fix and give to ``homectl apply -f``. Taking a resource
+out of the text doesn't delete it:
+
+.. code-block:: text
+
+    $ homectl edit appliance "Sonos Bagno"
+    source: wrote appliances/Sound Players/Sonos Bagno.yaml (1 changed)
+    source: revision 252b0dd20037 -> 6ccd9d632217
+
+``homectl delete KIND NAME`` deletes a resource, with the comments right
+above it; its file goes when no resource is left in it. A resource that
+something refers to is kept:
+
+.. code-block:: text
+
+    $ homectl delete performer "sonos commands bath"
+    error: performer 'sonos commands bath' is referred to, nothing was deleted:
+      schedule 'choose next user bath' lists it in 'for performers'
+      schedule 'choose previous user bath' lists it in 'for performers'
+    --cascade deletes what needs it and takes it out of the lists
+
+``--cascade`` lists what deleting it also does, and asks before doing it
+(``--yes`` doesn't ask):
+
+- what needs it is deleted too: the performers of an appliance, the
+  schedules a performer or a group starts (``when triggered performers``
+  and the other fields of a schedule's type naming performers);
+- its name is taken out of the lists naming it (``in groups``, ``for
+  groups``, ``for performers``), each list keeping its style; a list left
+  empty goes;
+- a schedule left sending to nobody is deleted, and so is a group whose
+  performers are all deleted.
+
+Like ``apply``, ``edit`` and ``delete`` write nothing when the change adds
+an error, take ``--dry-run``, and never run git.
+
 Upgrading automate-home
 -----------------------
 
@@ -1055,4 +1095,14 @@ Reference
 
 .. automodule:: home.configuration.writer
 
+.. automodule:: home.configuration.references
+
+.. automodule:: home.configuration.dumper
+
+.. automodule:: home.cli.landing
+
 .. automodule:: home.cli.apply
+
+.. automodule:: home.cli.edit
+
+.. automodule:: home.cli.delete

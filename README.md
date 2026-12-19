@@ -247,6 +247,9 @@ homectl apply -f wake-up.yaml --dry-run                 # what would change, as 
 homectl apply -f wake-up.yaml                           # write it
 homectl apply -f new.yaml --into shared/luci.yaml       # new resources into a file of your choice
 homectl apply -f -                                      # the resources from the standard input
+homectl edit appliance "Sonos Bagno"                    # the appliance and what's around it, in $EDITOR
+homectl delete schedule "wake up"                       # delete a resource nothing refers to
+homectl delete appliance "Sonos Bagno" --cascade        # and what needs it; lists it and asks first
 ```
 
 `apply` creates or updates resources by kind and name, and writes only what
@@ -256,6 +259,12 @@ goes next to what it is for (a performer in its appliance's file, a
 schedule in its performer's or group's), or to `--into`. Nothing is written
 if the change adds an error that `validate` would report, and `apply` never
 runs git: review the diff and commit it yourself.
+
+`edit` opens what `get appliance NAME --related -o yaml` shows and writes
+back what changed, as `apply` does. `delete` refuses a resource something
+refers to; with `--cascade` it also deletes what needs it, takes its name
+out of the lists naming it, and deletes the schedules and groups left
+empty. Both check and land their changes as `apply` does.
 
 ### Filtering
 
