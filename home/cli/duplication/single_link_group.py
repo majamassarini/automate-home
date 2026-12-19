@@ -13,8 +13,30 @@ from home.configuration import Configuration
 
 
 class SingleLinkGroup(Detector):
-    """A group one performer joins and one schedule sends to: the schedule
-    can name the performer in ``for performers``."""
+    """
+    A group one performer joins and one schedule sends to: the schedule
+    can name the performer in ``for performers``.
+
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import (
+    ...     Group, Performer, Schedule, Source)
+    >>> home = Configuration({})
+    >>> home.add(Group("solo", None, Source("gruppi.yaml", 1)))
+    >>> home.add(Performer("comando luce", "luce", ["solo"], [], [],
+    ...     Source("luce.yaml", 1)))
+    >>> home.add(Schedule("notte", "cron", ["solo"], [], {"hour": 23},
+    ...     Source("orari.yaml", 1)))
+    >>> [found] = SingleLinkGroup().findings(home)
+    >>> print(found)
+    gruppi.yaml:1: group 'solo' links one schedule, 'notte', to one performer, 'comando luce' [single-link-group]
+
+    A second performer makes it a real group:
+
+    >>> home.add(Performer("comando lampada", "lampada", ["solo"], [], [],
+    ...     Source("lampada.yaml", 1)))
+    >>> list(SingleLinkGroup().findings(home))
+    []
+    """
 
     ID = "single-link-group"
 

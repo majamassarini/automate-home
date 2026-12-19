@@ -14,9 +14,38 @@ from home.configuration.resource import Performer
 
 
 class IdenticalCommands(Detector):
-    """Two or more performers of one appliance whose command lists are the
+    """
+    Two or more performers of one appliance whose command lists are the
     same: they send the same messages, from different triggers or
-    schedules."""
+    schedules.
+
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import Performer, Source, Tagged
+    >>> switch = [Tagged("knx_plugin.command.dpt_switch.OnOff",
+    ...     {"addresses": [Tagged("address", "knx.luce")]})]
+    >>> home = Configuration({})
+    >>> home.add(Performer("comando luce", "luce", [], [], switch,
+    ...     Source("luce.yaml", 1)))
+    >>> home.add(Performer("pulsante luce", "luce", [], [], switch,
+    ...     Source("luce.yaml", 7)))
+    >>> [found] = IdenticalCommands().findings(home)
+    >>> print(found)
+    luce.yaml:1: 2 performers of 'luce' send the same commands: knx_plugin.command.dpt_switch.OnOff [identical-commands]
+        PERFORMER      SOURCE
+        comando luce   luce.yaml:1
+        pulsante luce  luce.yaml:7
+
+    The same commands for two appliances are two devices, not a
+    repetition:
+
+    >>> home = Configuration({})
+    >>> home.add(Performer("comando luce", "luce", [], [], switch,
+    ...     Source("luce.yaml", 1)))
+    >>> home.add(Performer("comando lampada", "lampada", [], [], switch,
+    ...     Source("lampada.yaml", 1)))
+    >>> list(IdenticalCommands().findings(home))
+    []
+    """
 
     ID = "identical-commands"
 
