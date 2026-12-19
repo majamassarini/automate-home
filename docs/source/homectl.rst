@@ -361,6 +361,34 @@ commands: each one that can't be imported is a warning, and what its
 protocol triggers send and start is missing. ``!secret`` values are
 placeholders: no ``secrets.yaml`` is read.
 
+The events around an appliance, as a graph
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``graph appliance NAME`` draws the same flow: senders → events → the
+appliance → its commands, and the schedules its protocol triggers start →
+the appliances they reach. Each sender → event edge says when and with
+which value, each event → appliance edge what the event does there.
+Senders of the same event through several groups stay separate nodes;
+the same edge twice is drawn once, with every value.
+
+``-o text`` (the default) is a tree, by event:
+
+.. code-block:: text
+
+    $ homectl graph appliance "Sonos Bagno"
+    source: my-home (revision bc860677b149)
+    Sonos Bagno (sound.player)
+      volume: the volume of Off, Forced Circadian Rhythm, Forced On, Forced Off, Greeting
+        <- schedule 'volume assonnato' (state.entering, through 'comando sonos', on entering 'Sleepy Forced On'): = 8
+           ! in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume
+      runs: comando sonos: knx_plugin.command.dpt_switch.Switch
+
+``-o mermaid`` is a Mermaid flowchart, to paste in a GitHub comment or a
+Markdown file, and ``-o dot`` a Graphviz graph (``homectl graph appliance
+NAME -o dot | dot -Tsvg > graph.svg``). In both, an edge with a mistake
+is red and carries the ``!`` text. The first line is the ``source:``, as a
+comment.
+
 Everything around an appliance
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -703,6 +731,8 @@ configuration that can't be read:
     error: can't describe 'things', choose one of: appliance, performer, group, schedule, type, event
     $ homectl events
     error: give either an EVENT or --appliance NAME
+    $ homectl graph group luci
+    error: can't graph 'group', choose one of: appliance
 
 A list with nothing in it isn't an error: it exits with ``0``, and says so on
 the standard error. A table then has only its ``source:`` line:
@@ -731,6 +761,8 @@ Reference
 .. automodule:: home.cli.events
 
 .. automodule:: home.cli.flow
+
+.. automodule:: home.cli.graph
 
 .. automodule:: home.cli.built
 
