@@ -231,6 +231,7 @@ homectl validate [--strict]                         # what is wrong: file:line: 
 homectl lint --duplication [--appliance NAME]       # where the wiring repeats itself
 homectl contract check                              # does the wiring fit the installed automate-home
 homectl contract accept --all                       # after review, update contracts.lock.yaml
+homectl migrate --to DIR                            # a legacy configuration, as resources
 ```
 
 `validate` exits with 1 on an error (with `--strict`, on a warning too), so

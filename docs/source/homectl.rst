@@ -848,6 +848,38 @@ others of the same type. The contracts themselves are written once, by
 fingerprint, as readable data: reviewing a diff of the lock file needs no
 old automate-home.
 
+Moving to resources
+-------------------
+
+A configuration written in the legacy layout (``appliances.yaml``,
+``performer/``, ``performers/``, ``scheduler_triggers/``, ``scheduler/``)
+moves to resources with a ``kind`` and a ``name`` in one go:
+
+.. code-block:: text
+
+    $ homectl migrate --config my-home --to my-home-new
+    my-home-new: 112 files for the appliances, 30 files shared
+    revision 252b0dd20037 unchanged
+    not migrated, move them yourself:
+      README.md
+      configuration.ini
+
+Each appliance gets a file, ``appliances/<collection>/<name>.yaml``, with
+its performers and the groups and schedules that reach it alone; the groups
+and schedules that reach several appliances go to ``shared/``, in a file
+named after the one they came from. The layout means nothing to
+automate-home: move the files around as you like afterwards.
+
+Each resource keeps its text as written, comments included. The members of
+a group move onto its performers (``in groups``), and each ``!schedule``
+onto its schedule (``for groups``, ``for performers``), with the comments
+written above it.
+
+``addresses.yaml``, ``secrets.yaml`` and ``contracts.lock.yaml`` are
+copied. The command then reads the new directory back, and exits with
+``1`` unless it is the same configuration: the same revision, and no new
+problem. Other files are left where they are, and listed.
+
 Output formats
 --------------
 
@@ -1006,3 +1038,7 @@ Reference
 .. automodule:: home.cli.contract
 
 .. automodule:: home.configuration.lock
+
+.. automodule:: home.configuration.migration
+
+.. automodule:: home.cli.migrate
