@@ -24,6 +24,7 @@ import home.cli.target
 import home.cli.flow
 import home.cli.built
 import home.cli.events
+import home.cli.graph
 
 
 def load_tests(loader, tests, ignore):
@@ -154,6 +155,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.flow))
     tests.addTests(doctest.DocTestSuite(home.cli.built))
     tests.addTests(doctest.DocTestSuite(home.cli.events))
+    tests.addTests(doctest.DocTestSuite(home.cli.graph))
     tests.addTests(doctest.DocTestSuite(home.appliance.thermostat.presence))
     tests.addTests(
         doctest.DocTestSuite(home.appliance.thermostat.presence.event.setpoint)
