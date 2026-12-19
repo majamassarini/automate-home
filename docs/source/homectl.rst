@@ -385,8 +385,10 @@ the same edge twice is drawn once, with every value.
 
 ``graph type NAME`` draws an appliance type's states instead, from its
 contract: the transitions observed between them, the events between two
-states on one arrow. It reads no configuration. ``APPLIANCES.md`` is made
-of these diagrams, and a test checks that they match the code:
+states on one arrow. It reads no configuration. The appliance pages of
+this documentation draw them when it is built (the ``appliance-states``
+directive, ``docs/source/_ext``); ``APPLIANCES.md`` holds a copy, and a
+test checks that it matches the code:
 
 .. code-block:: text
 

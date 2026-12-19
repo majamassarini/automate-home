@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.abspath("../../"))
 sys.path.insert(0, os.path.abspath("../../../home/"))
+sys.path.insert(0, os.path.abspath("_ext"))
 sys.path.insert(0, os.path.abspath("../../../knx-stack/"))
 sys.path.insert(0, os.path.abspath("../../../knx-plugin/"))
 sys.path.insert(0, os.path.abspath("../../../lifx/"))
@@ -41,6 +42,8 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.doctest",
     "sphinx.ext.intersphinx",
+    "sphinxcontrib.mermaid",
+    "appliance_states",
 ]
 autodoc_inherit_docstrings = True
 autodoc_default_options = {

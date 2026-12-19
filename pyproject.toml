@@ -46,6 +46,7 @@ dev = [
 doc = [
     "sphinx",
     "sphinx-rtd-theme",
+    "sphinxcontrib-mermaid",
 ]
 
 [project.urls]
