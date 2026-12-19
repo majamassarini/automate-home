@@ -10,6 +10,13 @@ from home.appliance.sensor.alarm import state
 
 class Appliance(Parent):
     """
+    Follows an alarm zone: Armed when it is armed, Triggered when a sensor
+    fires while it is armed. When the sensor stops, it goes back to Armed, or
+    to Unarmed if the alarm was unarmed in the meantime. Arming while a sensor
+    is already firing goes straight to Triggered.
+
+    Default state: **Unarmed**.
+
     >>> import home
     >>> a  = home.appliance.sensor.alarm.Appliance("an alarm", [])
     >>> str(a)

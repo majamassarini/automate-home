@@ -10,9 +10,7 @@ from home.appliance import Appliance as Parent
 
 class Appliance(Parent):
     """
-    A Wind sensor.
-
-    Has just one state with an always changing wind value expressed in wsp.
+    A wind sensor. It has a single state, and keeps the last wind speed.
 
     >>> import home
     >>> a  = home.appliance.sensor.anemometer.Appliance("wind sensor", [])

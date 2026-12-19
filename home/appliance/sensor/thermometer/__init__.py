@@ -10,6 +10,8 @@ from home.appliance import Appliance as Parent
 
 class Appliance(Parent):
     """
+    A thermometer. It has a single state, and keeps the last temperature.
+
     >>> import home
     >>> a  = home.appliance.sensor.thermometer.Appliance("a meter", [])
     >>> str(a)

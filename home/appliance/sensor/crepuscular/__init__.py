@@ -10,6 +10,9 @@ from home.appliance.sensor.crepuscular.state import State
 
 class Appliance(Parent):
     """
+    A twilight sensor. It has a single state, and keeps the last value it
+    measured.
+
     >>> import home
     >>> a  = home.appliance.sensor.crepuscular.Appliance("a meter", [])
     >>> str(a)

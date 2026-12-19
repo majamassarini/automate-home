@@ -10,16 +10,11 @@ from home.appliance import Appliance as Parent
 
 class Appliance(Parent):
     """
-    A scene Button.
+    A scene button: Triggered when it is pressed, Untriggered a few seconds
+    later or when the scene ends. A scene usually starts on the change from
+    Untriggered to Triggered.
 
-    *Triggered* when the button is pressed.
-
-    It could be made *Untriggered* few seconds later the button has been pressed.
-
-    Or it could be made *Untriggered* when the running scene is ended.
-
-    The scene is usually started when the old Appliance State is *Untriggered* and
-    the new Appliance state is *Triggered*.
+    Default state: **Untriggered**.
 
     >>> import home
     >>> s  = home.appliance.sensor.scene.Appliance("a scene", [])

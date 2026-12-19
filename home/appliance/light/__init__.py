@@ -10,6 +10,18 @@ from home.appliance.light.state import off
 
 class Appliance(Parent):
     """
+    A courtesy light that follows the sun. It turns on when someone needs
+    courtesy light and the room is very dark, and off when courtesy ends or
+    the room gets bright; a forced event overrides the automation in either
+    direction.
+
+    - Off → On needs both ``courtesy.On`` and ``sun.brightness.DeepDark``, in
+      any order.
+    - Forced Off unlocks on a brightness change once the natural state is
+      Off.
+
+    Default state: **Off**.
+
     >>> import home
     >>> p = home.appliance.light.Appliance("a light", [])
     >>> _, new = p.notify(home.event.sun.brightness.Event.DeepDark)

@@ -265,7 +265,7 @@ class Types(Kind):
     >>> [types.name(t) for t in types.items(Filters(type="sound"))]
     ['sound.player']
     >>> types.row(types.items(Filters(type="light.presence"))[0])
-    ['light.presence', 'A light automatically turned **off** when no one is supposed to be using it.']
+    ['light.presence', 'A light that only the user turns on, and that turns itself off when everybody leaves.']
     """
 
     NAME = "type"
@@ -368,18 +368,22 @@ def _values(klass: type) -> Any:
 
 
 def _summary(klass: type) -> str:
-    """The first line of a class's docstring, unless it is an example.
+    """The first sentence of a class's docstring, unless it starts with an
+    example.
 
     >>> _summary(home.appliance.sensor.motion.Appliance)
-    ''
+    'Follows a motion detector: Spotted or Missed.'
     >>> _summary(home.appliance.light.Appliance)
+    'A courtesy light that follows the sun.'
+    >>> _summary(type("Undocumented", (), {}))
     ''
-    >>> _summary(home.appliance.sprinkler.Appliance)[:13]
-    'A sprinkler a'
     """
-    lines = (klass.__doc__ or "").strip().splitlines()
-    first = lines[0].strip() if lines else ""
-    return "" if first.startswith(">>>") else first
+    paragraph = (klass.__doc__ or "").strip().split("\n\n")[0]
+    words = " ".join(line.strip() for line in paragraph.splitlines())
+    if words.startswith(">>>"):
+        return ""
+    end = words.find(". ")
+    return words if end < 0 else words[: end + 1]
 
 
 KINDS: Tuple[Type[Kind], ...] = (

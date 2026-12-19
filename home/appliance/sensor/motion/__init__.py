@@ -10,6 +10,10 @@ from home.appliance.sensor.motion import state
 
 class Appliance(Parent):
     """
+    Follows a motion detector: Spotted or Missed.
+
+    Default state: **Missed**.
+
     >>> import home
     >>> a  = home.appliance.sensor.motion.Appliance("a motion sensor", [])
     >>> str(a)

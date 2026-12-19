@@ -10,55 +10,19 @@ from home.appliance import Appliance as Parent
 
 class Appliance(Parent):
     """
-    An outdoor Curtain. Designed to model an automated outdoor curtain.
+    An outdoor curtain that shades a window and protects itself from the
+    wind. It closes when the bright sun hits the window, and at civil sunset.
+    It opens at civil sunrise, when the sun leaves the window, when it gets
+    dark, and always when the wind is strong.
 
-    It will be **closed** by the system when the sun (with an high brightness) hits the curtain's window or at sunset.
+    - Bright sun closes it only while the sun hits the window
+      (``sun.hit.Sunhit``), and the other way round.
+    - It closes only while the wind is weak: ``wind.Weak`` closes it if a
+      reason to close is already there.
+    - Darkness and ``sun.hit.Sunleft`` open it only before civil sunset.
+    - Both forced states unlock on most events once the natural state agrees.
 
-    It will be **opened** by the system at sunrise or when the wind is strong.
-
-    It can be forced opened or forced closed by the user.
-
-
-    This curtain model reacts to the following events:
-
-    - **home.appliance.curtain.event.forced.Event.(Opened|Closed)**: tells the system a user *opened/closed* the curtain.
-
-      - *home.appliance.curtain.event.forced.Event.Opened* -> a user *forced opened* a closed curtain.
-      - *home.appliance.curtain.event.forced.Event.Closed* -> a user *forced closed* an opened curtain.
-
-    - **home.event.sun.brightness.Event.(DeepDark|Dark|Bright)**: tells the system the *sun brightness* level.
-
-      - *home.event.sun.brightness.Event.(DeepDark|Dark)* -> the system will *open* a closed curtain unless the user
-        forced closed it or the sun is already set.
-      - *home.event.sun.brightness.Event.Bright* -> the system will *close* an opened curtain if the sun is hitting the
-        curtain's window unless the user forced closed it or the wind is strong.
-
-    - **home.event.sun.twilight.civil.Event.(Sunrise|Sunset)**: tells the system that it is *sunrise/sunset*.
-
-      - *home.event.sun.twilight.civil.Event.Sunrise* -> the system will *open* the curtain.
-      - *home.event.sun.twilight.civil.Event.Sunset* -> the system will *close* the curtain unless the wind is strong.
-
-    - **home.event.sun.hit.Event**: tells the system that the sun *is/is not hitting* the curtain's window.
-
-      - *home.event.sun.hit.Event.On* -> the system will *close* the curtain if the sun brightness is high and
-        the wind is not strong and a user does not forced it opened.
-      - *home.event.sun.hit.Event.Off* -> the system will *open* a closed curtain unless sun was already set or
-        a user forced it closed.
-
-    - **home.event.wind.Event.(Weak|Strong)**: tells the system that the wind is *weak/strong*.
-
-      - *home.event.wind.Event.Weak* -> the system will *close* an opened curtain unless it was forced opened.
-      - *home.event.wind.Event.Strong* -> the system will *open* a closed curtain unless it was forced closed.
-
-
-    Final states:
-
-    - **Forced closed**
-    - **Forced opened**
-    - **Closed**
-    - **Opened**
-
-    Default state is **Opened**.
+    Default state: **Opened**.
 
     >>> import home
     >>> c = home.appliance.curtain.outdoor.Appliance("a curtain", [])

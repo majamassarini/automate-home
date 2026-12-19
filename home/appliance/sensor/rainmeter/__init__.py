@@ -10,6 +10,11 @@ from home.appliance.sensor.rainmeter import state
 
 class Appliance(Parent):
     """
+    Whether it is raining now: Gentle raining or Not raining. The sprinklers
+    react to the same ``rain`` event.
+
+    Default state: **Not raining**.
+
     >>> import home
     >>> a  = home.appliance.sensor.rainmeter.Appliance("a meter", [])
     >>> str(a)
