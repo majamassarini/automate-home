@@ -797,6 +797,57 @@ The detectors:
 loops or templates on purpose: the report shows the repetition, so it can
 be removed where it comes from.
 
+Upgrading automate-home
+-----------------------
+
+The wiring is written for the appliance types of one automate-home: their
+states, the events they react to, their transitions. ``contracts.lock.yaml``,
+in the configuration directory, keeps the contract each appliance's wiring
+was accepted with, and ``contract check`` compares it with the automate-home
+installed. The lock file is generated: never edit it by hand.
+
+.. code-block:: text
+
+    $ homectl contract check
+    source: my-home (revision bc860677b149)
+    Sonos Cucina (sound.player): the contract changed since automate-home 0.8.0
+      state added: Greeting
+      transition added: Off --home.event.presence.Event.On--> Greeting
+      …
+      property Greeting: volume from sound.player.event.volume.Event, shared with Forced Circadian Rhythm, Forced Off, Forced On, Off: does this state need its own value?
+    112 appliances: 1 changed, 111 unchanged
+
+For each appliance whose contract changed it lists the states, event types
+and transitions added or removed, and:
+
+- ``affected``: the wiring a removed state or event type leaves behind, a
+  schedule waiting for the state, a schedule or one of the appliance's
+  protocol triggers sending the event;
+- ``nothing waits for it``: a new state no state trigger of the appliance
+  waits for yet;
+- ``property``: where a new state takes each of its values from, its own
+  event or one shared with other states. Decide whether it needs its own
+  value in the configuration.
+
+It also lists the appliances that aren't locked yet, and those locked but
+gone. It exits with ``1`` when there is any of them, so a contract change
+fails CI before it is deployed.
+
+The procedure, after installing a new automate-home:
+
+1. ``homectl contract check``;
+2. fix the wiring it reports as affected, and wire the new states and
+   properties that need it; ``homectl validate`` checks the result;
+3. ``homectl contract accept`` the appliances reviewed: by name, every
+   appliance of a type with ``--type TYPE``, or all of them with ``--all``,
+   which also forgets the appliances gone. It writes the lock file only;
+4. commit the configuration with its lock file.
+
+Each appliance has its own entry, so accepting one doesn't accept the
+others of the same type. The contracts themselves are written once, by
+fingerprint, as readable data: reviewing a diff of the lock file needs no
+old automate-home.
+
 Output formats
 --------------
 
@@ -848,6 +899,9 @@ configuration that can't be read:
 
 ``homectl validate`` exits with ``1`` when it finds an error, or, with
 ``--strict``, a warning.
+``homectl contract check`` exits with ``1`` when an appliance's contract
+changed, an appliance isn't locked, or a locked one is gone.
+``homectl lint`` exits with ``0`` whatever it finds.
 
 A list with nothing in it isn't an error: it exits with ``0``, and says so on
 the standard error. A table then has only its ``source:`` line:
@@ -946,3 +1000,9 @@ Reference
 .. automodule:: home.configuration.wiring
 
 .. automodule:: home.appliance.contract
+
+.. automodule:: home.appliance.contract_changes
+
+.. automodule:: home.cli.contract
+
+.. automodule:: home.configuration.lock

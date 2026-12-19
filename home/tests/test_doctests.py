@@ -13,6 +13,9 @@ import home.configuration.build
 import home.configuration.wiring
 import home.scheduler.delivery
 import home.appliance.contract
+import home.appliance.contract_changes
+import home.configuration.lock
+import home.cli.contract
 import home.cli
 import home.cli.describe
 import home.cli.describe.appliance
@@ -148,6 +151,9 @@ def load_tests(loader, tests, ignore):
     )
     tests.addTests(doctest.DocTestSuite(home.appliance.attribute.mixin))
     tests.addTests(doctest.DocTestSuite(home.appliance.contract))
+    tests.addTests(doctest.DocTestSuite(home.appliance.contract_changes))
+    tests.addTests(doctest.DocTestSuite(home.configuration.lock))
+    tests.addTests(doctest.DocTestSuite(home.cli.contract))
     tests.addTests(doctest.DocTestSuite(home.cli))
     tests.addTests(doctest.DocTestSuite(home.cli.describe))
     tests.addTests(doctest.DocTestSuite(home.cli.describe.appliance))
