@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 """Reloading an appliance from redis (home.redis.gateway.client.appliance)
 and receiving it from another node (home.Appliance.update).

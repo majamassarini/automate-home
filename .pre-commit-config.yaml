@@ -36,3 +36,17 @@ repos:
           - pytz
           - PyYAML
         pass_filenames: false
+
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse-lint-file
+
+  - repo: local
+    hooks:
+      - id: new-file-year
+        name: new files carry this year
+        entry: python3 scripts/check_new_file_year.py
+        language: system
+        pass_filenames: false
+        always_run: true

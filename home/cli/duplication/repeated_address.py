@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 """
 Protocol addresses that several performers listen to: the same button

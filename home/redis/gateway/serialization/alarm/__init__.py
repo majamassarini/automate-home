@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2026  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 from home.redis.gateway.serialization.alarm import brightness
 from home.redis.gateway.serialization.alarm import hue

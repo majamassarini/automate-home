@@ -342,4 +342,17 @@ Pull requests are welcome!
 
 ## License
 
-The automate-home project is licensed under GPL3.
+The automate-home project is licensed under GPL3 (`GPL-3.0-only`) and
+follows the [REUSE](https://reuse.software) specification: every source file
+starts with
+
+```python
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate-home: a python3 library to automate (home) devices
+```
+
+where the year is the one the file was created in. `REUSE.toml` covers the
+files that can't carry a header (images, generated docs). `reuse lint`, and a
+check that new files carry the year they were added, run in pre-commit and CI.

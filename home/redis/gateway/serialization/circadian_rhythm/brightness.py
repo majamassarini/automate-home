@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 from home.appliance.light.event.circadian_rhythm.brightness import Event
 from home.redis.gateway.serialization.brightness import Deserializer as DParent
