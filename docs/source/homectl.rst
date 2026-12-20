@@ -883,6 +883,41 @@ something refers to is kept:
 Like ``apply``, ``edit`` and ``delete`` write nothing when the change adds
 an error, take ``--dry-run``, and never run git.
 
+Building around an appliance
+----------------------------
+
+Commands that add one resource, or one name to a list, without writing
+YAML:
+
+.. code-block:: text
+
+    $ homectl create appliance "luce cucina" --type light --collection Lights
+    $ homectl add performer "luce cucina" "comando luce cucina"
+    $ homectl create group "luci" --description "every light"
+    $ homectl join "comando luce cucina" "luci"
+    $ homectl create schedule "sera" --type cron --group "luci" \
+          --set "hour=20" --set "notify events=[ !home.appliance.light.event.forced.Event.On ]"
+    $ homectl target "sera" "comando luce cucina"
+
+- ``create appliance|group|schedule NAME`` writes a new resource where
+  ``apply`` would (``--into FILE``, or next to what it is for). A schedule's
+  own fields are given with ``--set FIELD=VALUE``, the value as YAML, tags
+  included; its targets with ``--group`` and ``--performer``, both
+  repeatable. A name already taken is refused.
+- ``add performer APPLIANCE PERFORMER`` gives the appliance a performer,
+  without triggers or commands yet, in the appliance's file. ``remove
+  performer APPLIANCE PERFORMER`` deletes one of its performers, as
+  ``delete performer`` does.
+- ``join|leave PERFORMER GROUP`` change the performer's ``in groups``,
+  ``publish|unpublish SCHEDULE GROUP`` the schedule's ``for groups`` and
+  ``target|untarget SCHEDULE PERFORMER`` its ``for performers``: the list
+  keeps its style, a block list gets a line like its last, and a list left
+  empty goes. Taking out a schedule's last target warns that it sends to
+  nobody.
+
+They all write as ``apply`` does: nothing when the change adds an error,
+``--dry-run`` to see the change first.
+
 Upgrading automate-home
 -----------------------
 
@@ -1106,3 +1141,9 @@ Reference
 .. automodule:: home.cli.edit
 
 .. automodule:: home.cli.delete
+
+.. automodule:: home.cli.create
+
+.. automodule:: home.cli.add
+
+.. automodule:: home.cli.lists

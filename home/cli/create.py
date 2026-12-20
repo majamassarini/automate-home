@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate home devices
+#
+# Copyright (C) 2021  Maja Massarini
+
+"""
+``homectl create appliance|group|schedule NAME``: add a new resource to the
+configuration's files.
+
+The resource is written as ``homectl apply`` writes a new one: in ``--into
+FILE`` if given, else next to what it is for (a schedule in the file of
+its first performer or group), else an appliance in
+``appliances/<collection>/<name>.yaml``, a group or a schedule in
+``shared/<name>.yaml``. A schedule's own fields are given with ``--set
+FIELD=VALUE``, the value as YAML, tags included. A name already taken is
+refused: ``homectl edit`` and ``homectl apply`` change what exists.
+"""
+
+import argparse
+from typing import Any, Dict, List, TextIO
+
+import yaml
+
+from home.cli import landing, target
+from home.configuration import Configuration
+from home.configuration.dumper import dump
+from home.configuration.loader import _Loader
+from home.configuration.writer import Changes, WriteError
+
+
+def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
+    parser = subparsers.add_parser(
+        "create",
+        parents=[options],
+        help="add a new appliance, group or schedule",
+        description=__doc__.split("\n\n")[0].strip(),
+    )
+    kinds = parser.add_subparsers(dest="kind", metavar="KIND", required=True)
+
+    appliance = _kind(kinds, options, "appliance", Appliance())
+    appliance.add_argument("--type", required=True, help="e.g. light.zone")
+    appliance.add_argument("--collection", required=True)
+
+    group = _kind(kinds, options, "group", Group())
+    group.add_argument("--description")
+
+    schedule = _kind(kinds, options, "schedule", Schedule())
+    schedule.add_argument(
+        "--type", required=True, help="e.g. state.entering.delay"
+    )
+    schedule.add_argument(
+        "--group",
+        action="append",
+        default=[],
+        metavar="GROUP",
+        help="a group it sends to; repeat for more",
+    )
+    schedule.add_argument(
+        "--performer",
+        action="append",
+        default=[],
+        metavar="PERFORMER",
+        help="a performer it sends to directly; repeat for more",
+    )
+    schedule.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="FIELD=VALUE",
+        help="one of its type's fields, the value as YAML; repeat for more",
+    )
+
+
+def _kind(
+    kinds: Any, options: argparse.ArgumentParser, name: str, creator: Any
+) -> argparse.ArgumentParser:
+    parser = kinds.add_parser(
+        name, parents=[options], help="a new {}".format(name)
+    )
+    parser.add_argument("name", metavar="NAME")
+    parser.add_argument(
+        "--into", metavar="FILE", help="the file, in the configuration"
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="show it, write nothing"
+    )
+    parser.set_defaults(run=creator.run)
+    return parser
+
+
+def field_values(settings: List[str]) -> Dict[str, Any]:
+    """
+    ``FIELD=VALUE`` settings as fields, each value read as YAML.
+
+    >>> field_values(["and timeout expires=225",
+    ...               "notify events=[ !switch.Event.Off ]"])
+    {'and timeout expires': 225, 'notify events': [!switch.Event.Off '']}
+    >>> field_values(["hour"])
+    Traceback (most recent call last):
+    ...
+    ValueError: 'hour' isn't FIELD=VALUE
+    """
+    fields = {}
+    for setting in settings:
+        name, equal, value = setting.partition("=")
+        if not equal or not name.strip():
+            raise ValueError("{!r} isn't FIELD=VALUE".format(setting))
+        fields[name.strip()] = yaml.load(value, Loader=_Loader)
+    return fields
+
+
+class _Creator(object):
+    """Creates one kind of resource."""
+
+    KIND = ""
+
+    def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
+        raise NotImplementedError
+
+    def run(
+        self, arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
+    ) -> int:
+        found = target.load_root(arguments, stderr)
+        if found is None:
+            return 1
+        _, configuration, root = found
+        if self._exists(configuration, arguments.name):
+            stderr.write(
+                "error: {} {!r} exists: homectl edit or homectl apply change"
+                " it\n".format(self.KIND, arguments.name)
+            )
+            return 1
+        into = landing.into(root, arguments.into, stderr)
+        if into is None:
+            return 1
+        try:
+            document = dict(kind=self.KIND, name=arguments.name)
+            document.update(self.document(arguments))
+            changes = Changes.of(root, dump(document), into or None)
+        except (ValueError, yaml.YAMLError, WriteError) as error:
+            stderr.write("error: {}\n".format(error))
+            return 1
+        return landing.land(
+            changes, configuration, root, arguments.dry_run, stdout, stderr
+        )
+
+    def _exists(self, configuration: Configuration, name: str) -> bool:
+        return getattr(configuration, self.KIND)(name) is not None
+
+
+class Appliance(_Creator):
+    KIND = "appliance"
+
+    def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
+        return {"type": arguments.type, "collection": arguments.collection}
+
+
+class Group(_Creator):
+    KIND = "group"
+
+    def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
+        if arguments.description is None:
+            return {}
+        return {"description": arguments.description}
+
+
+class Schedule(_Creator):
+    KIND = "schedule"
+
+    def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
+        document: Dict[str, Any] = {"type": arguments.type}
+        if arguments.group:
+            document["for groups"] = arguments.group
+        if arguments.performer:
+            document["for performers"] = arguments.performer
+        document.update(field_values(arguments.set))
+        return document

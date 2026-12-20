@@ -19,10 +19,9 @@ changes, file by file, and writes nothing.
 import argparse
 import sys
 from pathlib import Path
-from typing import Any, Optional, TextIO
+from typing import Any, TextIO
 
 from home.cli import landing, target
-from home.configuration.loader import NOT_RESOURCES
 from home.configuration.writer import Changes, WriteError
 
 
@@ -59,29 +58,12 @@ def _given(filename: str) -> str:
     return Path(filename).read_text(encoding="utf-8")
 
 
-def _into(root: Path, into: Optional[str], stderr: TextIO) -> Optional[str]:
-    """--into, relative to root, or "" if not given; None if it's wrong."""
-    if not into:
-        return ""
-    path = Path(into)
-    if path.is_absolute():
-        try:
-            path = path.resolve().relative_to(root.resolve())
-        except ValueError:
-            stderr.write("error: --into {} isn't in {}\n".format(into, root))
-            return None
-    if path.suffix != ".yaml" or path.as_posix() in NOT_RESOURCES:
-        stderr.write("error: --into needs a resource file: *.yaml\n")
-        return None
-    return path.as_posix()
-
-
 def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     found = target.load_root(arguments, stderr)
     if found is None:
         return 1
     _, configuration, root = found
-    into = _into(root, arguments.into, stderr)
+    into = landing.into(root, arguments.into, stderr)
     if into is None:
         return 1
     try:

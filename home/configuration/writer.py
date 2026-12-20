@@ -299,6 +299,14 @@ class Trimmed(Change):
     lists: Dict[str, List[str]] = field(default_factory=dict)
 
 
+@dataclass
+class Extended(Change):
+    """A resource with a name added to one of its list fields."""
+
+    field_name: str = ""
+    added: str = ""
+
+
 class Placement:
     """
     Where a new resource goes:
@@ -447,6 +455,32 @@ class Changes:
             )
         return changes
 
+    @classmethod
+    def extending(
+        cls, root: Path, kind: str, name: str, field_name: str, added: str
+    ) -> "Changes":
+        """
+        :param root: the configuration directory
+        :param kind: the kind of the resource to change
+        :param name: its name
+        :param field_name: its list field (``in groups``, ``for groups``,
+            ``for performers``)
+        :param added: the name to add to the list
+        """
+        changes = cls(root)
+        current = changes._current()
+        if (kind, name) not in current:
+            raise WriteError(
+                "{} {!r} isn't written in {}".format(kind, name, root)
+            )
+        path, item = current[(kind, name)]
+        changes.changed.append(
+            Extended(
+                kind, name, path, "changed", None, item, field_name, added
+            )
+        )
+        return changes
+
     def files(self) -> Dict[str, Optional[str]]:
         """The new text of each file that changes, by path: None for a
         file left without resources, which goes."""
@@ -457,6 +491,10 @@ class Changes:
                 assert change.given is not None
                 added.setdefault(change.path, []).append(
                     change.given.resource_text()
+                )
+            elif isinstance(change, Extended):
+                edits.setdefault(change.path, []).append(
+                    _extension(change.current, change.field_name, change.added)
                 )
             elif isinstance(change, Trimmed):
                 edits.setdefault(change.path, []).extend(
@@ -531,6 +569,62 @@ def _field_edits(current: Item, given: Item) -> List[Tuple[int, int, str]]:
     if added:
         edits.append((after, after, added))
     return edits
+
+
+def _plain(name: str) -> str:
+    """
+    A name as written in a flow list: plain when YAML allows it.
+
+    >>> _plain("luci"), _plain("on: off")
+    ('luci', "'on: off'")
+    """
+    return yaml.safe_dump([name], default_flow_style=True, width=1000).strip()[
+        1:-1
+    ]
+
+
+def _extension(
+    current: Item, field_name: str, added: str
+) -> Tuple[int, int, str]:
+    """
+    The edit adding a name to a list field, in its own style: a block list
+    gets a line like its last one, a flow list is written again with the
+    name at its end, and a missing field is added as a flow list.
+    """
+    text = current.text
+    for key, value in current.fields():
+        if key.value != field_name:
+            continue
+        if (
+            isinstance(value, yaml.SequenceNode)
+            and value.value
+            and not value.flow_style
+        ):
+            last = value.value[-1]
+            start = _line_start(text, last.start_mark.index)
+            end = _line_end(text, _end(last))
+            prefix = text[start : last.start_mark.index]
+            return (end, end, "{}{}\n".format(prefix, _plain(added)))
+        entries = (
+            value.value if isinstance(value, yaml.SequenceNode) else [value]
+        )
+        written = [
+            text[e.start_mark.index : e.end_mark.index]
+            for e in entries
+            if e.value not in ("", None) and e.tag != _NULL
+        ]
+        return (
+            value.start_mark.index,
+            value.end_mark.index,
+            "[{}]".format(", ".join(written + [_plain(added)])),
+        )
+    column = current.node.value[0][0].start_mark.column
+    after = _line_end(text, _last(current.node.value[-1][0], current.node))
+    return (
+        after,
+        after,
+        "{}{}: [{}]\n".format(" " * column, field_name, _plain(added)),
+    )
 
 
 def _trim_edits(

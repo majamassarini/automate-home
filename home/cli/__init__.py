@@ -18,8 +18,10 @@ import sys
 from typing import List, Optional, TextIO
 
 from home.cli import (
+    add,
     apply,
     contract,
+    create,
     delete,
     describe,
     edit,
@@ -27,6 +29,7 @@ from home.cli import (
     get,
     graph,
     lint,
+    lists,
     validate,
 )
 
@@ -41,6 +44,9 @@ COMMANDS = (
     apply,
     delete,
     edit,
+    create,
+    add,
+    lists,
 )
 
 
