@@ -254,3 +254,128 @@ class TestLists(Enrich):
         self.assertEqual(0, status)
         self.assertIn("+  for performers: [sonos triggers bath]\n", out)
         self.assertEqual(before, self.read("sonos/wakeup.yaml"))
+
+
+class TestErrors(Enrich):
+    """What each command does when it can't do what it's asked."""
+
+    def without_configuration(self, *argv):
+        missing = str(self.directory.root / "missing")
+        return self.homectl("--config", missing, *argv, config=False)
+
+    def test_a_missing_configuration(self):
+        for argv in (
+            ("create", "group", "luci"),
+            ("add", "performer", "luce bagno", "x"),
+            ("remove", "performer", "luce bagno", "x"),
+            ("join", "x", "luci"),
+        ):
+            status, _, err = self.without_configuration(*argv)
+            self.assertEqual(1, status, argv)
+            self.assertTrue(err.startswith("error: "), (argv, err))
+
+    def test_a_file_that_isnt_yaml(self):
+        (self.directory.root / "broken.yaml").write_text("a: [\n")
+        self.homectl("create", "group", "luci", "--into", "gruppi.yaml")
+        for argv in (
+            ("create", "group", "altre luci"),
+            ("add", "performer", "luce bagno", "x"),
+            (
+                "join",
+                "sonos commands bath",
+                "sound players commands for wakeup bath x",
+            ),
+            ("target", "wake up", "sonos triggers bath"),
+        ):
+            status, _, err = self.homectl(*argv)
+            self.assertEqual(1, status, argv)
+            self.assertIn("error: ", err, argv)
+        self.assertNotIn("broken", self.read("sonos/wakeup.yaml"))
+
+    def test_a_performer_that_exists(self):
+        status, _, err = self.homectl(
+            "add", "performer", "Sonos Bagno", "sonos commands bath"
+        )
+        self.assertEqual(
+            (1, "error: performer 'sonos commands bath' exists\n"),
+            (status, err),
+        )
+
+    def test_a_list_of_a_resource_that_doesnt_exist(self):
+        status, _, err = self.homectl("publish", "sera", "luci")
+        self.assertEqual(
+            (1, "error: schedule 'sera' not found\n"), (status, err)
+        )
+
+    def test_into_outside_the_configuration(self):
+        outside = str(self.directory.root.parent / "elsewhere.yaml")
+        status, _, err = self.homectl(
+            "create", "group", "luci", "--into", outside
+        )
+        self.assertEqual(1, status)
+        self.assertIn("error: --into {} isn't in ".format(outside), err)
+
+    def test_into_a_file_that_isnt_a_resource_file(self):
+        for into in ("notes.txt", "addresses.yaml"):
+            status, _, err = self.homectl(
+                "create", "group", "luci", "--into", into
+            )
+            self.assertEqual(
+                (1, "error: --into needs a resource file: *.yaml\n"),
+                (status, err),
+            )
+
+    def test_into_inside_the_configuration_as_an_absolute_path(self):
+        inside = str(self.directory.root / "gruppi.yaml")
+        status, _, err = self.homectl(
+            "create", "group", "luci", "--into", inside
+        )
+        self.assertEqual((0, ""), (status, err))
+        self.assertIn("name: luci", self.read("gruppi.yaml"))
+
+
+class TestBlockLists(Enrich):
+    FILES = dict(
+        COMMENTED,
+        **{
+            "sonos/wakeup.yaml": """\
+                - kind: schedule
+                  name: wake up
+                  type: cron
+                  for performers:
+                    - sonos commands bath   # the player
+                  hour: 7
+                """
+        },
+    )
+
+    def test_a_block_list_gets_a_line_like_its_last(self):
+        status, _, err = self.homectl(
+            "target", "wake up", "sonos triggers bath"
+        )
+        self.assertEqual((0, ""), (status, err))
+        self.assertIn(
+            "  for performers:\n"
+            "    - sonos commands bath   # the player\n"
+            "    - sonos triggers bath\n"
+            "  hour: 7\n",
+            self.read("sonos/wakeup.yaml"),
+        )
+
+    def test_a_schedule_created_with_performers(self):
+        status, _, err = self.homectl(
+            "create",
+            "schedule",
+            "sera",
+            "--type",
+            "cron",
+            "--performer",
+            "sonos commands bath",
+            "--set",
+            "hour=20",
+        )
+        self.assertEqual((0, ""), (status, err))
+        self.assertEqual(
+            ["sonos commands bath"],
+            self.loaded().schedule("sera").for_performers,
+        )

@@ -18,6 +18,7 @@ refused: ``homectl edit`` and ``homectl apply`` change what exists.
 """
 
 import argparse
+from abc import ABC, abstractmethod
 from typing import Any, Dict, List, TextIO
 
 import yaml
@@ -110,13 +111,14 @@ def field_values(settings: List[str]) -> Dict[str, Any]:
     return fields
 
 
-class _Creator(object):
+class _Creator(ABC):
     """Creates one kind of resource."""
 
     KIND = ""
 
+    @abstractmethod
     def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
-        raise NotImplementedError
+        """The resource's fields other than kind and name."""
 
     def run(
         self, arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
