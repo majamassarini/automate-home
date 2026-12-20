@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 from home.appliance.sound.player.event.fade_in import (
     playlist,

@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 """homectl contract check and accept, on the example of
 :mod:`home.tests.cli.test_flow`: a light, a motion sensor and a sound

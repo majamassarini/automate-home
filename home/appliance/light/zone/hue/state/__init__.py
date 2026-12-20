@@ -1,8 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2026  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 
 from home import event as home_event
 from home.appliance import attribute

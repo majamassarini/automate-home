@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2021 Maja Massarini
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate-home: a python3 library to automate (home) devices
+
 # Configuration file for the Sphinx documentation builder.
 #
 # This file only contains a selection of the most common options. For a full

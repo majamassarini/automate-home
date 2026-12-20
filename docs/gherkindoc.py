@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Maja Massarini
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# automate home devices
-#
-# Copyright (C) 2021  Maja Massarini
+# automate-home: a python3 library to automate (home) devices
 """
 Convert Gherkin ``.feature`` files to Sphinx RST documentation pages.
 

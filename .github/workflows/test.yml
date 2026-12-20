@@ -80,8 +80,24 @@ jobs:
         name: documentation
         path: docs/build/html/
 
+  licensing:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Check every file's copyright and license (REUSE)
+      uses: fsfe/reuse-action@v6
+
+    - name: Check that new files carry the year they were added
+      if: github.event_name == 'pull_request'
+      run: python3 scripts/check_new_file_year.py ${{ github.event.pull_request.base.sha }}
+
   notify-homino:
-    needs: [test, docs]
+    needs: [test, docs, licensing]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
