@@ -15,10 +15,12 @@ import home.appliance.contract
 import home.appliance.contract_changes
 import home.configuration.lock
 import home.configuration.writer
+import home.cli.choices
 import home.cli.create
 import home.cli.explain
 import home.cli.landing
 import home.cli.messages
+import home.cli.prompt
 import home.configuration.dumper
 import home.configuration.references
 import home.cli.contract
@@ -164,6 +166,8 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.create))
     tests.addTests(doctest.DocTestSuite(home.cli.explain))
     tests.addTests(doctest.DocTestSuite(home.cli.messages))
+    tests.addTests(doctest.DocTestSuite(home.cli.prompt))
+    tests.addTests(doctest.DocTestSuite(home.cli.choices))
     tests.addTests(doctest.DocTestSuite(home.configuration.dumper))
     tests.addTests(doctest.DocTestSuite(home.configuration.references))
     tests.addTests(doctest.DocTestSuite(home.cli.contract))

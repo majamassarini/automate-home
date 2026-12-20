@@ -188,7 +188,8 @@ class TestAddTrigger(Messages):
         )
         self.assertEqual(1, status)
         self.assertEqual(
-            "error: {0} needs events (homectl explain {0})\n".format(TRIGGER),
+            "error: --event is needed: give it, or run homectl on a terminal"
+            " to be asked for it\n",
             err,
         )
 

@@ -958,6 +958,37 @@ written with the fields their ``make_from_yaml`` takes:
   ``--message``, ``--address`` and ``--event`` given; when none or more
   than one match, it lists them.
 
+On a terminal, these commands ask for what they need and weren't given,
+offering what automate-home, the plugins and the configuration have: the
+appliance types and collections for ``create appliance``, the schedule
+types for ``create schedule``; for ``add trigger|command``, the messages of
+the plugins the configuration uses, the names in ``addresses.yaml`` (those
+of the message's protocol first), the events the appliance's states react
+to, with the states reacting to each, and any other field the message
+needs, as YAML. A number picks a choice, any other text is taken as
+written. The questions go to stderr.
+
+.. code-block:: text
+
+    $ homectl add trigger "pulsante luce cucina"
+    the plugin's trigger (--message):
+      1) knx_plugin.trigger.dpt_switch.Off  A trigger triggered when
+      2) knx_plugin.trigger.dpt_switch.On   A trigger triggered when
+      …
+    a number, or a name: 2
+    its addresses, names in addresses.yaml (--address):
+      1) knx.luce_cucina  3641
+      …
+    numbers or names, separated by commas: 1
+    the events it notifies (--event):
+      …
+      6) forced.Event.On   Off, Forced On, On, Forced Off
+    numbers or names, separated by commas (none: just enter): 6
+
+Not on a terminal (a script, a pipe, CI) nothing is asked: the command
+fails and names the option it needs (``error: --type is needed: give it,
+or run homectl on a terminal to be asked for it``).
+
 They all write as ``apply`` does: nothing when the change adds an error,
 ``--dry-run`` to see the change first. A warning the change adds is shown,
 and the change written: a group left empty, an event an appliance ignores
@@ -1198,3 +1229,7 @@ Reference
 .. automodule:: home.cli.messages
 
 .. automodule:: home.cli.explain
+
+.. automodule:: home.cli.prompt
+
+.. automodule:: home.cli.choices

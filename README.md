@@ -272,6 +272,9 @@ homectl remove trigger "pulsante luce cucina" --event forced.Event.On
 Each adds one resource, one name to a list, or one protocol trigger or
 command, where `apply` would write it, and lands the same way: checked
 first, `--dry-run` to see the diff. A warning the change adds is shown.
+On a terminal they ask for what is missing (`homectl add trigger "pulsante
+luce cucina"` offers the plugins' triggers, the addresses and the events the
+appliance accepts); in a script they fail and name the missing option.
 
 `apply` creates or updates resources by kind and name, and writes only what
 changed: a resource that exists is rewritten where it is, field by field,

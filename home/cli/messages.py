@@ -22,10 +22,11 @@ import argparse
 import importlib
 import inspect
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional, TextIO
 
 import home
-from home.cli import landing, target
+from home.cli import choices, landing, prompt, target
 from home.cli.create import field_values
 from home.configuration import Configuration
 from home.configuration.build import _attribute
@@ -111,8 +112,8 @@ class _Messages(object):
         parser.add_argument("performer", metavar="PERFORMER")
         parser.add_argument(
             "--message",
-            required=True,
-            help="the plugin's message, e.g. knx_plugin.trigger.dpt_switch.On",
+            help="the plugin's message, e.g. knx_plugin.trigger.dpt_switch.On;"
+            " asked for on a terminal",
         )
         parser.add_argument(
             "--address",
@@ -160,13 +161,18 @@ class _Messages(object):
         return []
 
     def entry(
-        self, arguments: argparse.Namespace, appliance_type: Optional[str]
+        self,
+        arguments: argparse.Namespace,
+        appliance_type: Optional[str],
+        asker: prompt.Asker,
+        root: Path,
     ) -> Dict[str, Any]:
         """
-        The message's fields, as written, from the options.
+        The message's fields, as written, from the options; on a terminal,
+        those it needs and weren't given are asked for.
 
         :raises ValueError: for a field the message doesn't take, or one it
-            needs and isn't given
+            needs and can't be asked for (:class:`prompt.Missing`)
         """
         fields: Dict[str, Any] = {}
         if arguments.address:
@@ -195,20 +201,55 @@ class _Messages(object):
                         arguments.message,
                     )
                 )
-        missing = [
-            p.name
-            for p in parameters
-            if p.default is p.empty
-            and p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
-            and p.name not in fields
-        ]
-        if missing:
-            raise ValueError(
-                "{} needs {} (homectl explain {})".format(
-                    arguments.message, ", ".join(missing), arguments.message
-                )
+        for parameter in parameters:
+            if parameter.name in fields or parameter.kind not in (
+                parameter.POSITIONAL_OR_KEYWORD,
+                parameter.KEYWORD_ONLY,
+            ):
+                continue
+            value = self.ask(
+                parameter.name,
+                parameter.default is parameter.empty,
+                arguments.message,
+                appliance_type,
+                asker,
+                root,
             )
+            if value is not None:
+                fields[parameter.name] = value
         return fields
+
+    def ask(
+        self,
+        name: str,
+        needed: bool,
+        message: str,
+        appliance_type: Optional[str],
+        asker: prompt.Asker,
+        root: Path,
+    ) -> Optional[Any]:
+        """
+        A field the options don't give, as written: asked for when the
+        message needs it; None for one it doesn't need.
+
+        :raises prompt.Missing: for one it needs that can't be asked for
+        """
+        if not needed:
+            return None
+        if name == "addresses":
+            given = asker.some(
+                "--address",
+                "its addresses, names in addresses.yaml",
+                choices.addresses(root, message),
+                needed,
+            )
+            return [Tagged("address", address) for address in given]
+        written = asker.one(
+            "--set '{}=VALUE'".format(name),
+            "its {}, as YAML".format(name),
+            [],
+        )
+        return field_values(["{}={}".format(name, written)])[name]
 
     def run_add(
         self, arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
@@ -217,8 +258,17 @@ class _Messages(object):
         if found is None:
             return 1
         configuration, root, performer = found
+        asker = prompt.asker(stderr)
         try:
-            fields = self.entry(arguments, _type_of(configuration, performer))
+            if not arguments.message:
+                arguments.message = asker.one(
+                    "--message",
+                    "the plugin's {}".format(self.WHAT),
+                    choices.messages(configuration, self.WHAT),
+                )
+            fields = self.entry(
+                arguments, _type_of(configuration, performer), asker, root
+            )
             changes = Changes.appending(
                 root,
                 "performer",
@@ -312,6 +362,31 @@ class Triggers(_Messages):
             Tagged(event_tag(given, appliance_type), "")
             for given in arguments.event
         ]
+
+    def ask(
+        self,
+        name: str,
+        needed: bool,
+        message: str,
+        appliance_type: Optional[str],
+        asker: prompt.Asker,
+        root: Path,
+    ) -> Optional[Any]:
+        """The events it notifies are asked for even when the message
+        doesn't need them: they are what the trigger is for."""
+        if name != "events":
+            return super(Triggers, self).ask(
+                name, needed, message, appliance_type, asker, root
+            )
+        given = asker.some(
+            "--event",
+            "the events it notifies",
+            choices.events(appliance_type) if appliance_type else [],
+            needed,
+        )
+        if not given:
+            return None
+        return [Tagged(event_tag(e, appliance_type), "") for e in given]
 
     def matches(
         self,
