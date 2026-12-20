@@ -23,9 +23,9 @@ be pasted back into a configuration file:
 kind: performer
 name: sonos bagno
 triggers:
-- !switch.Event.Off ''
+  - !switch.Event.Off
 commands:
-- !address 'knx.bagno'
+  - !address knx.bagno
 """
 
 import json

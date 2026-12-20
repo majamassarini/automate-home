@@ -106,8 +106,8 @@ class TestRefused(Edit):
     def test_an_error_keeps_the_edited_text(self):
         before = self.read("sonos/wakeup.yaml")
         status, out, err = self.edit(
-            "for groups:\n- sound players commands for wakeup bath",
-            "for groups:\n- no such group",
+            "for groups:\n  - sound players commands for wakeup bath",
+            "for groups:\n  - no such group",
         )
         self.assertEqual((1, ""), (status, out))
         self.assertIn("error: the change adds", err)

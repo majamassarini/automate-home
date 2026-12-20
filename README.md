@@ -262,10 +262,16 @@ homectl join "comando luce cucina" "luci"                      # leave: the perf
 homectl create schedule "sera" --type cron --group "luci" --set "hour=20"
 homectl publish|unpublish "sera" "luci"                        # the schedule's for groups
 homectl target|untarget "sera" "comando luce cucina"           # the schedule's for performers
+homectl explain knx_plugin.trigger.dpt_switch.On               # its fields; explain knx_plugin lists them all
+homectl add trigger "pulsante luce cucina" --message knx_plugin.trigger.dpt_switch.On \
+    --address knx.luce_cucina --event forced.Event.On
+homectl add command "comando luce cucina" --message knx_plugin.command.dpt_switch.OnOff --address knx.luce_cucina
+homectl remove trigger "pulsante luce cucina" --event forced.Event.On
 ```
 
-Each adds one resource, or one name to a list, where `apply` would write it,
-and lands the same way: checked first, `--dry-run` to see the diff.
+Each adds one resource, one name to a list, or one protocol trigger or
+command, where `apply` would write it, and lands the same way: checked
+first, `--dry-run` to see the diff. A warning the change adds is shown.
 
 `apply` creates or updates resources by kind and name, and writes only what
 changed: a resource that exists is rewritten where it is, field by field,

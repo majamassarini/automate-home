@@ -9,11 +9,12 @@ configuration's files: all or nothing.
 
 The configuration is checked, as ``homectl validate`` checks it, in a copy
 with the files changed. Nothing is written if it has an error it didn't
-have already. Then each file is written to a temporary file renamed over
+have already; a warning it didn't have is shown, and the change written. Then each file is written to a temporary file renamed over
 it, or removed when no resource is left in it, and the landing report
 says which files changed and the revision before and after.
 """
 
+import dataclasses
 import difflib
 import shutil
 import tempfile
@@ -55,19 +56,15 @@ def _key(finding: checks.Finding) -> Tuple[str, str, str]:
     return (finding.level.value, finding.check, finding.message)
 
 
-def new_errors(
+def new_findings(
     configuration: Configuration, root: Path, files: Dict[str, Optional[str]]
 ) -> List[checks.Finding]:
     """
-    The errors the configuration in root would have, with files written
-    (or removed, for None), that it hasn't today. It is checked in a copy
-    of its YAML files.
+    The errors and warnings the configuration in root would have, with
+    files written (or removed, for None), that it hasn't today. It is
+    checked in a copy of its YAML files.
     """
-    before = {
-        _key(f)
-        for f in checks.run(checks.Checked(configuration, root))
-        if f.level is checks.Level.ERROR
-    }
+    before = {_key(f) for f in checks.run(checks.Checked(configuration, root))}
     with tempfile.TemporaryDirectory() as directory:
         copy = Path(directory)
         for path in root.rglob("*.yaml"):
@@ -80,12 +77,13 @@ def new_errors(
                 continue
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
             (copy / name).write_text(text, encoding="utf-8")
-        after = checks.run(checks.Checked(load(copy), copy))
-    return [
-        f
-        for f in after
-        if f.level is checks.Level.ERROR and _key(f) not in before
-    ]
+        after = [
+            dataclasses.replace(
+                f, message=f.message.replace(str(copy), str(root))
+            )
+            for f in checks.run(checks.Checked(load(copy), copy))
+        ]
+    return [f for f in after if _key(f) not in before]
 
 
 def report(
@@ -170,7 +168,9 @@ def land(
     if not files:
         stdout.write("source: nothing to change\n")
         return 0
-    errors = new_errors(configuration, root, files)
+    found = new_findings(configuration, root, files)
+    errors = [f for f in found if f.level is checks.Level.ERROR]
+    warnings = [f for f in found if f.level is checks.Level.WARNING]
     if dry_run:
         stdout.write(diff(root, files))
         stdout.write(report(changes.changed, files, True))
@@ -182,6 +182,13 @@ def land(
         )
         stderr.writelines("  {}\n".format(e) for e in errors)
         return 1
+    if warnings:
+        stderr.write(
+            "warning: the change adds {}:\n".format(
+                target.count(len(warnings), "warning")
+            )
+        )
+        stderr.writelines("  {}\n".format(w) for w in warnings)
     if dry_run:
         return 0
     changes.write()

@@ -192,11 +192,11 @@ source of each resource. The output is valid YAML, and can be read back.
     for appliance: Sonos Bagno
     in groups: []
     triggers:
-    - !knx_plugin.trigger.dpt_switch.On
-      addresses:
-      - !address 'knx.sonos_bagno_switch'
-      events:
-      - !home.appliance.sound.player.event.forced.Event.On ''
+      - !knx_plugin.trigger.dpt_switch.On
+        addresses:
+          - !address knx.sonos_bagno_switch
+        events:
+          - !home.appliance.sound.player.event.forced.Event.On
     commands: []
 
 What does it do with what it is sent?
@@ -343,7 +343,7 @@ protocol triggers start, to whatever appliance; and its commands:
     Starts: -
 
     Commands:
-      comando sonos: knx_plugin.command.dpt_switch.Switch
+      comando sonos: knx_plugin.command.dpt_switch.OnOff
 
 Events are named without what the receiving appliance's type makes obvious
 (``forced.On`` for a light's ``home.appliance.light.event.forced.Event.On``).
@@ -381,7 +381,7 @@ the same edge twice is drawn once, with every value.
       volume: the volume of Off, Forced Circadian Rhythm, Forced On, Forced Off, Greeting
         <- schedule 'volume assonnato' (state.entering, through 'comando sonos', on entering 'Sleepy Forced On'): = 8
            ! in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume
-      runs: comando sonos: knx_plugin.command.dpt_switch.Switch
+      runs: comando sonos: knx_plugin.command.dpt_switch.OnOff
 
 ``graph type NAME`` draws an appliance type's states instead, from its
 contract: the transitions observed between them, the events between two
@@ -915,8 +915,55 @@ YAML:
   empty goes. Taking out a schedule's last target warns that it sends to
   nobody.
 
+Then the performer's protocol triggers and commands, plugin messages
+written with the fields their ``make_from_yaml`` takes:
+
+.. code-block:: text
+
+    $ homectl explain knx_plugin.trigger.dpt_switch
+    knx_plugin.trigger.dpt_switch.Off  trigger  A trigger triggered when
+    knx_plugin.trigger.dpt_switch.On   trigger  A trigger triggered when
+    $ homectl explain knx_plugin.trigger.dpt_switch.On
+    knx_plugin.trigger.dpt_switch.On: a protocol trigger
+
+      A trigger triggered when
+
+        1) it has some ASAPs in common with the compared Description and
+        2) the knx_stack.datapointtypes.DPT described in the compared Description received from bus is equal
+           to the knx_stack.datapointtypes.DPT described by the trigger
+
+    fields:
+      addresses  required      list[int]
+      events     default None  home.Event
+
+    add it with:
+      homectl add trigger PERFORMER --message knx_plugin.trigger.dpt_switch.On --address ADDRESS [--event EVENT]
+    $ homectl add trigger "pulsante luce cucina" --message knx_plugin.trigger.dpt_switch.On \
+          --address knx.luce_cucina --event forced.Event.On
+    $ homectl add command "comando luce cucina" --message knx_plugin.command.dpt_switch.OnOff \
+          --address knx.luce_cucina
+    $ homectl remove trigger "pulsante luce cucina" --event forced.Event.On
+
+- ``explain MESSAGE`` says what a message is, its fields, which are
+  required, and the ``add`` command for it; ``explain PLUGIN`` (or a module
+  in it) lists its messages.
+- ``add trigger|command PERFORMER --message MESSAGE`` adds one at the end
+  of the performer's ``triggers`` or ``commands``. ``--address`` (repeatable)
+  gives its ``addresses``, names in ``addresses.yaml``; ``--event``
+  (repeatable, triggers only) the events it notifies, as the appliance's
+  type names them (``forced.Event.On``) or in full; ``--set FIELD=VALUE``
+  any other field. A field the message doesn't take, or one it needs and
+  isn't given, is refused before anything is checked.
+- ``remove trigger|command PERFORMER`` takes out the one with the
+  ``--message``, ``--address`` and ``--event`` given; when none or more
+  than one match, it lists them.
+
 They all write as ``apply`` does: nothing when the change adds an error,
-``--dry-run`` to see the change first.
+``--dry-run`` to see the change first. A warning the change adds is shown,
+and the change written: a group left empty, an event an appliance ignores
+when it's a general one, a property sent while the appliance takes it from
+another state's event (``volume`` in Sleepy Forced On), or a command that
+sends on every web UI change in a performer without triggers.
 
 Upgrading automate-home
 -----------------------
@@ -1147,3 +1194,7 @@ Reference
 .. automodule:: home.cli.add
 
 .. automodule:: home.cli.lists
+
+.. automodule:: home.cli.messages
+
+.. automodule:: home.cli.explain
