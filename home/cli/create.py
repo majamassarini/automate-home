@@ -22,7 +22,7 @@ from typing import Any, Dict, List, TextIO
 
 import yaml
 
-from home.cli import landing, target
+from home.cli import choices, landing, prompt, target
 from home.configuration import Configuration
 from home.configuration.dumper import dump
 from home.configuration.loader import _Loader
@@ -39,15 +39,19 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     kinds = parser.add_subparsers(dest="kind", metavar="KIND", required=True)
 
     appliance = _kind(kinds, options, "appliance", Appliance())
-    appliance.add_argument("--type", required=True, help="e.g. light.zone")
-    appliance.add_argument("--collection", required=True)
+    appliance.add_argument(
+        "--type", help="e.g. light.zone; asked for on a terminal"
+    )
+    appliance.add_argument(
+        "--collection", help="e.g. Lights; asked for on a terminal"
+    )
 
     group = _kind(kinds, options, "group", Group())
     group.add_argument("--description")
 
     schedule = _kind(kinds, options, "schedule", Schedule())
     schedule.add_argument(
-        "--type", required=True, help="e.g. state.entering.delay"
+        "--type", help="e.g. state.entering.delay; asked for on a terminal"
     )
     schedule.add_argument(
         "--group",
@@ -119,6 +123,17 @@ class _Creator(ABC):
     def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
         """The resource's fields other than kind and name."""
 
+    def complete(
+        self,
+        arguments: argparse.Namespace,
+        configuration: Configuration,
+        asker: prompt.Asker,
+    ) -> None:
+        """Ask for the options the resource needs and weren't given.
+
+        :raises prompt.Missing: for one that can't be asked for
+        """
+
     def run(
         self, arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
     ) -> int:
@@ -136,6 +151,7 @@ class _Creator(ABC):
         if into is None:
             return 1
         try:
+            self.complete(arguments, configuration, prompt.asker(stderr))
             document = dict(kind=self.KIND, name=arguments.name)
             document.update(self.document(arguments))
             changes = Changes.of(root, dump(document), into or None)
@@ -153,6 +169,23 @@ class _Creator(ABC):
 class Appliance(_Creator):
     KIND = "appliance"
 
+    def complete(
+        self,
+        arguments: argparse.Namespace,
+        configuration: Configuration,
+        asker: prompt.Asker,
+    ) -> None:
+        if not arguments.type:
+            arguments.type = asker.one(
+                "--type", "the appliance's type", choices.appliance_types()
+            )
+        if not arguments.collection:
+            arguments.collection = asker.one(
+                "--collection",
+                "its collection, one of these or a new one",
+                choices.collections(configuration),
+            )
+
     def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
         return {"type": arguments.type, "collection": arguments.collection}
 
@@ -168,6 +201,17 @@ class Group(_Creator):
 
 class Schedule(_Creator):
     KIND = "schedule"
+
+    def complete(
+        self,
+        arguments: argparse.Namespace,
+        configuration: Configuration,
+        asker: prompt.Asker,
+    ) -> None:
+        if not arguments.type:
+            arguments.type = asker.one(
+                "--type", "the schedule's type", choices.schedule_types()
+            )
 
     def document(self, arguments: argparse.Namespace) -> Dict[str, Any]:
         document: Dict[str, Any] = {"type": arguments.type}
