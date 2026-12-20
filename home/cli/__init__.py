@@ -25,6 +25,7 @@ from home.cli import (
     describe,
     edit,
     events,
+    explain,
     get,
     graph,
     lint,
@@ -46,6 +47,7 @@ COMMANDS = (
     create,
     add,
     lists,
+    explain,
 )
 
 

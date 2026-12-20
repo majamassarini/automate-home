@@ -197,7 +197,8 @@ class TestPlacement(Apply):
         status, _, err = self.apply(
             "kind: group\nname: luci forti\n", "--into", "gruppi.yaml"
         )
-        self.assertEqual((0, ""), (status, err))
+        self.assertEqual(0, status)
+        self.assertIn("warning: the change adds 2 warnings:", err)
         self.assertEqual(
             "kind: group\nname: luci\n---\n- kind: group\n  name: luci forti\n",
             self.read("gruppi.yaml"),

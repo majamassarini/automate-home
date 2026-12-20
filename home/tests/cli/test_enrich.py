@@ -201,7 +201,8 @@ class TestLists(Enrich):
             "sonos commands bath",
             "sound players commands for wakeup bath",
         )
-        self.assertEqual((0, ""), (status, err))
+        self.assertEqual(0, status)
+        self.assertIn("has no performers [empty-group]", err)
         self.assertEqual(
             [], self.loaded().performer("sonos commands bath").in_groups
         )
@@ -329,7 +330,8 @@ class TestErrors(Enrich):
         status, _, err = self.homectl(
             "create", "group", "luci", "--into", inside
         )
-        self.assertEqual((0, ""), (status, err))
+        self.assertEqual(0, status)
+        self.assertIn("[unused-group]", err)
         self.assertIn("name: luci", self.read("gruppi.yaml"))
 
 

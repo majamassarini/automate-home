@@ -306,6 +306,24 @@ class Extended(Change):
     added: str = ""
 
 
+@dataclass
+class Appended(Change):
+    """A resource with an entry, such as a protocol trigger, added at the
+    end of one of its list fields."""
+
+    field_name: str = ""
+    #: the entry as YAML, without its dash
+    entry: str = ""
+
+
+@dataclass
+class Removed(Change):
+    """A resource with one entry taken out of one of its list fields."""
+
+    field_name: str = ""
+    index: int = 0
+
+
 class Placement:
     """
     Where a new resource goes:
@@ -467,18 +485,60 @@ class Changes:
         :param added: the name to add to the list
         """
         changes = cls(root)
-        current = changes._current()
-        if (kind, name) not in current:
-            raise WriteError(
-                "{} {!r} isn't written in {}".format(kind, name, root)
-            )
-        path, item = current[(kind, name)]
+        path, item = changes._written(kind, name)
         changes.changed.append(
             Extended(
                 kind, name, path, "changed", None, item, field_name, added
             )
         )
         return changes
+
+    @classmethod
+    def appending(
+        cls, root: Path, kind: str, name: str, field_name: str, entry: str
+    ) -> "Changes":
+        """
+        :param root: the configuration directory
+        :param kind: the kind of the resource to change
+        :param name: its name
+        :param field_name: its list field (``triggers``, ``commands``)
+        :param entry: the entry to add at its end, as YAML without the dash
+        """
+        changes = cls(root)
+        path, item = changes._written(kind, name)
+        changes.changed.append(
+            Appended(
+                kind, name, path, "changed", None, item, field_name, entry
+            )
+        )
+        return changes
+
+    @classmethod
+    def removing(
+        cls, root: Path, kind: str, name: str, field_name: str, index: int
+    ) -> "Changes":
+        """
+        :param root: the configuration directory
+        :param kind: the kind of the resource to change
+        :param name: its name
+        :param field_name: its list field (``triggers``, ``commands``)
+        :param index: the position of the entry to take out, from 0
+        """
+        changes = cls(root)
+        path, item = changes._written(kind, name)
+        changes.changed.append(
+            Removed(kind, name, path, "changed", None, item, field_name, index)
+        )
+        return changes
+
+    def _written(self, kind: str, name: str) -> Tuple[str, Item]:
+        """The file of a resource, and the resource as written there."""
+        current = self._current()
+        if (kind, name) not in current:
+            raise WriteError(
+                "{} {!r} isn't written in {}".format(kind, name, self.root)
+            )
+        return current[(kind, name)]
 
     def files(self) -> Dict[str, Optional[str]]:
         """The new text of each file that changes, by path: None for a
@@ -494,6 +554,14 @@ class Changes:
             elif isinstance(change, Extended):
                 edits.setdefault(change.path, []).append(
                     _extension(change.current, change.field_name, change.added)
+                )
+            elif isinstance(change, Appended):
+                edits.setdefault(change.path, []).append(
+                    _appended(change.current, change.field_name, change.entry)
+                )
+            elif isinstance(change, Removed):
+                edits.setdefault(change.path, []).append(
+                    _removal(change.current, change.field_name, change.index)
                 )
             elif isinstance(change, Trimmed):
                 edits.setdefault(change.path, []).extend(
@@ -623,6 +691,117 @@ def _extension(
         after,
         after,
         "{}{}: [{}]\n".format(" " * column, field_name, _plain(added)),
+    )
+
+
+def _entry_lines(prefix: str, entry: str) -> str:
+    r"""
+    A list entry's lines, the first after the prefix (its indent and
+    dash), the others under it.
+
+    >>> print(_entry_lines("    - ", "!a\nb: [c]\n"), end="")
+        - !a
+          b: [c]
+    """
+    first, *others = entry.rstrip("\n").split("\n")
+    indent = " " * len(prefix)
+    return (
+        prefix
+        + first
+        + "\n"
+        + "".join(indent + line + "\n" for line in others)
+    )
+
+
+def _appended(
+    current: Item, field_name: str, entry: str
+) -> Tuple[int, int, str]:
+    """
+    The edit adding an entry at the end of a block list field: indented
+    and dashed as its last entry. An empty list (``[]``) becomes a block
+    list, keeping the comment on its line, and a missing field is added.
+
+    :raises WriteError: for a flow list with entries
+    """
+    text = current.text
+    for key, value in current.fields():
+        if key.value != field_name:
+            continue
+        if isinstance(value, yaml.SequenceNode) and value.value:
+            if value.flow_style:
+                raise WriteError(
+                    "{} {!r}: its {} is a flow list, write it as a block"
+                    " list first".format(
+                        current.kind, current.name, field_name
+                    )
+                )
+            last = value.value[-1]
+            start = _line_start(text, last.start_mark.index)
+            end = _line_end(text, _end(last))
+            prefix = text[start : last.start_mark.index]
+            return (end, end, _entry_lines(prefix, entry))
+        if value.tag == _NULL:
+            end = _line_end(text, key.end_mark.index)
+            comment = ""
+        else:
+            end = _line_end(text, _end(value))
+            comment = text[value.end_mark.index : end].rstrip("\n")
+        prefix = " " * (key.start_mark.column + 2) + "- "
+        return (
+            key.end_mark.index,
+            end,
+            ":" + comment + "\n" + _entry_lines(prefix, entry),
+        )
+    column = current.node.value[0][0].start_mark.column
+    after = _line_end(text, _last(current.node.value[-1][0], current.node))
+    return (
+        after,
+        after,
+        "{}{}:\n{}".format(
+            " " * column,
+            field_name,
+            _entry_lines(" " * (column + 2) + "- ", entry),
+        ),
+    )
+
+
+def _removal(
+    current: Item, field_name: str, index: int
+) -> Tuple[int, int, str]:
+    """
+    The edit taking one entry out of a list field, with the comment lines
+    right above it. The last one leaves the field as ``[]``.
+    """
+    text = current.text
+    for key, value in current.fields():
+        if key.value != field_name:
+            continue
+        if not isinstance(value, yaml.SequenceNode) or not (
+            0 <= index < len(value.value)
+        ):
+            break
+        entries = value.value
+        if len(entries) == 1:
+            end = _line_end(text, _end(value))
+            return (key.end_mark.index, end, ": []\n")
+        if value.flow_style:
+            written = [
+                text[e.start_mark.index : e.end_mark.index]
+                for i, e in enumerate(entries)
+                if i != index
+            ]
+            return (
+                value.start_mark.index,
+                value.end_mark.index,
+                "[{}]".format(", ".join(written)),
+            )
+        entry = entries[index]
+        start = _line_start(text, entry.start_mark.index)
+        return (_comments_above(text, start), _line_end(text, _end(entry)), "")
+    raise WriteError(
+        "{} {!r} has no entry {} in its {}".format(
+            current.kind, current.name, index, field_name
+        )
     )
 
 

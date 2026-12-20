@@ -15,7 +15,7 @@ while something refers to it, unless ``--cascade``.
 import argparse
 from typing import Any, TextIO
 
-from home.cli import delete, landing, target
+from home.cli import delete, landing, messages, target
 from home.configuration.dumper import dump
 from home.configuration.writer import Changes, WriteError
 
@@ -24,11 +24,11 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     add = subparsers.add_parser(
         "add",
         parents=[options],
-        help="add a performer to an appliance",
+        help="add a performer, protocol trigger or command",
         description=__doc__.split("\n\n")[0].strip(),
     )
-    what = add.add_subparsers(dest="what", metavar="WHAT", required=True)
-    performer = what.add_parser(
+    adding = add.add_subparsers(dest="what", metavar="WHAT", required=True)
+    performer = adding.add_parser(
         "performer", parents=[options], help="a new performer"
     )
     performer.add_argument("appliance", metavar="APPLIANCE")
@@ -41,17 +41,22 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     remove = subparsers.add_parser(
         "remove",
         parents=[options],
-        help="remove a performer from an appliance",
+        help="remove a performer, protocol trigger or command",
         description=__doc__.split("\n\n")[1].strip(),
     )
-    what = remove.add_subparsers(dest="what", metavar="WHAT", required=True)
-    performer = what.add_parser(
+    removing = remove.add_subparsers(
+        dest="what", metavar="WHAT", required=True
+    )
+    performer = removing.add_parser(
         "performer", parents=[options], help="one of its performers"
     )
     performer.add_argument("appliance", metavar="APPLIANCE")
     performer.add_argument("performer", metavar="PERFORMER")
     delete.deletion_options(performer)
     performer.set_defaults(run=run_remove_performer)
+
+    for kind in messages.MESSAGES:
+        kind.add_parsers(adding, removing, options)
 
 
 def run_add_performer(
