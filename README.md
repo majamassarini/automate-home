@@ -252,6 +252,21 @@ homectl delete schedule "wake up"                       # delete a resource noth
 homectl delete appliance "Sonos Bagno" --cascade        # and what needs it; lists it and asks first
 ```
 
+### Building around an appliance
+
+```shell
+homectl create appliance "luce cucina" --type light --collection Lights
+homectl add performer "luce cucina" "comando luce cucina"      # remove performer to delete it
+homectl create group "luci" [--description D]
+homectl join "comando luce cucina" "luci"                      # leave: the performer's in groups
+homectl create schedule "sera" --type cron --group "luci" --set "hour=20"
+homectl publish|unpublish "sera" "luci"                        # the schedule's for groups
+homectl target|untarget "sera" "comando luce cucina"           # the schedule's for performers
+```
+
+Each adds one resource, or one name to a list, where `apply` would write it,
+and lands the same way: checked first, `--dry-run` to see the diff.
+
 `apply` creates or updates resources by kind and name, and writes only what
 changed: a resource that exists is rewritten where it is, field by field,
 so the other fields and their comments stay as they are. A new resource

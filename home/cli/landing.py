@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, TextIO, Tuple
 
 from home.cli import checks, target
 from home.configuration import Configuration, load
+from home.configuration.loader import NOT_RESOURCES
 from home.configuration.writer import Change, Changes
 
 #: what a change can do to a resource, in the order the report counts it
@@ -132,6 +133,23 @@ def diff(root: Path, files: Dict[str, Optional[str]]) -> str:
             "b/" + name if text is not None else "/dev/null",
         )
     return "".join(lines)
+
+
+def into(root: Path, given: Optional[str], stderr: TextIO) -> Optional[str]:
+    """--into, relative to root, or "" if not given; None if it's wrong."""
+    if not given:
+        return ""
+    path = Path(given)
+    if path.is_absolute():
+        try:
+            path = path.resolve().relative_to(root.resolve())
+        except ValueError:
+            stderr.write("error: --into {} isn't in {}\n".format(given, root))
+            return None
+    if path.suffix != ".yaml" or path.as_posix() in NOT_RESOURCES:
+        stderr.write("error: --into needs a resource file: *.yaml\n")
+        return None
+    return path.as_posix()
 
 
 def land(

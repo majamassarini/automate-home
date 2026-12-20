@@ -20,9 +20,11 @@ the changes and writes nothing.
 
 import argparse
 import sys
+from pathlib import Path
 from typing import Any, TextIO
 
 from home.cli import landing, target
+from home.configuration import Configuration
 from home.configuration.references import Cascade, references_to
 from home.configuration.resource import Appliance, Group, Performer, Schedule
 from home.configuration.writer import Changes, WriteError
@@ -39,6 +41,12 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("kind", metavar="KIND", choices=KINDS)
     parser.add_argument("name", metavar="NAME")
+    deletion_options(parser)
+    parser.set_defaults(run=run)
+
+
+def deletion_options(parser: argparse.ArgumentParser) -> None:
+    """--cascade, --yes and --dry-run."""
     parser.add_argument(
         "--cascade",
         action="store_true",
@@ -52,7 +60,6 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
         action="store_true",
         help="show what would change, write nothing",
     )
-    parser.set_defaults(run=run)
 
 
 def _confirmed(stdout: TextIO, stderr: TextIO) -> bool:
@@ -73,7 +80,23 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     if getattr(configuration, kind)(name) is None:
         stderr.write("error: {} {!r} not found\n".format(kind, name))
         return 1
+    return delete(configuration, root, kind, name, arguments, stdout, stderr)
 
+
+def delete(
+    configuration: Configuration,
+    root: Path,
+    kind: str,
+    name: str,
+    arguments: argparse.Namespace,
+    stdout: TextIO,
+    stderr: TextIO,
+) -> int:
+    """
+    Delete the resource kind name, which exists.
+
+    :param arguments: the options of :func:`deletion_options`
+    """
     references = references_to(configuration, kind, name)
     if references and not arguments.cascade:
         stderr.write(
