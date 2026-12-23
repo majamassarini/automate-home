@@ -22,6 +22,7 @@ import home.cli.landing
 import home.cli.messages
 import home.cli.prompt
 import home.configuration.dumper
+import home.configuration.published
 import home.configuration.references
 import home.cli.contract
 import home.cli
@@ -169,6 +170,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.prompt))
     tests.addTests(doctest.DocTestSuite(home.cli.choices))
     tests.addTests(doctest.DocTestSuite(home.configuration.dumper))
+    tests.addTests(doctest.DocTestSuite(home.configuration.published))
     tests.addTests(doctest.DocTestSuite(home.configuration.references))
     tests.addTests(doctest.DocTestSuite(home.cli.contract))
     tests.addTests(doctest.DocTestSuite(home.cli))
