@@ -6,7 +6,6 @@
 # automate-home: a python3 library to automate (home) devices
 
 import logging
-import importlib
 import asyncio
 import logging.config
 import sys
@@ -57,12 +56,7 @@ if __name__ == "__main__":
     if options.home_assistant:
         import home_assistant_plugin
 
-    if options.blockly_file:
-        with open("/tmp/workspace.py", "r") as fd:
-            code = importlib.abc.InspectLoader.source_to_code(fd.read())
-            exec(code)
-    else:
-        my_home = home.builder.my_home.Yaml(options.project_dir)
+    my_home = home.builder.my_home.Yaml(options.project_dir)
     redis_gateway = home.redis.Gateway(
         options.redis_host,
         options.redis_port,
@@ -75,17 +69,15 @@ if __name__ == "__main__":
         options.my_node_name,
         options.other_nodes_names,
     )
-    publishing = None
-    if not options.blockly_file:
-        # what this node loaded, for homectl status and diff
-        publishing = home.redis.configuration.start_publishing(
-            loop,
-            options.redis_host,
-            int(options.redis_port),
-            my_home.configuration,
-            Path(options.project_dir),
-            options.my_node_name,
-        )
+    # what this node loaded, for homectl status and diff; keep the task
+    publishing = home.redis.configuration.start_publishing(
+        loop,
+        options.redis_host,
+        int(options.redis_port),
+        my_home.configuration,
+        Path(options.project_dir),
+        options.my_node_name,
+    )
     process = home.Process(my_home, redis_gateway)
     if options.knx_usbhid or options.knxnet_ip:
         if options.knx_usbhid:
