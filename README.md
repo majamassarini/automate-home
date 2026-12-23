@@ -239,6 +239,19 @@ check` exits with 1 when an appliance's contract changed since it was
 accepted: after upgrading automate-home, fix the wiring it reports, then
 `contract accept`.
 
+### What the brain runs
+
+```shell
+homectl --ini configuration.ini status                  # the source's revision, and the one each node runs
+homectl --ini configuration.ini diff [--names]          # what a deploy would change, resource by resource
+homectl --ini configuration.ini get appliances --live   # what the brain runs, from Redis
+homectl --ini configuration.ini describe appliance "Sonos Bagno" --live
+```
+
+The brain publishes the configuration it loaded in Redis at its start;
+the `configuration.ini` gives Redis's address, which answers only on the
+home network. `diff` exits with 1 when live and the source differ.
+
 ### Changing the configuration
 
 ```shell

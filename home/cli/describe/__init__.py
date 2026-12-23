@@ -24,7 +24,7 @@ configuration.
 import argparse
 from typing import Any, Dict, TextIO, Tuple, Type
 
-from home.cli import kinds, output, target
+from home.cli import kinds, live, output, target
 from home.cli.describe.appliance import Appliances
 from home.cli.describe.automate_home import Events, Types
 from home.cli.describe.common import (
@@ -59,6 +59,7 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("name", metavar="NAME")
     parser.add_argument("-o", "--output", choices=FORMATS, default="text")
+    live.add_options(parser)
     parser.set_defaults(run=run)
 
 
@@ -90,11 +91,14 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         return 1
     describer: Describer
     if issubclass(describer_class, ConfigurationDescriber):
-        read = target.read(arguments, stderr)
+        read = live.resources(arguments, stderr)
         if read is None:
             return 1
         header, configuration = read
         describer = describer_class(configuration)
+    elif arguments.live:
+        stderr.write(live.not_live(describer_class.KIND + "s"))
+        return 1
     else:
         assert issubclass(describer_class, AutomateHomeDescriber)
         header = target.automate_home_header()

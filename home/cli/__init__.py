@@ -23,6 +23,7 @@ from home.cli import (
     create,
     delete,
     describe,
+    diff,
     edit,
     events,
     explain,
@@ -30,6 +31,7 @@ from home.cli import (
     graph,
     lint,
     lists,
+    status,
     validate,
 )
 
@@ -48,6 +50,8 @@ COMMANDS = (
     add,
     lists,
     explain,
+    status,
+    diff,
 )
 
 

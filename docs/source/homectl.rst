@@ -1009,12 +1009,12 @@ revision on the channel of the same name:
   without secrets (a ``!secret`` keeps only its key);
 - the versions of automate-home and of the plugins it imported;
 - the contract fingerprint of each appliance's type;
-- when it was loaded, from which directory and which files.
+- when it was loaded, from which directory and which files, and the file
+  and line of each resource.
 
 It does so once Redis answers, without delaying the start: the contract
 fingerprints take a few seconds to compute. If Redis doesn't answer, the
-brain logs it and runs as usual. ``homectl status`` and ``homectl diff``
-read it (they come next).
+brain logs it and runs as usual.
 
 .. code-block:: text
 
@@ -1024,11 +1024,86 @@ read it (they come next).
         "contracts": {"Sonos Bagno": "4f0c…", ...},
         "directory": "/home/user/my-home",
         "files": ["appliances/Sound Players/Sonos Bagno.yaml", ...],
-        "format": 1,
+        "format": 2,
         "loaded_at": "2026-12-23T08:00:00+00:00",
         "node": "brain",
         "resources": [...],
         "revision": "252b0dd20037…",
+        "sources": {"appliance/Sonos Bagno": ["appliances/Sound Players/Sonos Bagno.yaml", 2], ...},
+        ...
+
+Three copies of the configuration
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- the **source**: the files in the repository, as you change them;
+- the **deployed** files on the host: a copy of the source at some commit;
+- **live**: what the brain loaded from them at its start, and runs.
+
+The brain publishes the revision of what it loaded, so live equals the
+deployed files of its last start. ``homectl status`` and ``homectl diff``
+compare live with the source.
+
+Reading Redis
+^^^^^^^^^^^^^
+
+Redis's address and the nodes' names come from the ``[project]`` section
+of the ``configuration.ini`` the nodes start with (``redis_host``,
+``redis_port``, ``my_node_name``, ``other_nodes_names``): the one
+``--ini`` names, or the one in the current directory. Redis answers only
+on the home network: away from it, homectl says it can't reach it.
+
+``homectl status``
+^^^^^^^^^^^^^^^^^^
+
+.. code-block:: text
+
+    $ homectl --ini configuration.docker.ini status
+    source: my-home (revision 9c41e0f7a2b3)
+    NODE                 REVISION      LOADED                     AUTOMATE-HOME  STATUS
+    brain                252b0dd20037  2026-12-23 08:00:00+00:00  0.9.1          source ahead
+    ws                   -             -                          -              not published
+    prometheus-exporter  -             -                          -              not published
+
+A node is ``in sync`` when it runs the source's revision, ``source ahead``
+when the source changed since it loaded it (normal until the next deploy
+or restart), ``not published`` when Redis holds nothing from it (only the
+brain publishes, so far), ``unreadable`` when what it published can't be
+read, e.g. it was published in another format by another automate-home.
+
+``homectl diff``
+^^^^^^^^^^^^^^^^
+
+What a deploy would change, from live to the source, resource by
+resource: ``added``, ``removed`` or ``changed``, each with a unified diff
+of its YAML, and the addresses. ``--names`` lists only the resources, a
+letter before each. ``--node`` compares another node than the brain. Like
+diff(1), it exits with 0 when they are the same, 1 when they differ, 2
+when it can't compare them.
+
+.. code-block:: text
+
+    $ homectl --ini configuration.docker.ini diff
+    --- live: brain (revision 252b0dd20037, loaded 2026-12-23 08:00:00+00:00)
+    +++ source: my-home (revision 9c41e0f7a2b3)
+    changed group/sound players commands for wakeup bath
+    --- live: sonos/bagno.yaml:1
+    +++ source: sonos/bagno.yaml:1
+    @@ -1,3 +1,3 @@
+     kind: group
+     name: sound players commands for wakeup bath
+    -description: null
+    +description: the bathroom's
+
+``--live``
+^^^^^^^^^^
+
+``homectl get`` and ``homectl describe`` read what the brain runs with
+``--live`` (another node with ``--node``), instead of the configuration's
+files. Its first line names it: ``live: brain (revision 252b0dd20037,
+loaded …)``. Each resource keeps the file and line it was loaded from. It
+needs only the ``configuration.ini``, so it works on the host without the
+repository. Appliance types and events come from automate-home, not from
+a node: ``--live`` doesn't apply to them.
 
 Upgrading automate-home
 -----------------------
@@ -1157,6 +1232,12 @@ Reference
 .. automodule:: home.cli
 
 .. automodule:: home.cli.get
+
+.. automodule:: home.cli.status
+
+.. automodule:: home.cli.diff
+
+.. automodule:: home.cli.live
 
 .. automodule:: home.cli.describe
 
