@@ -21,7 +21,7 @@ then nothing but its target; YAML, JSON and names are empty.
 import argparse
 from typing import Any, List, TextIO
 
-from home.cli import kinds, output, target
+from home.cli import kinds, live, output, target
 from home.configuration.wiring import Around
 
 FORMATS = ("table", "yaml", "json", "names")
@@ -56,6 +56,7 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
         " around it (its performers, their groups, the schedules sending to"
         " them or that they start), as yaml, json or names",
     )
+    live.add_options(parser)
     parser.set_defaults(run=run)
 
 
@@ -96,11 +97,14 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         return 1
 
     if issubclass(kind_class, kinds._Resources):
-        read = target.read(arguments, stderr)
+        read = live.resources(arguments, stderr)
         if read is None:
             return 1
         header, configuration = read
         kind: kinds.Kind = kind_class(configuration)  # type: ignore[call-arg]
+    elif arguments.live:
+        stderr.write(live.not_live(kind_class.PLURAL))
+        return 1
     else:
         header = target.automate_home_header()
         kind = kind_class()
