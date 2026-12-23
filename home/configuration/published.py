@@ -14,7 +14,11 @@ revision on the channel of the same name. It holds:
   (:meth:`Configuration.dump`), without secrets;
 - the versions of automate-home and of the plugins it imported;
 - the contract fingerprint of each appliance's type;
-- when it was loaded, from which directory and which files.
+- when it was loaded, from which directory and which files, and the file
+  and line of each resource.
+
+From it, :meth:`Published.configuration` rebuilds the configuration the
+node runs, with the same revision.
 
 >>> from home.configuration.resource import Appliance, Source
 >>> from home.configuration import Configuration
@@ -29,8 +33,13 @@ revision on the channel of the same name. It holds:
 (['luci.yaml'], '2026-12-23T08:00:00+00:00')
 >>> list(published.contracts) == ["luce"]
 True
+>>> published.sources
+{'appliance/luce': ['luci.yaml', 1]}
 >>> Published.from_json(published.to_json()) == published
 True
+>>> live = published.configuration()
+>>> live.revision == published.revision, str(live.appliance("luce").source)
+(True, 'luci.yaml:1')
 """
 
 import datetime
@@ -46,9 +55,11 @@ import home
 from home.appliance import contract
 from home.configuration.build import _attribute
 from home.configuration.configuration import Configuration
+from home.configuration.loader import add_resource
+from home.configuration.resource import Source, Tagged
 
 #: the version of the published data's format
-FORMAT = 1
+FORMAT = 2
 
 
 def key(node: str) -> str:
@@ -69,6 +80,7 @@ class Published:
     loaded_at: str
     directory: str
     files: List[str]
+    sources: Dict[str, List[Any]]  # "kind/name": [path, line]
     format: int = field(default=FORMAT)
 
     @property
@@ -105,7 +117,25 @@ class Published:
             loaded_at=now.isoformat(),
             directory=str(root),
             files=sorted({r.source.path for r in resources}),
+            sources={
+                "{}/{}".format(r.KIND, r.name): [r.source.path, r.source.line]
+                for r in resources
+            },
         )
+
+    def configuration(self) -> Configuration:
+        """The configuration the node loaded, rebuilt by the loader's own
+        reader: its revision is the published one, unless the record
+        was tampered with."""
+        configuration = Configuration(_unplain(self.addresses))
+        for resource in self.resources:
+            path, line = self.sources.get(
+                "{}/{}".format(resource["kind"], resource["name"]),
+                [self.key, 0],
+            )
+            add_resource(configuration, Source(path, line), _unplain(resource))
+        configuration.check()
+        return configuration
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
@@ -175,3 +205,29 @@ def _fingerprint(type_name: str) -> Optional[str]:
     except (AttributeError, KeyError, TypeError):
         return None
     return contract.of(klass).fingerprint
+
+
+def _unplain(value: Any) -> Any:
+    """
+    The value :func:`~home.configuration.configuration._plain` made plain,
+    back: a one-key mapping from a tag is the tagged value, from ``!!date``
+    or ``!!datetime`` a date.
+
+    >>> _unplain({"!switch.Event.On": "", "x": 1})
+    {'!switch.Event.On': '', 'x': 1}
+    >>> _unplain([{"!switch.Event.On": ""}, {"!!date": "2026-12-25"}])
+    [!switch.Event.On '', datetime.date(2026, 12, 25)]
+    """
+    if isinstance(value, dict):
+        if len(value) == 1:
+            ((key, item),) = value.items()
+            if key == "!!date":
+                return datetime.date.fromisoformat(item)
+            if key == "!!datetime":
+                return datetime.datetime.fromisoformat(item)
+            if key.startswith("!") and not key.startswith("!!"):
+                return Tagged(key[1:], _unplain(item))
+        return {key: _unplain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_unplain(item) for item in value]
+    return value

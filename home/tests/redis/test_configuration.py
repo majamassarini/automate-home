@@ -111,9 +111,21 @@ class TestPublished(Loaded):
         data = json.loads(self.published.to_json())
         data["format"] = FORMAT + 1
         with self.assertRaisesRegex(
-            ValueError, "of format 2, this automate-home"
+            ValueError,
+            "of format {}, this automate-home reads format {}".format(
+                FORMAT + 1, FORMAT
+            ),
         ):
             Published.from_json(json.dumps(data))
+
+    def test_it_rebuilds_the_configuration_it_was_made_of(self):
+        rebuilt = Published.from_json(self.published.to_json()).configuration()
+        self.assertEqual(self.configuration.dump(), rebuilt.dump())
+        self.assertEqual(self.configuration.revision, rebuilt.revision)
+        self.assertEqual(
+            [str(p.source) for p in self.configuration.performers],
+            [str(p.source) for p in rebuilt.performers],
+        )
 
     def test_the_key_of_a_node(self):
         self.assertEqual("config:ws", key("ws"))

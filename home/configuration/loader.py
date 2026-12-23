@@ -117,136 +117,154 @@ class Manifests(object):
         node: yaml.Node,
     ) -> None:
         source = self._source(path, node)
-        data = loader.construct_object(node, deep=True)
-        if not isinstance(data, dict):
-            configuration.problem(source, "not a resource: no kind and name")
-            return
-        kind, name = data.pop("kind", None), data.pop("name", None)
-        if not isinstance(name, str):
-            configuration.problem(source, "a resource needs a name")
-            return
-        readers = {
-            Appliance.KIND: self._appliance,
-            Performer.KIND: self._performer,
-            Group.KIND: self._group,
-            Schedule.KIND: self._schedule,
-        }
-        if kind not in readers:
-            configuration.problem(
-                source,
-                "{!r} has kind {!r}, which isn't one of {}".format(
-                    name, kind, ", ".join(sorted(readers))
-                ),
-            )
-            return
-        readers[kind](configuration, source, name, data)
-
-    def _fields(
-        self,
-        configuration: Configuration,
-        source: Source,
-        name: str,
-        data: Dict[str, Any],
-        required: Tuple[str, ...],
-        optional: Tuple[str, ...],
-    ) -> bool:
-        """Whether data has the required fields and nothing else."""
-        missing = [field for field in required if field not in data]
-        unknown = [
-            field
-            for field in data
-            if field not in required and field not in optional
-        ]
-        for field in missing:
-            configuration.problem(
-                source, "{!r} needs {!r}".format(name, field)
-            )
-        for field in unknown:
-            configuration.problem(
-                source, "{!r} has an unknown field {!r}".format(name, field)
-            )
-        return not missing and not unknown
-
-    def _appliance(
-        self,
-        configuration: Configuration,
-        source: Source,
-        name: str,
-        data: Dict[str, Any],
-    ) -> None:
-        if self._fields(
-            configuration,
-            source,
-            name,
-            data,
-            ("type", "collection"),
-            ("events", "events_disabled"),
-        ):
-            configuration.add(
-                Appliance(
-                    name,
-                    data["type"],
-                    data["collection"],
-                    data.get("events", []),
-                    data.get("events_disabled", []),
-                    source,
-                )
-            )
-
-    def _performer(
-        self,
-        configuration: Configuration,
-        source: Source,
-        name: str,
-        data: Dict[str, Any],
-    ) -> None:
-        if self._fields(
-            configuration,
-            source,
-            name,
-            data,
-            ("for appliance", "triggers", "commands"),
-            ("in groups",),
-        ):
-            configuration.add(
-                Performer(
-                    name,
-                    data["for appliance"],
-                    list(data.get("in groups", [])),
-                    data["triggers"],
-                    data["commands"],
-                    source,
-                )
-            )
-
-    def _group(
-        self,
-        configuration: Configuration,
-        source: Source,
-        name: str,
-        data: Dict[str, Any],
-    ) -> None:
-        if self._fields(
-            configuration, source, name, data, (), ("description",)
-        ):
-            configuration.add(Group(name, data.get("description"), source))
-
-    def _schedule(
-        self,
-        configuration: Configuration,
-        source: Source,
-        name: str,
-        data: Dict[str, Any],
-    ) -> None:
-        if "type" not in data:
-            configuration.problem(source, "{!r} needs 'type'".format(name))
-            return
-        type_ = data.pop("type")
-        for_groups = list(data.pop("for groups", []))
-        for_performers = list(data.pop("for performers", []))
-        configuration.add(
-            Schedule(name, type_, for_groups, for_performers, data, source)
+        add_resource(
+            configuration, source, loader.construct_object(node, deep=True)
         )
+
+
+def add_resource(
+    configuration: Configuration, source: Source, data: Any
+) -> None:
+    """
+    Add the resource data describes to the configuration, or a problem
+    when it isn't one. data is a resource as written, with its ``kind``
+    and ``name``; it is consumed.
+
+    >>> configuration = Configuration(addresses={})
+    >>> add_resource(configuration, Source("luci.yaml", 1), {
+    ...     "kind": "appliance", "name": "luce", "type": "light",
+    ...     "collection": "Lights"})
+    >>> configuration.appliance("luce").collection
+    'Lights'
+    >>> add_resource(configuration, Source("luci.yaml", 5), {"name": "x"})
+    >>> print(configuration.problems[0])
+    luci.yaml:5: 'x' has kind None, which isn't one of appliance, group, performer, schedule
+    """
+    if not isinstance(data, dict):
+        configuration.problem(source, "not a resource: no kind and name")
+        return
+    kind, name = data.pop("kind", None), data.pop("name", None)
+    if not isinstance(name, str):
+        configuration.problem(source, "a resource needs a name")
+        return
+    readers = {
+        Appliance.KIND: _appliance,
+        Performer.KIND: _performer,
+        Group.KIND: _group,
+        Schedule.KIND: _schedule,
+    }
+    if kind not in readers:
+        configuration.problem(
+            source,
+            "{!r} has kind {!r}, which isn't one of {}".format(
+                name, kind, ", ".join(sorted(readers))
+            ),
+        )
+        return
+    readers[kind](configuration, source, name, data)
+
+
+def _fields(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+    required: Tuple[str, ...],
+    optional: Tuple[str, ...],
+) -> bool:
+    """Whether data has the required fields and nothing else."""
+    missing = [field for field in required if field not in data]
+    unknown = [
+        field
+        for field in data
+        if field not in required and field not in optional
+    ]
+    for field in missing:
+        configuration.problem(source, "{!r} needs {!r}".format(name, field))
+    for field in unknown:
+        configuration.problem(
+            source, "{!r} has an unknown field {!r}".format(name, field)
+        )
+    return not missing and not unknown
+
+
+def _appliance(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+) -> None:
+    if _fields(
+        configuration,
+        source,
+        name,
+        data,
+        ("type", "collection"),
+        ("events", "events_disabled"),
+    ):
+        configuration.add(
+            Appliance(
+                name,
+                data["type"],
+                data["collection"],
+                data.get("events", []),
+                data.get("events_disabled", []),
+                source,
+            )
+        )
+
+
+def _performer(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+) -> None:
+    if _fields(
+        configuration,
+        source,
+        name,
+        data,
+        ("for appliance", "triggers", "commands"),
+        ("in groups",),
+    ):
+        configuration.add(
+            Performer(
+                name,
+                data["for appliance"],
+                list(data.get("in groups", [])),
+                data["triggers"],
+                data["commands"],
+                source,
+            )
+        )
+
+
+def _group(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+) -> None:
+    if _fields(configuration, source, name, data, (), ("description",)):
+        configuration.add(Group(name, data.get("description"), source))
+
+
+def _schedule(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+) -> None:
+    if "type" not in data:
+        configuration.problem(source, "{!r} needs 'type'".format(name))
+        return
+    type_ = data.pop("type")
+    for_groups = list(data.pop("for groups", []))
+    for_performers = list(data.pop("for performers", []))
+    configuration.add(
+        Schedule(name, type_, for_groups, for_performers, data, source)
+    )
 
 
 def load(root: Path) -> Configuration:
