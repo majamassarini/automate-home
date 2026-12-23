@@ -40,7 +40,6 @@ def parser() -> OptionParser:
     """
     >>> args = ['--project-dir', '/tmp',
     ... '--logging-dir', '/tmp',
-    ... '--blockly-file', '/tmp/workspace.py',
     ... '--enable-knx-usbhid',
     ... '--knx-usbhid-daemon-host', '172.31.11.251',
     ... '--enable-sonos', 'True',
@@ -73,13 +72,6 @@ def parser() -> OptionParser:
         dest="configuration_file",
         help="File where the project configuration directives will be found",
         metavar="CONFIGURATION FILE",
-    )
-    parser.add_option(
-        "-b",
-        "--blockly-file",
-        dest="blockly_file",
-        help="Blockly file configuration",
-        metavar="BLOCKLY CONFIGURATION FILE",
     )
     parser.add_option(
         "-d",

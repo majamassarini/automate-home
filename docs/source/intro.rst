@@ -247,11 +247,9 @@ What is missing
 
 
 The project configuration is made through yaml files.
-Yaml files are powerful but writing them is boring and error prone.
+Yaml files are powerful but writing them by hand is boring and error prone:
+``homectl`` (see :doc:`homectl`) creates and changes resources without
+writing YAML, and checks every change before writing it.
 
 A user interface to **visually create** *Appliances, Performers, Scheduler Triggers, Protocol Triggers and Protocol Commands* is missing.
-
-A draft for an editor with `blockly <https://developers.google.com/blockly>`_ is a work in progress.
-
-.. image:: gui/blockly_draft.png
 
