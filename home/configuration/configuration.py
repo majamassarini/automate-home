@@ -272,12 +272,17 @@ class Configuration(object):
         return dumped
 
     @property
+    def addresses(self) -> Dict[str, Any]:
+        """The values of the ``!address`` tags, as plain data."""
+        return _plain(self._addresses)
+
+    @property
     def revision(self) -> str:
         """A hash of the resources and of the addresses they use: equal
         revisions mean the same configuration. Secrets are left out, so
         a copy without them has the same revision."""
         data = json.dumps(
-            {"resources": self.dump(), "addresses": _plain(self._addresses)},
+            {"resources": self.dump(), "addresses": self.addresses},
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,

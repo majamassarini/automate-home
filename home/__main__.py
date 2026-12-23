@@ -10,10 +10,12 @@ import importlib
 import asyncio
 import logging.config
 import sys
+from pathlib import Path
 
 import requests.exceptions
 
 import home
+import home.redis.configuration
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -73,6 +75,17 @@ if __name__ == "__main__":
         options.my_node_name,
         options.other_nodes_names,
     )
+    publishing = None
+    if not options.blockly_file:
+        # what this node loaded, for homectl status and diff
+        publishing = home.redis.configuration.start_publishing(
+            loop,
+            options.redis_host,
+            int(options.redis_port),
+            my_home.configuration,
+            Path(options.project_dir),
+            options.my_node_name,
+        )
     process = home.Process(my_home, redis_gateway)
     if options.knx_usbhid or options.knxnet_ip:
         if options.knx_usbhid:

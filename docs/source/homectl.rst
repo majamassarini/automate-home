@@ -996,6 +996,40 @@ when it's a general one, a property sent while the appliance takes it from
 another state's event (``volume`` in Sleepy Forced On), or a command that
 sends on every web UI change in a performer without triggers.
 
+What the brain runs
+-------------------
+
+The configuration in the repository (the source) and the one the brain
+loaded (live) can differ: a change not deployed yet, a brain not restarted.
+To tell, the brain publishes what it loaded in Redis, under
+``config:<node>`` (``config:brain``, from ``my_node_name``), and sends its
+revision on the channel of the same name:
+
+- the revision, and the resources and addresses it was computed from,
+  without secrets (a ``!secret`` keeps only its key);
+- the versions of automate-home and of the plugins it imported;
+- the contract fingerprint of each appliance's type;
+- when it was loaded, from which directory and which files.
+
+It does so once Redis answers, without delaying the start: the contract
+fingerprints take a few seconds to compute. If Redis doesn't answer, the
+brain logs it and runs as usual. ``homectl status`` and ``homectl diff``
+read it (they come next).
+
+.. code-block:: text
+
+    $ redis-cli get config:brain | python3 -m json.tool | head
+    {
+        "addresses": {...},
+        "contracts": {"Sonos Bagno": "4f0c…", ...},
+        "directory": "/home/user/my-home",
+        "files": ["appliances/Sound Players/Sonos Bagno.yaml", ...],
+        "format": 1,
+        "loaded_at": "2026-12-23T08:00:00+00:00",
+        "node": "brain",
+        "resources": [...],
+        "revision": "252b0dd20037…",
+
 Upgrading automate-home
 -----------------------
 
@@ -1211,6 +1245,10 @@ Reference
 .. automodule:: home.configuration.references
 
 .. automodule:: home.configuration.dumper
+
+.. automodule:: home.configuration.published
+
+.. automodule:: home.redis.configuration
 
 .. automodule:: home.cli.landing
 
