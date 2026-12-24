@@ -27,7 +27,12 @@ from typing import Any, Dict, List
 
 import home
 from home.builder.scheduler.trigger import registry as trigger_registry
-from home.builder.values import ADDRESSES_FILE_NAME, SECRETS_FILE_NAME, Values
+from home.builder.values import (
+    ADDRESSES_FILE_NAME,
+    SECRETS_FILE_NAME,
+    Given,
+    Values,
+)
 from home.configuration.configuration import Configuration
 from home.configuration.resource import Performer, Source, Tagged
 from home.my_home import MyHome
@@ -165,6 +170,63 @@ class PlaceholderSecrets(Resolver):
         if tag == "secret":
             return self.PLACEHOLDER
         return super(PlaceholderSecrets, self)._build(tag, value)
+
+
+class PublishedResolver(Resolver):
+    """
+    A resolver for the configuration a node published: ``!address`` from
+    the addresses it published, ``!secret`` from a ``secrets.yaml``, as
+    secrets aren't published.
+
+    >>> import tempfile
+    >>> secrets = Path(tempfile.mkdtemp())
+    >>> _ = (secrets / "secrets.yaml").write_text("latitude: 45.5")
+    >>> resolver = PublishedResolver({"knx": {"luce": 3641}}, "config:brain",
+    ...                              secrets)
+    >>> resolver.resolve([Tagged("address", "knx.luce"),
+    ...                   Tagged("secret", "latitude")])
+    [3641, 45.5]
+    >>> import shutil
+    >>> shutil.rmtree(secrets)
+    """
+
+    def __init__(self, addresses: Dict[str, Any], where: str, secrets: Path):
+        """
+        :param addresses: the addresses the node published
+        :param where: where they come from, for messages (its Redis key)
+        :param secrets: the directory holding ``secrets.yaml``
+        """
+        self._values = {
+            "address": Given("!address", addresses, where),
+            "secret": Values(
+                "!secret", os.path.join(secrets, SECRETS_FILE_NAME)
+            ),
+        }
+
+
+class PublishedPlaceholderSecrets(Resolver):
+    """
+    A resolver for the configuration a node published, giving every
+    ``!secret`` a placeholder: for a home built to be shown, not run.
+
+    >>> resolver = PublishedPlaceholderSecrets({"knx": {"luce": 3641}},
+    ...                                        "config:brain")
+    >>> resolver.resolve([Tagged("address", "knx.luce"),
+    ...                   Tagged("secret", "latitude")])
+    [3641, 0.0]
+    """
+
+    def __init__(self, addresses: Dict[str, Any], where: str):
+        """
+        :param addresses: the addresses the node published
+        :param where: where they come from, for messages (its Redis key)
+        """
+        self._values = {"address": Given("!address", addresses, where)}
+
+    def _build(self, tag: str, value: Any) -> Any:
+        if tag == "secret":
+            return PlaceholderSecrets.PLACEHOLDER
+        return super(PublishedPlaceholderSecrets, self)._build(tag, value)
 
 
 class Home(MyHome):

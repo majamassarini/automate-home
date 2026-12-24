@@ -45,6 +45,7 @@ class Gateway(object):
             )
             for performer in performers
         }
+        self._tasks = []
 
     async def connect(self):
         await self._storage_connection.connect()
@@ -57,6 +58,15 @@ class Gateway(object):
     async def disconnect(self):
         await self._storage_connection.disconnect()
         await self._pubsub_connection.disconnect()
+
+    async def close(self):
+        """Stop the tasks :meth:`create_tasks` started and disconnect: for
+        a listener replacing its gateway with one for a new configuration."""
+        for task in self._tasks:
+            task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        self._tasks = []
+        await self.disconnect()
 
     def _get_client(self, obj):
         client = None
@@ -112,22 +122,30 @@ class Gateway(object):
         on_appliance_updated_by_redis,
         on_performer_updated_by_redis,
     ):
-        loop.create_task(
-            self._pubsub_connection.dispatch(),
-            name="Redis pubsub dispatch",
+        self._tasks.append(
+            loop.create_task(
+                self._pubsub_connection.dispatch(),
+                name="Redis pubsub dispatch",
+            )
         )
         for appliance, client in self._appliances.items():
-            loop.create_task(
-                client.run(on_appliance_updated_by_redis),
-                name="Appliance {} updated by redis".format(appliance.name),
+            self._tasks.append(
+                loop.create_task(
+                    client.run(on_appliance_updated_by_redis),
+                    name="Appliance {} updated by redis".format(
+                        appliance.name
+                    ),
+                )
             )
         seen_performer_channels = set()
         for performer, client in self._performers.items():
             if client._id not in seen_performer_channels:
                 seen_performer_channels.add(client._id)
-                loop.create_task(
-                    client.run(on_performer_updated_by_redis),
-                    name="Performer {} updated by redis".format(
-                        performer.name
-                    ),
+                self._tasks.append(
+                    loop.create_task(
+                        client.run(on_performer_updated_by_redis),
+                        name="Performer {} updated by redis".format(
+                            performer.name
+                        ),
+                    )
                 )

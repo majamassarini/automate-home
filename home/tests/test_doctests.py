@@ -33,6 +33,8 @@ import home.cli.describe.common
 import home.cli.describe.resources
 import home.cli.get
 import home.cli.live
+import home.builder.values
+import home.builder.listener.brain
 import home.cli.diff
 import home.cli.kinds
 import home.cli.output
@@ -183,6 +185,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.describe.resources))
     tests.addTests(doctest.DocTestSuite(home.cli.get))
     tests.addTests(doctest.DocTestSuite(home.cli.live))
+    tests.addTests(doctest.DocTestSuite(home.builder.values))
     tests.addTests(doctest.DocTestSuite(home.cli.diff))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))
     tests.addTests(doctest.DocTestSuite(home.cli.output))

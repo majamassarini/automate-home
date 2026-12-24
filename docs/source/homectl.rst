@@ -1064,15 +1064,17 @@ on the home network: away from it, homectl says it can't reach it.
     $ homectl --ini configuration.docker.ini status
     source: my-home (revision 9c41e0f7a2b3)
     NODE                 REVISION      LOADED                     AUTOMATE-HOME  STATUS
-    brain                252b0dd20037  2026-12-23 08:00:00+00:00  0.9.1          source differs
-    ws                   -             -                          -              not published
+    brain                9c41e0f7a2b3  2026-12-24 08:00:00+00:00  0.9.1          in sync
+    ws                   252b0dd20037  2026-12-23 08:00:05+00:00  0.9.1          behind brain
     prometheus-exporter  -             -                          -              not published
 
 A node is ``in sync`` when it runs the source's revision, ``source
 differs`` when it runs another one: which is newer, revisions don't say.
 On the host it means the files changed since the node started, until it
-restarts. ``not published`` when Redis holds nothing from it (only the
-brain publishes, so far), ``unreadable`` when what it published can't be
+restarts. A listener is ``behind brain`` when it runs another revision
+than the brain: it hasn't rebuilt yet, or couldn't (its log says why).
+``not published`` when Redis holds nothing from it, e.g. a listener of
+an automate-home that doesn't publish, ``unreadable`` when what it published can't be
 read, e.g. it was published in another format by another automate-home.
 
 ``homectl diff``
@@ -1109,6 +1111,28 @@ loaded …)``. Each resource keeps the file and line it was loaded from. It
 needs only the ``configuration.ini``, without the configuration
 directory. Appliance types and events come from automate-home, not from
 a node: ``--live`` doesn't apply to them.
+
+Listeners follow the brain
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A listener (the web server, the Prometheus exporter) built with
+:class:`home.builder.listener.BrainResources` takes its configuration
+from the brain, not from files:
+
+- at its start it waits for the brain's ``config:brain``, and builds its
+  homes from it;
+- it subscribes to the ``config:brain`` channel: on a new revision it
+  rebuilds them and replaces its Redis gateway, and tells the listener
+  (``on_loaded``), e.g. to reload its pages; a revision that can't be
+  built is logged, and the listener keeps the one it runs;
+- it publishes the revision it runs under its own node (``config:ws``),
+  for ``homectl status``.
+
+Addresses come with the brain's configuration. Secrets don't: a
+listener reads them from the ``secrets.yaml`` of a directory it is
+given, or uses a placeholder for each (a sun trigger's times are then
+wrong). :class:`home.builder.listener.Resources` still builds from a
+configuration directory.
 
 Upgrading automate-home
 -----------------------
@@ -1243,6 +1267,10 @@ Reference
 .. automodule:: home.cli.diff
 
 .. automodule:: home.cli.live
+
+.. automodule:: home.builder.listener.resources
+
+.. automodule:: home.builder.listener.brain
 
 .. automodule:: home.cli.describe
 
