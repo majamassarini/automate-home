@@ -114,6 +114,13 @@ def parser() -> OptionParser:
         metavar="REDIS PORT",
     )
     parser.add_option(
+        "--records-days",
+        default=7,
+        dest="records_days",
+        help="Days the records of what the brain delivered are kept in Redis",
+        metavar="DAYS",
+    )
+    parser.add_option(
         "-m",
         "--my-node-name",
         default="brain",

@@ -15,6 +15,8 @@ import requests.exceptions
 
 import home
 import home.redis.configuration
+import home.redis.records
+import redis.asyncio
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -78,7 +80,16 @@ if __name__ == "__main__":
         Path(options.project_dir),
         options.my_node_name,
     )
-    process = home.Process(my_home, redis_gateway)
+    # what the brain delivers, and why: for the web UI (homino#201)
+    records_kept = home.redis.records.Records(
+        redis.asyncio.Redis(
+            host=options.redis_host,
+            port=int(options.redis_port),
+            decode_responses=True,
+        ),
+        float(options.records_days) * 86400,
+    )
+    process = home.Process(my_home, redis_gateway, records_kept)
     if options.knx_usbhid or options.knxnet_ip:
         if options.knx_usbhid:
             gateway = knx_plugin.gateway.usbhid.Gateway(

@@ -159,10 +159,45 @@ INFO (`cancelled "fade in join group" for …: … went from Fade In to Forced O
 A cancelled timer is disabled and dropped by `_run` when it expires, as one
 superseded by a newer fork of the same trigger is.
 
+## Records: what was delivered, and why
+
+Every delivery of events to an appliance gets a record (`home.record.Record`),
+written at the moment the brain knows its cause:
+
+- **the source:** a protocol trigger (performer, trigger, message type), a
+  schedule (name, type, performer), or the web UI. No user is named: a
+  button names none either;
+- **the events, in order,** each with what it did: `changed` the state,
+  `stored` a value, `unchanged`, `ignored` (the state neither reacts to it nor
+  keeps it), or `disabled`;
+- **the state before and after,** the **commands sent**, the **timers armed**
+  (with when they're due and when they're cancelled) and **cancelled**;
+- **`caused_by`:** the id of the record that led to it. A state trigger
+  started by a change delivers with that change's id, a delayed one when its
+  timer fires: `Process` hands the forked timer an `Origin` (the schedule as
+  configured, and the record id). A cron, a sun trigger, a button or a
+  protocol schedule starts a new chain.
+
+The three paths build their record from their own information: the protocol
+trigger's matching triggers, the queue item's `Origin`, or the difference
+between the snapshots for a web UI change (only when the state changed).
+`_schedule_by_appliance_state` adds the timers it arms and cancels.
+
+`Process(my_home, redis_gateway, records_kept)` writes them to
+`home.redis.records.Records`: the Redis streams `records:deliveries` (every
+record) and `records:changes` (a state with another VALUE, or a value of a
+single-state type such as a thermometer). A record's id is its entries' id;
+the streams keep `records_days` days (7 by default, `[project]` section of the
+ini), trimmed on each write. A record that can't be written is logged, and the
+delivery goes on.
+
+Not recorded: the echo filters' disabling and re-enabling of events
+(`disable_events`, `enable_events`), which deliver nothing.
+
 ## Lifecycle
 
 ```python
-process = Process(my_home, redis_gateway)
+process = Process(my_home, redis_gateway, records_kept)
 process.add(knx_gateway)   # repeat for each protocol
 process.run(scheduler)     # blocks until KeyboardInterrupt
 ```
@@ -178,6 +213,10 @@ closes the loop.
 * **One queue, one consumer.** All APScheduler-generated events flow through
   `_queue` and are processed sequentially by `_run`.  This eliminates data
   races between timed events.
+
+* **A protocol message is applied once to each performer listening to it,**
+  however many groups the performer is in (each performer is a group of its
+  own too).
 
 * **Protocol events are processed outside the queue.** `_on_protocol_event` runs
   directly in the gateway callback, so a KNX telegram is reflected in the state
