@@ -26,6 +26,7 @@ class WebUI(object):
     >>> from home.configuration import Configuration
     >>> from home.configuration.build import HomeWithoutSecrets
     >>> from home.configuration.resource import Appliance, Source
+    >>> from home.process.changes import Changes
     >>> from home.process.deliveries import Deliveries
     >>> class Valve:  # a command: plugins have the real ones
     ...     label = "valve"
@@ -51,7 +52,7 @@ class WebUI(object):
     >>> writers = Writers()
     >>> writers.add(Bus())
     >>> deliveries = Deliveries()
-    >>> web_ui = WebUI(my_home, StateReactions(my_home, deliveries), Recorder(Kept()), writers)
+    >>> web_ui = WebUI(my_home, StateReactions(my_home, deliveries, Changes()), Recorder(Kept()), writers)
 
     A snapshot changing nothing isn't recorded; a change is, and the
     performer without triggers sends its commands' messages:

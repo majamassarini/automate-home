@@ -13,6 +13,7 @@ from unittest import mock
 
 import home
 from home.process import Process
+from home.process.changes import Changes
 from home.process.deliveries import Deliveries, Origin
 from home.process.protocol import ProtocolTriggers
 from home.process.recorder import Recorder
@@ -106,6 +107,7 @@ class TestSchedulerTriggers(unittest.IsolatedAsyncioTestCase):
             Recorder(Nowhere()),
             mock.AsyncMock(),
             Writers(),
+            Changes(),
         )
 
     async def test_a_delivery_failing_is_logged_and_the_trigger_forked(self):

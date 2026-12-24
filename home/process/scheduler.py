@@ -11,6 +11,7 @@ from typing import Any
 
 import home
 from home import record as records
+from home.process.changes import Changes
 from home.process.deliveries import Deliveries, Origin
 from home.process.recorder import Recorder
 from home.process.state import StateReactions
@@ -56,8 +57,8 @@ class SchedulerTriggers(object):
     ...         self.records.append(record)
     >>> kept = Kept()
     >>> scheduler_triggers = SchedulerTriggers(
-    ...     deliveries, StateReactions(my_home, deliveries), Recorder(kept),
-    ...     mock.AsyncMock(), Writers())
+    ...     deliveries, StateReactions(my_home, deliveries, Changes()), Recorder(kept),
+    ...     mock.AsyncMock(), Writers(), Changes())
 
     At 21:00 the cron delivers: the record says so, and the timer it arms
     is led to by that record:
@@ -83,6 +84,7 @@ class SchedulerTriggers(object):
         recorder: Recorder,
         redis_gateway: Any,
         writers: Writers,
+        changes: Changes,
     ):
         """
         :param deliveries: the queued deliveries
@@ -90,12 +92,14 @@ class SchedulerTriggers(object):
         :param recorder: makes and keeps the records
         :param redis_gateway: saves and publishes the changed appliances
         :param writers: send the commands' messages
+        :param changes: raised after each delivery: a job fired
         """
         self._deliveries = deliveries
         self._reactions = reactions
         self._recorder = recorder
         self._redis_gateway = redis_gateway
         self._writers = writers
+        self._changes = changes
         self._logger = logging.getLogger(__name__)
 
     async def run(self, scheduler: Any) -> None:
@@ -175,8 +179,8 @@ class SchedulerTriggers(object):
         >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
         >>> my_home.schedule(scheduler, deliveries.schedule)
         >>> scheduler_triggers = SchedulerTriggers(
-        ...     deliveries, StateReactions(my_home, deliveries), Recorder(Nowhere()),
-        ...     mock.AsyncMock(), Writers())
+        ...     deliveries, StateReactions(my_home, deliveries, Changes()), Recorder(Nowhere()),
+        ...     mock.AsyncMock(), Writers(), Changes())
         >>> (in_the_evening,) = my_home.find_scheduler_triggers("in the evening")
         >>> (performer,) = my_home.performers
         >>> sprinkler = my_home.appliances.find("sprinkler")
@@ -220,6 +224,7 @@ class SchedulerTriggers(object):
                 )
             except Exception as e:
                 self._logger.error(e)
+        self._changes.changed()
 
     async def _apply(
         self,

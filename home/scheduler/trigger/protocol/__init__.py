@@ -67,7 +67,7 @@ class Trigger(Parent, BaseTrigger):
         removes this trigger from the scheduler.
 
         Protocol-based triggers are fired manually (via
-        :py:meth:`Process._schedule_by_protocol_trigger`) whenever the
+        :py:meth:`home.process.protocol.ProtocolTriggers.schedule`) whenever the
         matching protocol message arrives; they are not supposed to fire
         on their own.
 

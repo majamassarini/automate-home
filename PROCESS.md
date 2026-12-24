@@ -220,6 +220,28 @@ restored from. Its entries are scored by the time they were saved, so a time
 range reads only the entries in it; a history saved before then is rescored
 once, when the brain starts.
 
+## What is pending
+
+`home.redis.pending.Publisher`, started by the brain, publishes under
+`pending:<node>` (replaced as a whole, its time announced on the channel of
+the same name) what the node has pending (`home.pending.Pending`):
+
+- **the timers** armed by delayed triggers, still enabled: the schedule, the
+  performer and appliance, when it's due, what it delivers, when it's
+  cancelled, and the record that armed it (`caused_by`);
+- **the next runs** of the time schedules (cron, sun, interval, circadian
+  rhythm, date) in the next 24 hours, with what they deliver. State and
+  protocol triggers have none.
+
+`StateReactions` raises `process.changes` (`home.process.changes.Changes`)
+when it arms or cancels a timer, and `SchedulerTriggers` after each delivery
+(a job fired): the publisher then publishes again. The timers are read again
+each time; the runs every ten minutes (a sun trigger logs each run it's
+asked for), the ones gone dropped meanwhile. The runs are asked to a copy of
+each trigger: a circadian rhythm picks its next event when asked. They are read
+one schedule at a time, letting the event loop run between them: a sun
+position trigger (`sunhit`, `sunleft`) takes tens of milliseconds.
+
 Not recorded: the echo filters' disabling and re-enabling of events
 (`disable_events`, `enable_events`), which deliver nothing.
 
