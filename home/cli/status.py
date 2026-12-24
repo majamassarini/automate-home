@@ -12,14 +12,15 @@ The nodes are those of ``configuration.ini`` (``my_node_name``, then
 start. A node's status is:
 
 - ``in sync``: it runs the configuration's revision;
-- ``source ahead``: the configuration changed since the node loaded it.
-  That is normal until the next deploy, or restart;
+- ``source differs``: the node runs another revision. Which is newer,
+  revisions don't say; on the host, the files changed since the node
+  started;
 - ``not published``: Redis holds nothing from it. The brain publishes;
   the other nodes don't yet;
 - ``unreadable``: what it published can't be read, e.g. by another
   version of automate-home.
 
-It exits with 0 even when a node is behind: ``homectl diff`` says what
+It exits with 0 even when a node runs another revision: ``homectl diff`` says what
 differs, and exits with 1 then.
 """
 
@@ -78,5 +79,5 @@ def _row(node: str, client: "redis.Redis", revision: str) -> List[str]:
         published.revision[:12],
         live.loaded(published),
         published.versions.get("automate-home", "-"),
-        "in sync" if published.revision == revision else "source ahead",
+        "in sync" if published.revision == revision else "source differs",
     ]

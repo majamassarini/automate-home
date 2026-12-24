@@ -7,7 +7,8 @@
 ``homectl diff``: what differs between what a node runs (live) and the
 configuration (source), resource by resource.
 
-It reads from live to source: what a deploy would change. A resource
+It reads from live to source: what the node would change if it loaded
+the source. A resource
 only in the source is ``added``, one only live ``removed``, one in both
 but different ``changed``; each comes with a unified diff of its YAML.
 The addresses are compared too. ``--names`` lists only what differs, a
