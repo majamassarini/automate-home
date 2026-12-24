@@ -171,14 +171,16 @@ class Pending:
     >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
     >>> my_home.schedule(scheduler, deliveries.schedule)
 
-    The cron runs at 21:00 each day; the state trigger has no runs:
+    The cron runs at 21:00 each day, in its time zone; the state trigger
+    has no runs:
 
-    >>> rome = datetime.timezone(datetime.timedelta(hours=1))
-    >>> noon = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=rome)
+    >>> (in_the_evening,) = my_home.find_scheduler_triggers("in the evening")
+    >>> noon = datetime.datetime(2026, 12, 24, 12, 0, tzinfo=datetime.timezone.utc)
     >>> runs = Pending.runs_of(scheduler.get_jobs(), deliveries, noon,
     ...                        noon + datetime.timedelta(days=2), 10)
-    >>> [(run.schedule, datetime.datetime.fromtimestamp(run.at, rome).isoformat()) for run in runs]
-    [('in the evening', '2026-12-24T21:00:00+01:00'), ('in the evening', '2026-12-25T21:00:00+01:00')]
+    >>> [(run.schedule, datetime.datetime.fromtimestamp(run.at, in_the_evening.timezone)
+    ...   .strftime("%d %H:%M")) for run in runs]
+    [('in the evening', '24 21:00'), ('in the evening', '25 21:00')]
     >>> [event.name for event in runs[0].deliveries[0].events]
     ['home.appliance.sprinkler.event.forced.Event.On']
 
