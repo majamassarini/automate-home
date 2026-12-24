@@ -15,6 +15,7 @@ from unittest import mock
 
 import home
 from home.record import (
+    matching,
     Cancelled,
     Event,
     Outcome,
@@ -339,3 +340,64 @@ class TestStreams(unittest.IsolatedAsyncioTestCase):
             await Records(client, kept_for=60).write(
                 self.record("1-0", 0.0, True)
             )
+
+    async def test_the_latest_records_newest_first(self):
+        records = Records(Memory().client(), kept_for=600)
+        now = time.time()
+        for i in range(3):
+            await records.write(
+                self.record("{}-0".format(int(now * 1000) + i), now, False)
+            )
+        latest = await records.latest(DELIVERIES, 2)
+        self.assertEqual(
+            ["{}-0".format(int(now * 1000) + i) for i in (2, 1)],
+            [r.id for r in latest],
+        )
+
+    async def test_an_unreadable_record_is_logged_and_skipped(self):
+        memory = Memory()
+        client = memory.client()
+        now = time.time()
+        records = Records(client, kept_for=600)
+        await records.write(
+            self.record("{}-0".format(int(now * 1000)), now, False)
+        )
+        await client.xadd(
+            DELIVERIES,
+            {"record": "{not json"},
+            id="{}-1".format(int(now * 1000)),
+            minid="0-0",
+            approximate=True,
+        )
+        with self.assertLogs("home.redis.records", "ERROR"):
+            found = await records.between(DELIVERIES, now - 1, now + 1)
+        self.assertEqual(1, len(found))
+
+    async def test_nothing_new_after_waiting(self):
+        records = Records(Memory().client(), kept_for=600)
+        self.assertEqual([], await records.after(DELIVERIES, "0-0", block=10))
+
+
+class TestFailures(Records_):
+    async def test_a_record_not_kept_doesnt_stop_the_delivery(self):
+        self.make([])
+        self.process._records = mock.AsyncMock()
+        self.process._records.write.side_effect = ConnectionError("away")
+        with self.assertLogs("home.process", "WARNING"):
+            await self.press(ForcedOn)
+        self.assertEqual("Forced On", self.appliance.state.VALUE)
+
+    def test_a_trigger_failing_to_tell_isnt_matching(self):
+        class Failing:
+            def is_triggered(self, description):
+                raise ValueError("no value in the description")
+
+        performer = mock.Mock(triggers=[Failing()])
+        self.assertEqual([], matching(performer, None))
+
+    def test_a_trigger_without_a_name_is_named_by_its_type(self):
+        class On:
+            pass
+
+        source = ProtocolTrigger.of(home.Performer("p", None, [], []), [On()])
+        self.assertEqual("On", source.trigger)
