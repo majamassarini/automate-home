@@ -17,6 +17,7 @@ from apscheduler.triggers.date import DateTrigger
 
 import home
 from home import record as records
+from home.process.changes import Changes
 from home.process.deliveries import Deliveries, Origin
 
 
@@ -52,7 +53,7 @@ class StateReactions(object):
     >>> my_home = HomeWithoutSecrets(configuration, Path("."))
     >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
     >>> my_home.schedule(scheduler, deliveries.schedule)
-    >>> reactions = StateReactions(my_home, deliveries)
+    >>> reactions = StateReactions(my_home, deliveries, Changes())
 
     Forced on, the sprinkler arms the timer stopping it, and queues the
     delivery closing the window, both led to by the record of the change:
@@ -88,14 +89,16 @@ class StateReactions(object):
     [Cancelled(schedule='stop after a minute', performer='sprinkler commands')]
     """
 
-    def __init__(self, my_home: Any, deliveries: Deliveries):
+    def __init__(self, my_home: Any, deliveries: Deliveries, changes: Changes):
         """
         :param my_home: the home: its performers and their scheduler
             triggers
         :param deliveries: where the deliveries of the state triggers go
+        :param changes: raised when a timer is armed or cancelled
         """
         self._my_home = my_home
         self._deliveries = deliveries
+        self._changes = changes
         self._logger = logging.getLogger(__name__)
 
     async def react(
@@ -142,6 +145,7 @@ class StateReactions(object):
                     record.cancelled.append(
                         records.Cancelled(trigger.name, performer.name)
                     )
+                    self._changes.changed()
                 if not trigger.is_triggered(old_state, new_state):
                     continue
                 if isinstance(
@@ -204,11 +208,8 @@ class StateReactions(object):
         :param performer: the performer the forked triggers deliver to
         :param origin: where their deliveries come from
         """
-        armed = []
-        cancelled_when = None
-        if isinstance(trigger, home.scheduler.trigger.state.delay.Trigger):
-            if trigger.CANCELLED_WHEN is not None:
-                cancelled_when = trigger.CANCELLED_WHEN.name.lower()
+        armed: List[records.Armed] = []
+        cancelled_when = records.cancelled_when(trigger)
         for another_performer, another_trigger in trigger.fork(performer):
             self._my_home.schedule_performer(
                 scheduler,
@@ -225,4 +226,6 @@ class StateReactions(object):
                         cancelled_when,
                     )
                 )
+        if armed:
+            self._changes.changed()
         return armed

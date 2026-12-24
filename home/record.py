@@ -40,7 +40,7 @@ True
 import dataclasses
 import enum
 import functools
-from typing import Any, Dict, Iterable, List, Optional, Union
+from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import home
 from home.appliance import contract
@@ -59,6 +59,27 @@ class Outcome(str, enum.Enum):
     IGNORED = "ignored"
     #: the event is disabled in the state
     DISABLED = "disabled"
+
+
+def named(event: Any) -> Tuple[str, Optional[str]]:
+    """
+    An event's name, as the appliances' contracts write it, and its value
+    as text: with the member for an enum event and no value, the type
+    alone for a valued one.
+
+    >>> import home
+    >>> named(home.appliance.light.event.forced.Event.On)
+    ('home.appliance.light.event.forced.Event.On', None)
+    >>> named(home.appliance.light.event.brightness.Event(40))
+    ('light.event.brightness.Event', '40')
+    """
+    name = contract.name_of(type(event))
+    if isinstance(event, enum.Enum):
+        return "{}.{}".format(name, event.name), None
+    if isinstance(event, home.appliance.event.Int):  # Float, Str too
+        return name, str(event.value)
+    # a sensor's plain value, e.g. a thermometer's float
+    return name, str(event)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -86,14 +107,8 @@ class Event:
     @classmethod
     def of(cls, event: Any, old_state: Any, new_state: Any) -> "Event":
         """The event, with what it did taking old_state to new_state."""
-        name = contract.name_of(type(event))
-        done = outcome(event, old_state, new_state)
-        if isinstance(event, enum.Enum):
-            return cls("{}.{}".format(name, event.name), None, done)
-        if isinstance(event, home.appliance.event.Int):  # Float, Str too
-            return cls(name, str(event.value), done)
-        # a sensor's plain value, e.g. a thermometer's float
-        return cls(name, str(event), done)
+        name, value = named(event)
+        return cls(name, value, outcome(event, old_state, new_state))
 
     @classmethod
     def each(cls, events: Iterable[Any], old_state: Any) -> List["Event"]:
@@ -259,6 +274,24 @@ def schedule_type(trigger: Any) -> str:
     'state.entering.delay'
     """
     return type(trigger).__module__.replace("home.scheduler.trigger.", "", 1)
+
+
+def cancelled_when(schedule: Any) -> Optional[str]:
+    """
+    When a timer schedule armed is cancelled before it's due: "exiting"
+    (the appliance leaves the schedule's state), "entering" (it enters it
+    again), or None.
+
+    >>> import home
+    >>> cancelled_when(home.scheduler.trigger.state.entering.delay.Trigger("t", [], "On", 5))
+    'exiting'
+    >>> print(cancelled_when(home.scheduler.trigger.cron.Trigger("t", [], hour=21)))
+    None
+    """
+    if isinstance(schedule, home.scheduler.trigger.state.delay.Trigger):
+        if schedule.CANCELLED_WHEN is not None:
+            return schedule.CANCELLED_WHEN.name.lower()
+    return None
 
 
 @dataclasses.dataclass(frozen=True)

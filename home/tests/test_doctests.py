@@ -42,8 +42,11 @@ import home.redis.gateway.client.appliance
 import home.redis.gateway.client.storage
 import home.redis.history
 import home.redis.memory
+import home.redis.pending
 import home.record
+import home.pending
 import home.process
+import home.process.changes
 import home.process.deliveries
 import home.process.protocol
 import home.process.recorder
@@ -215,8 +218,11 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.redis.gateway.client.storage))
     tests.addTests(doctest.DocTestSuite(home.redis.history))
     tests.addTests(doctest.DocTestSuite(home.redis.memory))
+    tests.addTests(doctest.DocTestSuite(home.redis.pending))
     tests.addTests(doctest.DocTestSuite(home.record))
+    tests.addTests(doctest.DocTestSuite(home.pending))
     tests.addTests(doctest.DocTestSuite(home.process))
+    tests.addTests(doctest.DocTestSuite(home.process.changes))
     tests.addTests(doctest.DocTestSuite(home.process.deliveries))
     tests.addTests(doctest.DocTestSuite(home.process.protocol))
     tests.addTests(doctest.DocTestSuite(home.process.recorder))

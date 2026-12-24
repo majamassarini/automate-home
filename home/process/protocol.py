@@ -55,10 +55,11 @@ class ProtocolTriggers(object):
     ...     async def write(self, record):
     ...         print(record.source.trigger, ":", record.old_state, "->", record.new_state,
     ...               [(event.name, event.outcome.value) for event in record.events])
+    >>> from home.process.changes import Changes
     >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
     >>> my_home.schedule(scheduler, deliveries.schedule)
     >>> protocol_triggers = ProtocolTriggers(
-    ...     my_home, deliveries, StateReactions(my_home, deliveries),
+    ...     my_home, deliveries, StateReactions(my_home, deliveries, Changes()),
     ...     Recorder(Kept()), mock.AsyncMock(), Writers())
 
     The press is recorded, with the button as its source:

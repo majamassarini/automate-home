@@ -22,6 +22,7 @@ messages.
 import asyncio
 import logging
 
+from home.process.changes import Changes
 from home.process.deliveries import Deliveries, Origin
 from home.process.protocol import ProtocolTriggers
 from home.process.recorder import Recorder
@@ -69,9 +70,10 @@ class Process(object):
         """
         self._redis_gateway = redis_gateway
         self.deliveries = Deliveries()
+        self.changes = Changes()
         self.writers = Writers()
         recorder = Recorder(records_kept)
-        self.reactions = StateReactions(my_home, self.deliveries)
+        self.reactions = StateReactions(my_home, self.deliveries, self.changes)
         reactions = self.reactions
         self.protocol_triggers = ProtocolTriggers(
             my_home,
@@ -82,7 +84,12 @@ class Process(object):
             self.writers,
         )
         self.scheduler_triggers = SchedulerTriggers(
-            self.deliveries, reactions, recorder, redis_gateway, self.writers
+            self.deliveries,
+            reactions,
+            recorder,
+            redis_gateway,
+            self.writers,
+            self.changes,
         )
         self.web_ui = WebUI(my_home, reactions, recorder, self.writers)
         self._logger = logging.getLogger(__name__)

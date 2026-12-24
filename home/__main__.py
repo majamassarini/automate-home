@@ -16,6 +16,7 @@ import requests.exceptions
 import home
 import home.redis.configuration
 import home.redis.history
+import home.redis.pending
 import home.redis.records
 import redis.asyncio
 
@@ -185,4 +186,18 @@ if __name__ == "__main__":
 
     scheduler = AsyncIOScheduler()
     my_home.schedule(scheduler, process.schedule)
+    # what this node has pending, for the web UI (homino#203)
+    pending = home.redis.pending.Publisher(
+        redis.asyncio.Redis(
+            host=options.redis_host,
+            port=int(options.redis_port),
+            decode_responses=True,
+        ),
+        options.my_node_name,
+        scheduler,
+        process.deliveries,
+        process.changes,
+        home.redis.pending.Horizon(24.0, 24, 600.0),
+    )
+    publishing_pending = loop.create_task(pending.run(), name="pending")
     process.run(scheduler)
