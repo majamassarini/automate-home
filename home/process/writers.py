@@ -76,6 +76,17 @@ class Writers(object):
                 )
 
     async def disconnect(self) -> None:
-        """Disconnect every gateway."""
+        """
+        Disconnect every gateway.
+
+        >>> import asyncio
+        >>> class Bus:
+        ...     async def disconnect(self):
+        ...         print("disconnected")
+        >>> writers = Writers()
+        >>> writers.add(Bus())
+        >>> asyncio.run(writers.disconnect())
+        disconnected
+        """
         for protocol in self._protocols:
             await protocol.disconnect()
