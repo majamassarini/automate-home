@@ -263,8 +263,9 @@ class TestLiveReads(Live):
             ),
             lines[0],
         )
+        # as written: the order homectl get gives from the files
         self.assertEqual(
-            ["turn sonos off after 1 hours", "wake up"],
+            ["wake up", "turn sonos off after 1 hours"],
             [line.split("  ")[0] for line in lines[2:]],
         )
 

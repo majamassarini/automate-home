@@ -49,7 +49,7 @@ import json
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import home
 from home.appliance import contract
@@ -124,18 +124,53 @@ class Published:
         )
 
     def configuration(self) -> Configuration:
-        """The configuration the node loaded, rebuilt by the loader's own
+        """
+        The configuration the node loaded, rebuilt by the loader's own
         reader: its revision is the published one, unless the record
-        was tampered with."""
+        was tampered with.
+
+        The resources come in the order the node read them, file after
+        file and line after line, as the loader gives them: an appliance's
+        performers are listed as they are written.
+
+        >>> from home.configuration.resource import Appliance, Performer
+        >>> configuration = Configuration(addresses={})
+        >>> configuration.add(Appliance("luce", "light", "Lights", [], [],
+        ...                             Source("luci.yaml", 1)))
+        >>> for name, line in (("pulsante luce", 5), ("comando luce", 11)):
+        ...     configuration.add(Performer(name, "luce", [], [], [],
+        ...                                 Source("luci.yaml", line)))
+        >>> published = Published.of(configuration, Path("/srv/my-home"),
+        ...     "brain", datetime.datetime(2026, 12, 24, 8,
+        ...                                tzinfo=datetime.timezone.utc))
+        >>> [r["name"] for r in published.resources if r["kind"] == "performer"]
+        ['comando luce', 'pulsante luce']
+        >>> [p.name for p in published.configuration().performers_of("luce")]
+        ['pulsante luce', 'comando luce']
+        """
         configuration = Configuration(_unplain(self.addresses))
-        for resource in self.resources:
-            path, line = self.sources.get(
-                "{}/{}".format(resource["kind"], resource["name"]),
-                [self.key, 0],
+        for source, resource in sorted(
+            self._with_sources(), key=lambda item: _read_before(item[0])
+        ):
+            add_resource(
+                configuration,
+                source or Source(self.key, 0),
+                _unplain(resource),
             )
-            add_resource(configuration, Source(path, line), _unplain(resource))
         configuration.check()
         return configuration
+
+    def _with_sources(self) -> List[Tuple[Optional[Source], Dict[str, Any]]]:
+        """Each resource, with where the node read it, when it says."""
+        found = []
+        for resource in self.resources:
+            where = self.sources.get(
+                "{}/{}".format(resource["kind"], resource["name"])
+            )
+            found.append(
+                (Source(where[0], where[1]) if where else None, resource)
+            )
+        return found
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, ensure_ascii=False)
@@ -231,3 +266,11 @@ def _unplain(value: Any) -> Any:
     if isinstance(value, list):
         return [_unplain(item) for item in value]
     return value
+
+
+def _read_before(source: Optional[Source]) -> Tuple[bool, str, int]:
+    """The order the loader reads resources in: by file, then by line; one
+    without a source last."""
+    if source is None:
+        return (True, "", 0)
+    return (False, source.path, source.line)
