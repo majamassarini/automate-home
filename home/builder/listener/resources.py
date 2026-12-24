@@ -25,6 +25,7 @@ import redis.asyncio as aioredis
 
 from home import builder
 from home.builder.listener.brain import Brain
+from home.configuration.configuration import Configuration
 from home.configuration.published import Published, fingerprints, versions
 from home.performer import Performer
 from home import redis
@@ -173,7 +174,8 @@ class BrainResources(_Homes):
     holds it sees the new ones, and the listener's ``on_loaded`` is
     awaited to start the new gateway's tasks and to tell its users. The
     listener then publishes the revision it runs, under its own node, for
-    ``homectl status``.
+    ``homectl status``: in the background, as the contract fingerprints
+    it carries take seconds to compute.
 
     A web server following the brain. Its Redis is in memory
     (:mod:`home.redis.memory`), and it listens to no other node, so
@@ -226,11 +228,13 @@ class BrainResources(_Homes):
     ...     await loaded.wait()
     ...     print("now:", ws.published.revision == second.revision)
     ...
-    ...     # and publishes the revision it runs, for homectl status
-    ...     record = await OnMemory.memory.client().get("config:ws")
-    ...     while Published.from_json(record).revision != second.revision:
-    ...         await asyncio.sleep(0.01)
+    ...     # and publishes the revision it runs, for homectl status, in
+    ...     # the background: it may not be there yet
+    ...     async def runs():
     ...         record = await OnMemory.memory.client().get("config:ws")
+    ...         return record and Published.from_json(record).revision
+    ...     while await runs() != second.revision:
+    ...         await asyncio.sleep(0.01)
     ...     print("config:ws runs the brain's revision")
     ...     await ws.stop()
     >>> asyncio.run(example())
@@ -269,6 +273,7 @@ class BrainResources(_Homes):
         self._brain = Brain(self._connect, brain_node)
         self._published: Optional[Published] = None
         self._following: Optional[asyncio.Task] = None
+        self._publishing: Optional[asyncio.Task] = None
         self.logger = logging.getLogger(__name__)
         self.json_encoder = redis.gateway.serialization.Encoder
 
@@ -297,11 +302,13 @@ class BrainResources(_Homes):
         )
 
     async def stop(self) -> None:
-        """Stop following the brain, and the gateway's tasks."""
-        if self._following is not None:
-            self._following.cancel()
-            await asyncio.gather(self._following, return_exceptions=True)
-            self._following = None
+        """Stop following the brain, publishing, and the gateway's
+        tasks."""
+        for task in (self._following, self._publishing):
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        self._following = self._publishing = None
         if self._published is not None:
             await self._redis_gateway.close()
 
@@ -328,7 +335,11 @@ class BrainResources(_Homes):
         """
         Build the homes and a gateway from a configuration, connect it,
         put them in place of the old ones, await ``on_loaded``, close the
-        old gateway, and publish the revision this listener runs.
+        old gateway, and start publishing the revision this listener runs.
+
+        Publishing is a task: the contract fingerprints it carries take
+        seconds to compute, and the listener doesn't wait for them to
+        serve. A newer revision cancels the publishing of an older one.
         """
         myhome, brain_home = self._homes(published)
         gateway = self._gateway(myhome)
@@ -345,7 +356,12 @@ class BrainResources(_Homes):
                 published.revision[:12], published.key
             )
         )
-        await self._publish(published)
+        if self._publishing is not None:
+            self._publishing.cancel()
+        self._publishing = asyncio.get_running_loop().create_task(
+            self._publish(published, brain_home.configuration),
+            name="publish the revision {} runs".format(self._my_node_name),
+        )
 
     def _homes(self, published: Published):
         if self._secrets is None:
@@ -367,12 +383,12 @@ class BrainResources(_Homes):
             self._other_nodes_names,
         )
 
-    async def _publish(self, published: Published) -> None:
+    async def _publish(
+        self, published: Published, configuration: Configuration
+    ) -> None:
         """Publish, under this listener's node, the revision it runs, with
         its own automate-home's versions and contract fingerprints."""
-        contracts = await asyncio.to_thread(
-            fingerprints, self._brain_home.configuration
-        )
+        contracts = await asyncio.to_thread(fingerprints, configuration)
         record = dataclasses.replace(
             published,
             node=self._my_node_name,

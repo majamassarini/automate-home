@@ -9,6 +9,7 @@ in-memory Redis."""
 import asyncio
 import datetime
 import json
+import threading
 import unittest
 from unittest import mock
 
@@ -318,7 +319,27 @@ class TestBrainResources(unittest.IsolatedAsyncioTestCase):
             ) as logs,
         ):
             await self.resources.start(self.on_loaded)
+            await self.resources._publishing
         self.assertIn("could not publish the revision ws runs", logs.output[0])
+
+    async def test_it_serves_before_its_revision_is_published(self):
+        await self.publish(ALL)
+        computing = threading.Event()
+
+        def slow_fingerprints(configuration):
+            computing.wait(5)
+            return {}
+
+        with mock.patch(
+            "home.builder.listener.resources.fingerprints",
+            side_effect=slow_fingerprints,
+        ):
+            await asyncio.wait_for(self.resources.start(self.on_loaded), 2)
+            self.assertEqual(1, len(self.loads))
+            self.assertNotIn("config:ws", self.store.values)
+            computing.set()
+            await self.resources._publishing
+        self.assertIn("config:ws", self.store.values)
 
 
 class TestGatewayClose(unittest.IsolatedAsyncioTestCase):
