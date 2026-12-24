@@ -244,6 +244,16 @@ class ScheduleSending:
         >>> ScheduleSending(fade, "players", Delivery((), When.ENTERING,
         ...     state="Fade In")).when()
         "on entering 'Fade In'"
+
+        A delayed delivery still pending is cancelled when the appliance
+        leaves the state (or, for a delay on leaving it, enters it again):
+
+        >>> ScheduleSending(fade, "players", Delivery((), When.ENTERING,
+        ...     state="Fade In", after=8, cancelled_when=When.EXITING)).when()
+        "8 s after entering 'Fade In', unless it leaves 'Fade In' first"
+        >>> ScheduleSending(fade, "players", Delivery((), When.EXITING,
+        ...     state="Fade In", after=8, cancelled_when=When.ENTERING)).when()
+        "8 s after leaving 'Fade In', unless it enters 'Fade In' again first"
         """
         delivery = self.delivery
         state = repr(delivery.state)
@@ -279,7 +289,12 @@ class ScheduleSending:
         if delivery.when is When.IN_TURN:
             words = ", ".join(filter(None, [words, "in turn"]))
         if delivery.when is When.ENTERING_FOR_ITS_DURATION:
-            words = "when {} has lasted its duration".format(state)
+            # lasting its duration already says it stays in the state
+            return "when {} has lasted its duration".format(state)
+        if delivery.cancelled_when is When.EXITING:
+            words += ", unless it leaves {} first".format(state)
+        elif delivery.cancelled_when is When.ENTERING:
+            words += ", unless it enters {} again first".format(state)
         return words
 
     def data(self) -> Dict[str, Any]:
@@ -294,6 +309,8 @@ class ScheduleSending:
             found["state"] = self.delivery.state
         if self.delivery.after:
             found["after"] = self.delivery.after
+        if self.delivery.cancelled_when is not None:
+            found["cancelled_when"] = self.delivery.cancelled_when.name.lower()
         found["source"] = self.source
         return found
 

@@ -60,7 +60,7 @@ class Delivery:
     >>> import home
     >>> off = home.appliance.light.event.forced.Event.Off
     >>> Delivery((off,), When.ENTERING, state="On", after=60)
-    Delivery(events=(<Event.Off: 'Off'>,), when=<When.ENTERING: 'when the appliance enters the state'>, action=<Action.NOTIFY: 'notifies'>, state='On', after=60, armed_by=(), to=None)
+    Delivery(events=(<Event.Off: 'Off'>,), when=<When.ENTERING: 'when the appliance enters the state'>, action=<Action.NOTIFY: 'notifies'>, state='On', after=60, armed_by=(), to=None, cancelled_when=None)
     """
 
     #: the events, in the order they are notified
@@ -78,3 +78,9 @@ class Delivery:
     #: the performers it goes to, when they aren't those the trigger is
     #: scheduled for (a protocol.timer's later events)
     to: Optional[Any] = None
+    #: a delayed delivery still pending is cancelled when the appliance
+    #: does this with :py:attr:`state`: a delay started on entering a
+    #: state is cancelled when the appliance leaves it (:py:attr:`When.EXITING`),
+    #: one started on leaving it when the appliance enters it again
+    #: (:py:attr:`When.ENTERING`)
+    cancelled_when: Optional[When] = None

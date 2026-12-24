@@ -145,6 +145,20 @@ All matching triggers are pushed onto `_queue` for `_run` to process.
 Delayed variants (e.g. `state.entering.delay.duration.Trigger`) also call
 `_schedule_by_trigger_fork` to register a one-shot timer with APScheduler.
 
+A pending timer belongs to the visit of the state that started it. Before
+looking for triggers to fire, `_schedule_by_appliance_state` cancels the timer
+of every delayed state trigger whose visit the change ends, and logs it at
+INFO (`cancelled "fade in join group" for …: … went from Fade In to Forced Off`):
+
+| Trigger | Its pending timer is cancelled when the appliance |
+|---|---|
+| `state.delay`, `state.entering.delay`, `state.entering.delay.duration` | leaves the state |
+| `state.exiting.delay` | enters the state again |
+| `state.entering.delay.enable_events` | never: the events it re-enables would stay disabled for good |
+
+A cancelled timer is disabled and dropped by `_run` when it expires, as one
+superseded by a newer fork of the same trigger is.
+
 ## Lifecycle
 
 ```python

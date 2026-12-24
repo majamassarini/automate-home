@@ -25,7 +25,9 @@ class Trigger(delay.Trigger):
     duration is part of their configuration rather than a fixed constant.
     If the appliance enters the same state again before the timer expires,
     the previous pending trigger is disabled and a new timer is started
-    with the duration of the new state.
+    with the duration of the new state. If it leaves the state before
+    the timer expires, the timer is cancelled: a sprinkler forced off and
+    forced on again isn't stopped by the timer of its first run.
     """
 
     def __init__(self, name: str, events: Iterable[home.Event], state: str):
@@ -66,5 +68,6 @@ class Trigger(delay.Trigger):
                 When.ENTERING_FOR_ITS_DURATION,
                 self.ACTION,
                 state=self._state,
+                cancelled_when=self.CANCELLED_WHEN,
             )
         ]

@@ -143,7 +143,9 @@ performer reached through two links receives the events twice, and
 
 The order in which different performers receive the same events is not
 defined. Only the commands inside one performer are ordered. When
-one performer must act after another, use a `state.entering.delay` schedule.
+one performer must act after another, use a `state.entering.delay` schedule:
+if the appliance leaves the state before the delay, the second performer isn't
+reached (see `PROCESS.md`, "State-trigger evaluation").
 
 ### Two ways to reach a performer, each with one meaning
 

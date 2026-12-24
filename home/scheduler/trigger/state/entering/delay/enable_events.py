@@ -66,6 +66,10 @@ class Trigger(Parent):
     short grace period, so that spurious echoes from the bus are ignored
     while legitimate commands are still accepted afterwards.
 
+    Unlike the other delayed state triggers, its timer is **not**
+    cancelled when the appliance leaves the state: the events would stay
+    disabled for good.
+
     >>> import home
     >>> off = home.appliance.sound.player.state.off.State()
     >>> fade_in = home.appliance.sound.player.state.fade_in.State()
@@ -75,6 +79,9 @@ class Trigger(Parent):
     """
 
     ACTION = Action.ENABLE
+    #: never cancelled: leaving the state before the timeout must not leave
+    #: the events disabled for good
+    CANCELLED_WHEN = None
 
     def __init__(
         self,
