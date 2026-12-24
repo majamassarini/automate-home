@@ -21,9 +21,12 @@ class Trigger(delay.Trigger):
 
     If the appliance exits the same state again before the timer expires,
     the previous pending trigger is disabled and a new timer is started.
+    If it enters the state again before the timer expires, the timer is
+    cancelled: its events are never delivered.
     """
 
     WHEN = When.EXITING
+    CANCELLED_WHEN = When.ENTERING
 
     def is_triggered(
         self, old_state: home.appliance.State, new_state: home.appliance.State

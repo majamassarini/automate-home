@@ -110,16 +110,25 @@ class Delay:
         result.append((performer, self._last_resettable_trigger[name]))
         return result
 
-    def cancel(self, performer: home.Performer) -> None:
+    def cancel(self, performer: home.Performer) -> bool:
         """
         Disable the pending forked trigger for *performer*, if any, so
         that its events are never delivered.
 
         :param performer: the performer whose pending timer is cancelled
+        :return: whether a timer was still pending: not one that has
+            already fired, or was disabled before
         """
         name = self._resettable_trigger_name(performer)
-        if name in self._last_resettable_trigger:
-            self._last_resettable_trigger.pop(name).disable()
+        if name not in self._last_resettable_trigger:
+            return False
+        forked = self._last_resettable_trigger.pop(name)
+        pending = (
+            forked.is_enabled
+            and forked.run_date > datetime.datetime.now(forked.run_date.tzinfo)
+        )
+        forked.disable()
+        return pending
 
     def _resettable_trigger_name(self, performer: home.Performer) -> str:
         return "date.resettable.Trigger for parent trigger {} and performer {}".format(

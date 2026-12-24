@@ -253,7 +253,15 @@ class TestState(unittest.TestCase):
         trigger = state.delay.Trigger("stays", [Off], "On", 60)
         self.assertEqual(
             trigger.deliveries(),
-            [Delivery((Off,), When.STAYING, state="On", after=60)],
+            [
+                Delivery(
+                    (Off,),
+                    When.STAYING,
+                    state="On",
+                    after=60,
+                    cancelled_when=When.EXITING,
+                )
+            ],
         )
         self.assertEqual(list(trigger.events), [])
         self.assertEqual(forked_events(trigger), [(Off,)])
@@ -262,7 +270,15 @@ class TestState(unittest.TestCase):
         trigger = state.entering.delay.Trigger("enters", [Off], "On", 60)
         self.assertEqual(
             trigger.deliveries(),
-            [Delivery((Off,), When.ENTERING, state="On", after=60)],
+            [
+                Delivery(
+                    (Off,),
+                    When.ENTERING,
+                    state="On",
+                    after=60,
+                    cancelled_when=When.EXITING,
+                )
+            ],
         )
         self.assertEqual(forked_events(trigger), [(Off,)])
 
@@ -270,14 +286,29 @@ class TestState(unittest.TestCase):
         trigger = state.exiting.delay.Trigger("leaves", [Off], "On", 60)
         self.assertEqual(
             trigger.deliveries(),
-            [Delivery((Off,), When.EXITING, state="On", after=60)],
+            [
+                Delivery(
+                    (Off,),
+                    When.EXITING,
+                    state="On",
+                    after=60,
+                    cancelled_when=When.ENTERING,
+                )
+            ],
         )
 
     def test_waiting_for_the_state_duration(self):
         trigger = state.entering.delay.duration.Trigger("lasts", [Off], "On")
         self.assertEqual(
             trigger.deliveries(),
-            [Delivery((Off,), When.ENTERING_FOR_ITS_DURATION, state="On")],
+            [
+                Delivery(
+                    (Off,),
+                    When.ENTERING_FOR_ITS_DURATION,
+                    state="On",
+                    cancelled_when=When.EXITING,
+                )
+            ],
         )
 
     def test_disabling_events_on_entering(self):

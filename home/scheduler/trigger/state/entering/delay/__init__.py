@@ -21,6 +21,10 @@ class Trigger(delay.Trigger):
 
     If the appliance enters the same state again before the timer expires,
     the previous pending trigger is disabled and a new timer is started.
+    If it leaves the state before the timer expires, the timer is
+    cancelled: its events are never delivered, e.g. a group join 5 s
+    after entering *Fade In* doesn't happen once the player has been
+    forced off.
 
     >>> import home
     >>> off = home.appliance.sound.player.state.off.State()

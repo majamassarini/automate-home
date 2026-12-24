@@ -103,6 +103,12 @@ class Process(object):
 
         All other state triggers are enqueued for ``_run`` to process.
 
+        A delayed state trigger whose timer is pending for a performer of
+        *appliance* has that timer cancelled when the change ends the
+        visit of its state (the appliance left the state an entering delay
+        was started for, or entered again the one an exiting delay was
+        started for): its events are never delivered.
+
         :param scheduler: the APScheduler instance used to register forked jobs
         :param appliance: the appliance whose state just changed
         :param old_state: the appliance state before the change
@@ -116,6 +122,9 @@ class Process(object):
                     scheduler_trigger.type
                     == home.scheduler.trigger.state.Trigger.type
                 ):
+                    self._cancel_if_its_state_ended(
+                        scheduler_trigger, performer, old_state, new_state
+                    )
                     if scheduler_trigger.is_triggered(old_state, new_state):
                         if isinstance(
                             scheduler_trigger,
@@ -135,6 +144,31 @@ class Process(object):
                             self._schedule_by_trigger_fork(
                                 scheduler, scheduler_trigger, performer
                             )
+
+    def _cancel_if_its_state_ended(
+        self, trigger, performer, old_state, new_state
+    ):
+        """
+        Cancel the timer *trigger* has pending for *performer* when the
+        state change ends the visit of its state.
+
+        :param trigger: a state scheduler trigger of *performer*
+        :param performer: the performer the timer would deliver to
+        :param old_state: the appliance state before the change
+        :param new_state: the appliance state after the change
+        """
+        if not isinstance(trigger, home.scheduler.trigger.state.delay.Trigger):
+            return
+        if trigger.ends(old_state, new_state) and trigger.cancel(performer):
+            self._logger.info(
+                'cancelled "{}" for {}: {} went from {} to {}'.format(
+                    trigger.name,
+                    performer.name,
+                    performer.appliance.name,
+                    old_state.VALUE,
+                    new_state.VALUE,
+                )
+            )
 
     def _schedule_by_trigger_fork(self, scheduler, trigger, performer):
         """
