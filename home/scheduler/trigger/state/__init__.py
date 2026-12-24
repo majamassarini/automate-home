@@ -78,7 +78,7 @@ class Trigger(Parent, BaseTrigger):
         removes this trigger from the scheduler.
 
         State-based triggers are fired manually (via
-        :py:meth:`Process._schedule_by_appliance_state`) whenever the
+        :py:meth:`home.process.state.StateReactions.react`) whenever the
         appliance state changes; they are not supposed to fire on their own.
         """
         timedelta = datetime.timedelta(

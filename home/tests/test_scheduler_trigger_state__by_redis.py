@@ -50,7 +50,7 @@ class TestSchedulerTriggerState(TestCase):
                 new_appliance = home.appliance.light.Appliance(
                     "light1", [home.appliance.light.event.forced.Event.On]
                 )
-                await tc.process._on_appliance_updated_by_redis(
+                await tc.process.web_ui.on_appliance_updated(
                     tc.scheduler, new_appliance
                 )
 

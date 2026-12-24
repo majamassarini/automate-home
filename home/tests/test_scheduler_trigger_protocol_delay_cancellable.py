@@ -116,7 +116,9 @@ class TestPresenceBackBeforeTheDelayedOff(TestCase):
                 tc.scheduler.shutdown()
 
             async def _send(self, trigger):
-                await tc.process._on_protocol_event(tc.scheduler, trigger)
+                await tc.process.protocol_triggers.on_event(
+                    tc.scheduler, trigger
+                )
                 await asyncio.sleep(0.1)
 
             async def test_sensor(self):
