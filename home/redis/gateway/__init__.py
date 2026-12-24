@@ -60,8 +60,26 @@ class Gateway(object):
         await self._pubsub_connection.disconnect()
 
     async def close(self):
-        """Stop the tasks :meth:`create_tasks` started and disconnect: for
-        a listener replacing its gateway with one for a new configuration."""
+        """
+        Stop the tasks :meth:`create_tasks` started and disconnect: for
+        a listener replacing its gateway with one for a new configuration.
+
+        >>> import home
+        >>> from home.redis.gateway import client, serialization
+        >>> async def example():
+        ...     gateway = Gateway(
+        ...         "redis", 6379, serialization.Encoder,
+        ...         serialization.Decoder().run, home.appliance.Collection(), [],
+        ...         client.storage.Stub, client.pubsub.Stub, "ws", [])
+        ...     await gateway.connect()
+        ...     gateway.create_tasks(asyncio.get_running_loop(), None, None)
+        ...     tasks = list(gateway._tasks)
+        ...     await gateway.close()
+        ...     print([task.get_name() for task in tasks],
+        ...           [task.cancelled() for task in tasks])
+        >>> asyncio.run(example())
+        ['Redis pubsub dispatch'] [True]
+        """
         for task in self._tasks:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)

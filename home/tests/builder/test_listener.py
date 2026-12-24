@@ -18,6 +18,7 @@ import home
 from home.builder.listener.brain import Brain
 from home.configuration import load
 from home.configuration.published import Published
+from home.redis.memory import Memory, PubSub
 from home.tests.configuration.test_configuration import (
     ConfigurationDirectory,
 )
@@ -63,62 +64,6 @@ def latitude(resources):
     return str(alba._observer.lat)
 
 
-class Store(object):
-    """What the clients of one in-memory Redis share."""
-
-    def __init__(self):
-        self.values = {}
-        self.channels = {}
-        self.failures = 0  # the next clients failing to subscribe
-
-    def client(self):
-        return FakeRedis(self)
-
-
-class FakeRedis(object):
-    def __init__(self, store):
-        self._store = store
-
-    async def get(self, key):
-        return self._store.values.get(key)
-
-    async def set(self, key, value):
-        self._store.values[key] = value
-
-    async def publish(self, channel, data):
-        for queue in self._store.channels.get(channel, []):
-            queue.put_nowait({"type": "message", "data": data})
-
-    def pubsub(self):
-        return FakePubSub(self._store)
-
-    async def aclose(self):
-        pass
-
-
-class FakePubSub(object):
-    def __init__(self, store):
-        self._store = store
-        self._queue = asyncio.Queue()
-        self._channels = []
-
-    async def subscribe(self, channel):
-        if self._store.failures:
-            self._store.failures -= 1
-            raise aioredis.ConnectionError("Error 111 connecting")
-        self._store.channels.setdefault(channel, []).append(self._queue)
-        self._channels.append(channel)
-        self._queue.put_nowait({"type": "subscribe", "data": 1})
-
-    async def listen(self):
-        while True:
-            yield await self._queue.get()
-
-    async def aclose(self):
-        for channel in self._channels:
-            self._store.channels[channel].remove(self._queue)
-
-
 class FakeGateway(object):
     """The Redis gateway of a listener, recording what is done with it."""
 
@@ -154,7 +99,7 @@ class Configurations(object):
 
 class TestBrain(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.store = Store()
+        self.store = Memory()
         self.brain = Brain(self.store.client, "brain", retry_seconds=0)
         self.revisions = self.brain.revisions()
         self.first = Configurations(self).published(ALL)
@@ -203,8 +148,18 @@ class TestBrain(unittest.IsolatedAsyncioTestCase):
 
     async def test_redis_going_away(self):
         await self.publish(self.first)
-        self.store.failures = 2
-        with self.assertLogs("home.builder.listener.brain", "ERROR") as logs:
+        subscribe = PubSub.subscribe
+        failures = [aioredis.ConnectionError("Error 111 connecting")] * 2
+
+        async def failing_twice(pubsub, channel):
+            if failures:
+                raise failures.pop()
+            await subscribe(pubsub, channel)
+
+        with (
+            mock.patch.object(PubSub, "subscribe", failing_twice),
+            self.assertLogs("home.builder.listener.brain", "ERROR") as logs,
+        ):
             self.assertEqual(self.first, await self.next())
         self.assertEqual(2, len(logs.output))
         self.assertIn("lost Redis following config:brain", logs.output[0])
@@ -212,7 +167,7 @@ class TestBrain(unittest.IsolatedAsyncioTestCase):
 
 class TestBrainResources(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.store = Store()
+        self.store = Memory()
         self.configurations = Configurations(self)
         self.secrets = ConfigurationDirectory({})
         self.addCleanup(self.secrets.cleanup)
