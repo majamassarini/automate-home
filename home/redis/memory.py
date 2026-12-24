@@ -6,8 +6,9 @@
 """
 An in-memory Redis, for examples and tests: the few commands of
 ``redis.asyncio.Redis`` (``decode_responses=True``) that publishing and
-following a configuration send, and that the brain's records
-(:mod:`home.redis.records`) send to their streams. Every client of one :class:`Memory`
+following a configuration send, that the brain's records
+(:mod:`home.redis.records`) send to their streams, and that the
+appliances' history (:mod:`home.redis.history`) sends to its sorted sets. Every client of one :class:`Memory`
 shares its keys and channels.
 
 >>> import asyncio
@@ -40,6 +41,7 @@ class Memory(object):
         self.values: Dict[str, str] = {}
         self.channels: Dict[str, List["asyncio.Queue[Dict[str, Any]]"]] = {}
         self.streams: Dict[str, List[Tuple[str, Dict[str, str]]]] = {}
+        self.sorted_sets: Dict[str, Dict[str, float]] = {}
         self.added = asyncio.Event()
 
     def client(self) -> "Client":
@@ -230,6 +232,125 @@ class Client(object):
                 answer.append((name, after))
         return answer
 
+    async def zadd(self, name: str, mapping: Dict[str, float]) -> int:
+        """
+        Add each member of mapping to the sorted set name with its score,
+        or give it the new score; how many members are new.
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"b": 2.0, "a": 1.0}))
+        2
+        >>> asyncio.run(client.zadd("history", {"a": 3.0}))
+        0
+        >>> asyncio.run(client.zrange("history", 0, -1))
+        ['b', 'a']
+        """
+        members = self._memory.sorted_sets.setdefault(name, {})
+        new = len([member for member in mapping if member not in members])
+        members.update(mapping)
+        return new
+
+    async def zrange(self, name: str, start: int, end: int) -> List[str]:
+        """
+        The members of the sorted set name from rank start to rank end,
+        both included, lowest score first; a negative rank counts from
+        the end.
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"a": 1.0, "b": 2.0, "c": 3.0}))
+        3
+        >>> asyncio.run(client.zrange("history", -2, -1))
+        ['b', 'c']
+        >>> asyncio.run(client.zrange("nothing", 0, -1))
+        []
+        """
+        ordered = self._ordered(name)
+        stop = len(ordered) + end + 1 if end < 0 else end + 1
+        first = max(len(ordered) + start, 0) if start < 0 else start
+        return ordered[first:stop]
+
+    async def zrangebyscore(self, name: str, min: Any, max: Any) -> List[str]:
+        """
+        The members of the sorted set name scored from min to max, lowest
+        first. A bound is a number, ``"-inf"``, ``"+inf"``, or ``"(n"`` to
+        leave n out.
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"a": 1.0, "b": 2.0, "c": 3.0}))
+        3
+        >>> asyncio.run(client.zrangebyscore("history", 2, "+inf"))
+        ['b', 'c']
+        >>> asyncio.run(client.zrangebyscore("history", "-inf", "(2"))
+        ['a']
+        """
+        members = self._memory.sorted_sets.get(name, {})
+        return [
+            member
+            for member in self._ordered(name)
+            if _within(members[member], min, max)
+        ]
+
+    async def zcount(self, name: str, min: Any, max: Any) -> int:
+        """
+        How many members of the sorted set name are scored from min to
+        max (the bounds of :meth:`zrangebyscore`).
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"a": 1.0, "b": 2.0}))
+        2
+        >>> asyncio.run(client.zcount("history", "(1", "+inf"))
+        1
+        """
+        return len(await self.zrangebyscore(name, min, max))
+
+    async def zremrangebyscore(self, name: str, min: Any, max: Any) -> int:
+        """
+        Remove the members of the sorted set name scored from min to max
+        (the bounds of :meth:`zrangebyscore`); how many.
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"a": 1.0, "b": 2.0}))
+        2
+        >>> asyncio.run(client.zremrangebyscore("history", "-inf", "(2"))
+        1
+        >>> asyncio.run(client.zrange("history", 0, -1))
+        ['b']
+        """
+        removed = await self.zrangebyscore(name, min, max)
+        for member in removed:
+            del self._memory.sorted_sets[name][member]
+        return len(removed)
+
+    async def zremrangebyrank(self, name: str, start: int, end: int) -> int:
+        """
+        Remove the members of the sorted set name from rank start to rank
+        end (the ranks of :meth:`zrange`); how many.
+
+        >>> import asyncio
+        >>> client = Memory().client()
+        >>> asyncio.run(client.zadd("history", {"a": 1.0, "b": 2.0, "c": 3.0}))
+        3
+        >>> asyncio.run(client.zremrangebyrank("history", 0, -2))
+        2
+        >>> asyncio.run(client.zrange("history", 0, -1))
+        ['c']
+        """
+        removed = await self.zrange(name, start, end)
+        for member in removed:
+            del self._memory.sorted_sets[name][member]
+        return len(removed)
+
+    def _ordered(self, name: str) -> List[str]:
+        """The members of the sorted set name by score, then by member,
+        as Redis orders them."""
+        members = self._memory.sorted_sets.get(name, {})
+        return sorted(members, key=lambda member: (members[member], member))
+
     async def aclose(self) -> None:
         pass
 
@@ -298,3 +419,29 @@ def _key(id: str, start: bool) -> Tuple[float, float]:
     if not sequence:
         return (float(milliseconds), float("-inf") if start else float("inf"))
     return (float(milliseconds), float(sequence))
+
+
+def _within(score: float, min: Any, max: Any) -> bool:
+    """
+    Whether score is between the bounds min and max of a Redis range by
+    score: a number, ``"-inf"``, ``"+inf"``, or ``"(n"`` to leave n out.
+
+    >>> _within(2.0, "(2", "+inf"), _within(2.0, 2, "+inf"), _within(2.0, "-inf", 1.5)
+    (False, True, False)
+    """
+    return _above(score, str(min)) and _above(-score, _negated(str(max)))
+
+
+def _above(score: float, bound: str) -> bool:
+    """Whether score is at or above bound (strictly above ``"(n"``)."""
+    if bound.startswith("("):
+        return score > float(bound[1:])
+    return score >= float(bound)
+
+
+def _negated(bound: str) -> str:
+    """The bound with its number negated, keeping ``"("``: ``"+inf"`` is
+    ``"-inf"``, ``"(2"`` is ``"(-2.0"``."""
+    if bound.startswith("("):
+        return "(" + str(-float(bound[1:]))
+    return str(-float(bound))

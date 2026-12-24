@@ -213,6 +213,13 @@ the streams keep `records_days` days (7 by default, `[project]` section of the
 ini), trimmed on each write. A record that can't be written is logged, and the
 delivery goes on.
 
+The appliances' history (a sorted set per appliance, read by the web UI's
+history page) is kept as long: `home.redis.history.History` trims it every
+hour, always keeping each appliance's latest entry, which its state is
+restored from. Its entries are scored by the time they were saved, so a time
+range reads only the entries in it; a history saved before then is rescored
+once, when the brain starts.
+
 Not recorded: the echo filters' disabling and re-enabling of events
 (`disable_events`, `enable_events`), which deliver nothing.
 

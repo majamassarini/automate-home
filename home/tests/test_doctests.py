@@ -38,6 +38,9 @@ import home.builder.listener.brain
 import home.builder.listener.resources
 import home.builder.my_home
 import home.redis.gateway
+import home.redis.gateway.client.appliance
+import home.redis.gateway.client.storage
+import home.redis.history
 import home.redis.memory
 import home.record
 import home.process
@@ -208,6 +211,9 @@ def load_tests(loader, tests, ignore):
         )
     )
     tests.addTests(doctest.DocTestSuite(home.redis.gateway))
+    tests.addTests(doctest.DocTestSuite(home.redis.gateway.client.appliance))
+    tests.addTests(doctest.DocTestSuite(home.redis.gateway.client.storage))
+    tests.addTests(doctest.DocTestSuite(home.redis.history))
     tests.addTests(doctest.DocTestSuite(home.redis.memory))
     tests.addTests(doctest.DocTestSuite(home.record))
     tests.addTests(doctest.DocTestSuite(home.process))
@@ -377,7 +383,6 @@ def load_tests(loader, tests, ignore):
     # )
 
     # tests.addTests(doctest.DocTestSuite(home.redis.gateway.client.pubsub))
-    # tests.addTests(doctest.DocTestSuite(home.redis.gateway.client.storage))
 
     # tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.date.resettable))
 

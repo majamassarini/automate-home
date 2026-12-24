@@ -117,7 +117,10 @@ def parser() -> OptionParser:
         "--records-days",
         default=7,
         dest="records_days",
-        help="Days the records of what the brain delivered are kept in Redis",
+        help=(
+            "Days the records of what the brain delivered, and the"
+            " appliances' history, are kept in Redis"
+        ),
         metavar="DAYS",
     )
     parser.add_option(
