@@ -112,7 +112,7 @@ class TestAPartialRunIsntCutShort(TestCase):
                 tc.scheduler.shutdown()
 
             async def press(self, trigger):
-                await tc.process._update_performers_by_protocol_trigger(
+                await tc.process.protocol_triggers.update(
                     tc.scheduler, trigger.make_from(None)
                 )
 
@@ -147,14 +147,13 @@ class TestCancellation(unittest.IsolatedAsyncioTestCase):
         self.process = home.Process(
             self.myhome, mock.AsyncMock(), home.redis.records.Nowhere()
         )
-        self.process._queue = asyncio.Queue()
         self.scheduler = mock.MagicMock()
         self.myhome.schedule(self.scheduler, self.process.schedule)
         self.appliance = self.myhome.appliances.find("sprinkler")
 
     async def notify(self, event):
         old_state, new_state = self.appliance.notify(event)
-        await self.process._schedule_by_appliance_state(
+        await self.process.reactions.react(
             self.scheduler,
             self.appliance,
             old_state,

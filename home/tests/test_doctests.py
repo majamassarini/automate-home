@@ -40,8 +40,14 @@ import home.builder.my_home
 import home.redis.gateway
 import home.redis.memory
 import home.record
-import home.example
 import home.process
+import home.process.deliveries
+import home.process.protocol
+import home.process.recorder
+import home.process.scheduler
+import home.process.state
+import home.process.web_ui
+import home.process.writers
 import home.redis.records
 import home.cli.diff
 import home.cli.kinds
@@ -204,8 +210,14 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.redis.gateway))
     tests.addTests(doctest.DocTestSuite(home.redis.memory))
     tests.addTests(doctest.DocTestSuite(home.record))
-    tests.addTests(doctest.DocTestSuite(home.example))
     tests.addTests(doctest.DocTestSuite(home.process))
+    tests.addTests(doctest.DocTestSuite(home.process.deliveries))
+    tests.addTests(doctest.DocTestSuite(home.process.protocol))
+    tests.addTests(doctest.DocTestSuite(home.process.recorder))
+    tests.addTests(doctest.DocTestSuite(home.process.scheduler))
+    tests.addTests(doctest.DocTestSuite(home.process.state))
+    tests.addTests(doctest.DocTestSuite(home.process.web_ui))
+    tests.addTests(doctest.DocTestSuite(home.process.writers))
     tests.addTests(doctest.DocTestSuite(home.redis.records))
     tests.addTests(doctest.DocTestSuite(home.cli.diff))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))

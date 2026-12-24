@@ -74,20 +74,21 @@ class Records_(unittest.IsolatedAsyncioTestCase):
         self.myhome = Home(60, triggers)
         self.kept = Kept()
         self.process = home.Process(self.myhome, mock.AsyncMock(), self.kept)
-        self.process._queue = asyncio.Queue()
         self.scheduler = mock.MagicMock()
         self.myhome.schedule(self.scheduler, self.process.schedule)
         self.appliance = self.myhome.appliances.find("sprinkler")
         self.performer = self.myhome.performers[0]
 
     async def press(self, trigger):
-        await self.process._update_performers_by_protocol_trigger(
+        await self.process.protocol_triggers.update(
             self.scheduler, trigger.make_from(None)
         )
 
     async def drain(self):
         """Deliver what is queued, and what that queues in turn."""
-        task = asyncio.create_task(self.process._run(self.scheduler))
+        task = asyncio.create_task(
+            self.process.scheduler_triggers.run(self.scheduler)
+        )
         await asyncio.sleep(0.05)
         task.cancel()
 
@@ -154,9 +155,7 @@ class TestSources(Records_):
         self.make([])
         changed = copy.deepcopy(self.appliance)
         changed.notify(forced.On)
-        await self.process._on_appliance_updated_by_redis(
-            self.scheduler, changed
-        )
+        await self.process.web_ui.on_appliance_updated(self.scheduler, changed)
         (record,) = self.kept.records
         self.assertEqual(WebUI(), record.source)
         self.assertEqual(
@@ -166,7 +165,7 @@ class TestSources(Records_):
 
     async def test_no_change_from_the_web_ui_isnt_recorded(self):
         self.make([])
-        await self.process._on_appliance_updated_by_redis(
+        await self.process.web_ui.on_appliance_updated(
             self.scheduler, copy.deepcopy(self.appliance)
         )
         self.assertEqual([], self.kept.records)
@@ -392,8 +391,7 @@ class TestStreams(unittest.IsolatedAsyncioTestCase):
 class TestFailures(Records_):
     async def test_a_record_not_kept_doesnt_stop_the_delivery(self):
         self.make([])
-        self.process._records = mock.AsyncMock()
-        self.process._records.write.side_effect = ConnectionError("away")
+        self.kept.write = mock.AsyncMock(side_effect=ConnectionError("away"))
         with self.assertLogs("home.process", "WARNING"):
             await self.press(ForcedOn)
         self.assertEqual("Forced On", self.appliance.state.VALUE)

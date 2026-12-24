@@ -1,0 +1,227 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate-home: a python3 library to automate (home) devices
+
+"""What the scheduler triggers deliver: the queued deliveries, one at a
+time."""
+
+import logging
+from typing import Any
+
+import home
+from home import record as records
+from home.process.deliveries import Deliveries, Origin
+from home.process.recorder import Recorder
+from home.process.state import StateReactions
+from home.process.writers import Writers
+
+
+class SchedulerTriggers(object):
+    """
+    The deliveries of the scheduler triggers: of APScheduler's jobs, and of
+    the state reactions.
+
+    A sprinkler forced on in the evening, and stopped a minute after:
+
+    >>> import asyncio
+    >>> from unittest import mock
+    >>> from pathlib import Path
+    >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.build import HomeWithoutSecrets
+    >>> from home.configuration.resource import (
+    ...     Appliance, Performer, Schedule, Source, Tagged)
+    >>> configuration = Configuration(addresses={})
+    >>> configuration.add(Appliance(
+    ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
+    >>> configuration.add(Performer(
+    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5)))
+    >>> configuration.add(Schedule(
+    ...     "in the evening", "cron", [], ["sprinkler commands"],
+    ...     {"notify events": [Tagged("home.appliance.sprinkler.event.forced.Event.On", "")],
+    ...      "hour": 21, "minute": 0},
+    ...     Source("garden.yaml", 9)))
+    >>> configuration.add(Schedule(
+    ...     "stop after a minute", "state.entering.delay", [], ["sprinkler commands"],
+    ...     {"notify events": [Tagged("home.appliance.sprinkler.event.forced.Event.Not", "")],
+    ...      "when appliance state became": "Forced On", "and timeout expires": 60},
+    ...     Source("garden.yaml", 16)))
+    >>> my_home = HomeWithoutSecrets(configuration, Path("."))
+    >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
+    >>> my_home.schedule(scheduler, deliveries.schedule)
+    >>> class Kept:
+    ...     records = []
+    ...     async def write(self, record):
+    ...         self.records.append(record)
+    >>> kept = Kept()
+    >>> scheduler_triggers = SchedulerTriggers(
+    ...     deliveries, StateReactions(my_home, deliveries), Recorder(kept),
+    ...     mock.AsyncMock(), Writers())
+
+    At 21:00 the cron delivers: the record says so, and the timer it arms
+    is led to by that record:
+
+    >>> (in_the_evening,) = my_home.find_scheduler_triggers("in the evening")
+    >>> (performer,) = my_home.performers
+    >>> asyncio.run(scheduler_triggers.deliver(
+    ...     scheduler, performer, in_the_evening, in_the_evening.events,
+    ...     Origin(in_the_evening, None)))
+    >>> (record,) = kept.records
+    >>> record.source
+    Schedule(name='in the evening', type='cron', performer='sprinkler commands')
+    >>> record.new_state, [armed.schedule for armed in record.armed]
+    ('Forced On', ['stop after a minute'])
+    >>> scheduler.get_jobs()[-1].func.args[0].caused_by == record.id
+    True
+    """
+
+    def __init__(
+        self,
+        deliveries: Deliveries,
+        reactions: StateReactions,
+        recorder: Recorder,
+        redis_gateway: Any,
+        writers: Writers,
+    ):
+        """
+        :param deliveries: the queued deliveries
+        :param reactions: what a state change starts
+        :param recorder: makes and keeps the records
+        :param redis_gateway: saves and publishes the changed appliances
+        :param writers: send the commands' messages
+        """
+        self._deliveries = deliveries
+        self._reactions = reactions
+        self._recorder = recorder
+        self._redis_gateway = redis_gateway
+        self._writers = writers
+        self._logger = logging.getLogger(__name__)
+
+    async def run(self, scheduler: Any) -> None:
+        """
+        Deliver the queued deliveries, one at a time, for ever: the single
+        consumer of the queue, so timed events never race.
+
+        :param scheduler: the APScheduler instance forked timers join
+        """
+        while True:
+            performer, trigger, events, origin = await self._deliveries.next()
+            await self.deliver(scheduler, performer, trigger, events, origin)
+
+    async def deliver(
+        self,
+        scheduler: Any,
+        performer: Any,
+        trigger: Any,
+        events: Any,
+        origin: Origin,
+    ) -> None:
+        """
+        Deliver the events of trigger to performer:
+
+        * :py:class:`state.entering.disable_events.Trigger` →
+          disable each event in the appliance state machine;
+        * :py:class:`date.enable_events.Trigger` → re-enable each event;
+        * any other trigger → notify the performer, record it, run the
+          state reactions, save and publish the appliance, send the
+          commands' messages.
+
+        A disabled trigger, or one without events, delivers nothing: all
+        the ``state.delay`` family (entering.delay, exiting.delay, …) has
+        none, its forked timers deliver. Then the trigger is forked, so
+        recurring triggers re-arm themselves; the forked timers are led to
+        by the record of this delivery, or by what led to it.
+
+        :param scheduler: the APScheduler instance forked timers join
+        :param performer: the performer to notify
+        :param trigger: the trigger that fired
+        :param events: its events
+        :param origin: where the delivery comes from
+        """
+        caused_by = origin.caused_by
+        if trigger.is_enabled and events:
+            try:
+                caused_by = await self._apply(
+                    scheduler, performer, trigger, events, origin
+                )
+            except Exception as e:
+                self._logger.error(e)
+        if trigger.is_enabled:
+            try:
+                self._reactions.fork(
+                    scheduler,
+                    trigger,
+                    performer,
+                    Origin(origin.schedule, caused_by),
+                )
+            except Exception as e:
+                self._logger.error(e)
+
+    async def _apply(
+        self,
+        scheduler: Any,
+        performer: Any,
+        trigger: Any,
+        events: Any,
+        origin: Origin,
+    ) -> Any:
+        """Apply the events; the id of the record made, or what led to the
+        delivery when none is."""
+        if isinstance(
+            trigger,
+            home.scheduler.trigger.state.entering.disable_events.Trigger,
+        ):
+            for event in events:
+                performer.appliance.disable(event)
+            self._logger.debug(
+                "Performer {} disabled events {} by Trigger {}".format(
+                    performer.name, events, trigger.name
+                )
+            )
+            return origin.caused_by
+        if isinstance(
+            trigger, home.scheduler.trigger.date.enable_events.Trigger
+        ):
+            for event in events:
+                performer.appliance.enable(event)
+            self._logger.debug(
+                "Performer {} enabled events {} by Trigger {}".format(
+                    performer.name, events, trigger.name
+                )
+            )
+            return origin.caused_by
+        msgs, old_state, new_state = performer.notify(events)
+        self._logger.debug(
+            "Performer {} notified by Scheduler Trigger {}".format(
+                performer.name, trigger.name
+            )
+        )
+        record = self._recorder.new(
+            performer.appliance,
+            records.Schedule(
+                origin.schedule.name,
+                records.schedule_type(origin.schedule),
+                performer.name,
+            ),
+            events,
+            old_state,
+            new_state,
+            origin.caused_by,
+        )
+        await self._reactions.react(
+            scheduler, performer.appliance, old_state, new_state, record
+        )
+        record.commands.extend(str(msg) for msg in msgs)
+        await self._recorder.keep(record)
+        await self._redis_gateway.on_performer_updated_by_process(
+            performer, old_state, new_state
+        )
+        if msgs:
+            self._logger.info(
+                "Performer {} called by Protocol Trigger {} will send {}".format(
+                    performer.name, trigger.name, msgs
+                )
+            )
+        await self._writers.send(msgs, performer)
+        return record.id

@@ -1,0 +1,147 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# automate-home: a python3 library to automate (home) devices
+
+"""What a change from another node does: the web UI publishes an
+appliance's new state in Redis."""
+
+import logging
+from typing import Any
+
+from home import record as records
+from home.process.recorder import Recorder
+from home.process.state import StateReactions
+from home.process.writers import Writers
+
+
+class WebUI(object):
+    """
+    The appliances changed by another node, the web UI.
+
+    >>> import home
+    >>> import asyncio, copy
+    >>> from pathlib import Path
+    >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.build import HomeWithoutSecrets
+    >>> from home.configuration.resource import Appliance, Performer, Source
+    >>> from home.process.deliveries import Deliveries
+    >>> configuration = Configuration(addresses={})
+    >>> configuration.add(Appliance(
+    ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
+    >>> configuration.add(Performer(
+    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5)))
+    >>> my_home = HomeWithoutSecrets(configuration, Path("."))
+    >>> class Kept:
+    ...     async def write(self, record):
+    ...         print(record.source.KIND, ":", record.old_state, "->", record.new_state)
+    >>> deliveries = Deliveries()
+    >>> web_ui = WebUI(my_home, StateReactions(my_home, deliveries), Recorder(Kept()), Writers())
+
+    A snapshot changing nothing isn't recorded; a change is:
+
+    >>> snapshot = copy.deepcopy(my_home.appliances.find("sprinkler"))
+    >>> asyncio.run(web_ui.on_appliance_updated(AsyncIOScheduler(), snapshot))
+    >>> _ = snapshot.notify(home.appliance.sprinkler.event.forced.Event.On)
+    >>> asyncio.run(web_ui.on_appliance_updated(AsyncIOScheduler(), snapshot))
+    web UI : Off -> Forced On
+    """
+
+    def __init__(
+        self,
+        my_home: Any,
+        reactions: StateReactions,
+        recorder: Recorder,
+        writers: Writers,
+    ):
+        """
+        :param my_home: the home: its appliances and performers
+        :param reactions: what a state change starts
+        :param recorder: makes and keeps the records
+        :param writers: send the commands' messages
+        """
+        self._my_home = my_home
+        self._reactions = reactions
+        self._recorder = recorder
+        self._writers = writers
+        self._logger = logging.getLogger(__name__)
+
+    async def on_appliance_updated(
+        self, scheduler: Any, new_appliance: Any
+    ) -> None:
+        """
+        The appliance as another node published it: the local one takes
+        its state, then every trigger-less performer of it runs the state
+        reactions and sends its commands' messages (the others react when
+        the bus confirms the change). Only a change is recorded.
+
+        :param scheduler: the APScheduler instance
+        :param new_appliance: the appliance received from Redis
+        """
+        old_appliance = self._my_home.appliances.find(new_appliance.name)
+        events = list(new_appliance.state - old_appliance.state)
+        old_state, new_state = old_appliance.update(new_appliance)
+        self._logger.debug(
+            "Appliance {} updated by redis ({} -> {})".format(
+                new_appliance.name, old_state.compute(), new_state.compute()
+            )
+        )
+        record = self._recorder.new(
+            old_appliance, records.WebUI(), events, old_state, new_state, None
+        )
+        for performer in self._my_home.performers:
+            if not performer.is_for(old_appliance) or performer.triggers:
+                continue
+            try:
+                await self._reactions.react(
+                    scheduler,
+                    performer.appliance,
+                    old_state,
+                    new_state,
+                    record,
+                )
+                msgs = performer.execute(old_state, new_state)
+                record.commands.extend(str(msg) for msg in msgs)
+                if msgs:
+                    self._logger.debug(
+                        "Performer {} sending {} ({} -> {})".format(
+                            performer.name,
+                            msgs,
+                            old_state.compute(),
+                            new_state.compute(),
+                        )
+                    )
+                await self._writers.send(msgs, performer)
+            except Exception as e:
+                self._logger.error(e)
+        if old_state != new_state:
+            await self._recorder.keep(record)
+
+    async def on_performer_updated(
+        self, performer: Any, old_state: Any, new_state: Any
+    ) -> None:
+        """
+        A performer another node ran: send its commands' messages.
+
+        :param performer: the performer to run
+        :param old_state: the appliance state before the update
+        :param new_state: the appliance state after the update
+        """
+        try:
+            msgs = performer.execute(old_state, new_state)
+            self._logger.debug(
+                "Performer {} updated by redis".format(performer.name)
+            )
+            if msgs:
+                self._logger.debug(
+                    "Performer {} sending {} ({} -> {})".format(
+                        performer.name,
+                        msgs,
+                        old_state.compute(),
+                        new_state.compute(),
+                    )
+                )
+            await self._writers.send(msgs, performer)
+        except Exception as e:
+            self._logger.error(e)

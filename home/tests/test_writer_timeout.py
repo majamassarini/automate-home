@@ -162,7 +162,7 @@ class TestScheduledTriggerFiresWithHangingWriter(TestCase):
             async def _drive_protocol_event(self):
                 await asyncio.sleep(0.1)
                 trigger = TriggerLight.make_from(None)
-                await tc.process._update_performers_by_protocol_trigger(
+                await tc.process.protocol_triggers.update(
                     tc.scheduler, trigger
                 )
 
@@ -217,7 +217,7 @@ class TestHangingWriterDoesNotBlockIndefinitely(TestCase):
                 t0 = time.monotonic()
 
                 trigger = TriggerLight.make_from(None)
-                await tc.process._update_performers_by_protocol_trigger(
+                await tc.process.protocol_triggers.update(
                     tc.scheduler, trigger
                 )
 
@@ -282,7 +282,7 @@ class TestGatewayWriterTimeout(TestCase):
 
             async def test_send(self):
                 trigger = TriggerLight.make_from(None)
-                await tc.process._update_performers_by_protocol_trigger(
+                await tc.process.protocol_triggers.update(
                     tc.scheduler, trigger
                 )
 

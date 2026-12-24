@@ -115,7 +115,7 @@ class TestSchedulerTriggerState(TestCase):
                 await asyncio.sleep(0.1)
                 events.append("emulate_bus_events")
                 trigger = TriggerLight1.make_from(None)
-                await tc.process._update_performers_by_protocol_trigger(
+                await tc.process.protocol_triggers.update(
                     tc.scheduler, trigger
                 )
 

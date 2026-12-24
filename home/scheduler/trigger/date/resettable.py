@@ -18,7 +18,7 @@ class Trigger(Parent, DateTrigger):
     fires again), :py:meth:`disable` is called so that when APScheduler
     eventually invokes :py:meth:`Process.schedule`, the event is silently
     dropped by the ``if trigger.is_enabled`` check in
-    :py:meth:`Process._run`.
+    :py:meth:`home.process.scheduler.SchedulerTriggers.run`.
     """
 
     def __init__(self, name, events, run_date, *args, **kwargs):

@@ -87,7 +87,7 @@ class TestPerformerUpdateByTriggerError(TestCase):
         self.process._redis_gateway.on_appliance_updated_by_process = saved
 
         asyncio.run(
-            self.process._update_performers_by_protocol_trigger(
+            self.process.protocol_triggers.update(
                 None, TriggerForcedOff.make_from(None)
             )
         )
