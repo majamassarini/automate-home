@@ -236,6 +236,30 @@ class TestBrainResources(unittest.IsolatedAsyncioTestCase):
             self.resources.brain_performer("comando luce bagno")
         )
 
+    async def test_what_the_brain_runs(self):
+        await self.publish(ALL)
+        with mock.patch(
+            "home.builder.listener.resources.fingerprints", return_value={}
+        ):
+            await self.resources.start(self.on_loaded)
+        self.assertEqual(
+            "luce bagno",
+            self.resources.configuration.performer(
+                "comando luce bagno"
+            ).for_appliance,
+        )
+        self.assertIsNone(self.resources.brain_performer("nobody"))
+        self.assertEqual(
+            ["alba"],
+            [
+                t.name
+                for t in self.resources.brain_scheduler_triggers_named("alba")
+            ],
+        )
+        self.assertEqual(
+            [], self.resources.brain_scheduler_triggers_named("nobody")
+        )
+
     async def test_it_follows_a_new_revision(self):
         await self.publish(ALL)
         with mock.patch(

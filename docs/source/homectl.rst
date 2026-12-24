@@ -1131,8 +1131,7 @@ from the brain, not from files:
 Addresses come with the brain's configuration. Secrets don't: a
 listener reads them from the ``secrets.yaml`` of a directory it is
 given, or uses a placeholder for each (a sun trigger's times are then
-wrong). :class:`home.builder.listener.Resources` still builds from a
-configuration directory.
+wrong).
 
 Upgrading automate-home
 -----------------------
