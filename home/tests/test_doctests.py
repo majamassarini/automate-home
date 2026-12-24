@@ -40,6 +40,8 @@ import home.builder.my_home
 import home.redis.gateway
 import home.redis.memory
 import home.record
+import home.example
+import home.process
 import home.redis.records
 import home.cli.diff
 import home.cli.kinds
@@ -202,6 +204,8 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.redis.gateway))
     tests.addTests(doctest.DocTestSuite(home.redis.memory))
     tests.addTests(doctest.DocTestSuite(home.record))
+    tests.addTests(doctest.DocTestSuite(home.example))
+    tests.addTests(doctest.DocTestSuite(home.process))
     tests.addTests(doctest.DocTestSuite(home.redis.records))
     tests.addTests(doctest.DocTestSuite(home.cli.diff))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))

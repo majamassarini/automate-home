@@ -21,9 +21,16 @@ sys.path.append("..")
 
 @dataclasses.dataclass(frozen=True)
 class Origin:
-    """Where a queued delivery comes from: the schedule as the
-    configuration has it (not the timer forked from it), and the id of the
-    record that led to it, if any."""
+    """
+    Where a queued delivery comes from: the schedule as the configuration
+    has it (not the timer forked from it), and the id of the record that
+    led to it, None when it starts a chain (a cron, a button).
+
+    >>> import home
+    >>> watering = home.scheduler.trigger.cron.Trigger("watering time", [], hour=21)
+    >>> Origin(watering, None).schedule.name
+    'watering time'
+    """
 
     schedule: Any
     caused_by: Optional[str]
@@ -56,6 +63,12 @@ class Process(object):
         :param records_kept: where the records of the deliveries go:
             :py:class:`home.redis.records.Records`, or
             :py:class:`home.redis.records.Nowhere` to keep none
+
+        >>> from home.example import Gateway, Sprinkler
+        >>> from home.redis.records import Nowhere
+        >>> process = Process(Sprinkler([]), Gateway(), Nowhere())
+        >>> list(process._appliances)
+        ['sprinkler']
         """
         self._my_home = my_home
         self._appliances = {
@@ -106,6 +119,18 @@ class Process(object):
         :param performer: the performer to notify
         :param trigger: the trigger that fired (used for the
             ``is_enabled`` check and event dispatch type)
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> process = Process(Sprinkler([]), Gateway(), Kept())
+        >>> process._queue = asyncio.Queue()
+        >>> watering = home.scheduler.trigger.cron.Trigger(
+        ...     "watering time", [home.event.enable.Event.On], hour=21)
+        >>> asyncio.run(process.schedule(process._performers[0], watering))
+        >>> performer, trigger, events, origin = process._queue.get_nowait()
+        >>> trigger is watering, events, origin == Origin(watering, None)
+        (True, [<Event.On: 'On'>], True)
         """
         await self.schedule_from(Origin(trigger, None), performer, trigger)
 
@@ -119,13 +144,43 @@ class Process(object):
         :param origin: the :py:class:`Origin` of the delivery
         :param performer: the performer to notify
         :param trigger: the trigger that fired
+
+        A state trigger delivering at once, led to by the record of the
+        change that started it:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> process = Process(Sprinkler([]), Gateway(), Kept())
+        >>> process._queue = asyncio.Queue()
+        >>> on_entering = home.scheduler.trigger.state.entering.Trigger(
+        ...     "when forced on", [home.event.enable.Event.Off], "Forced On")
+        >>> origin = Origin(on_entering, "1798000000000-0")
+        >>> asyncio.run(process.schedule_from(origin, process._performers[0], on_entering))
+        >>> process._queue.get_nowait()[3].caused_by
+        '1798000000000-0'
         """
         await self._queue.put((performer, trigger, trigger.events, origin))
 
     def _record(
         self, appliance, source, events, old_state, new_state, caused_by
     ):
-        """A new record of events delivered to appliance."""
+        """
+        A new record of events delivered to appliance, with the next id:
+        two records in the same millisecond get increasing ids.
+
+        >>> from home.example import Gateway, Kept, Sprinkler, forced
+        >>> from home.record import WebUI
+        >>> process = Process(Sprinkler([]), Gateway(), Kept())
+        >>> sprinkler = process._appliances["sprinkler"]
+        >>> old_state, new_state = sprinkler.notify(forced.On)
+        >>> change = process._record(sprinkler, WebUI(), [forced.On], old_state, new_state, None)
+        >>> again = process._record(sprinkler, WebUI(), [forced.On], new_state, new_state, change.id)
+        >>> change.new_state, change.changes, again.changes, again.caused_by == change.id
+        ('Forced On', True, False, True)
+        >>> int(again.id.replace("-", "")) > int(change.id.replace("-", ""))
+        True
+        """
         now = time.time()
         return records.Record.of(
             self._ids.next(now),
@@ -139,7 +194,20 @@ class Process(object):
         )
 
     async def _keep(self, record):
-        """Keep the record: a failure is logged, never raised."""
+        """
+        Keep the record: a failure is logged, never raised.
+
+        >>> import asyncio
+        >>> from home.example import Gateway, Sprinkler
+        >>> from home.record import Record, WebUI
+        >>> class Away:
+        ...     async def write(self, record):
+        ...         raise ConnectionError("Redis is away")
+        >>> process = Process(Sprinkler([]), Gateway(), Away())
+        >>> record = Record("1-0", 0.0, "sprinkler", WebUI(), "Off", "Forced On",
+        ...                 [], True, None, [], [], [])
+        >>> asyncio.run(process._keep(record))  # logged: record 1-0 not kept
+        """
         try:
             await self._records.write(record)
         except Exception as error:
@@ -174,6 +242,38 @@ class Process(object):
         :param new_state: the appliance state after the change
         :param record: the record of the change: it gets the timers armed
             and cancelled, and what it starts is led to by it
+
+        Forced on, the sprinkler arms the timer stopping it after its
+        duration, and queues what it delivers at once; forced off before
+        the timer is due, it cancels it:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> from home.record import WebUI
+        >>> stop = home.scheduler.trigger.state.entering.delay.duration.Trigger(
+        ...     "stop after the duration", [forced.Not], "Forced On")
+        >>> on_entering = home.scheduler.trigger.state.entering.Trigger(
+        ...     "when forced on", [home.event.enable.Event.Off], "Forced On")
+        >>> myhome, scheduler = Sprinkler([stop, on_entering]), AsyncIOScheduler()
+        >>> process = Process(myhome, Gateway(), Kept())
+        >>> myhome.schedule(scheduler, process.schedule)
+        >>> process._queue = asyncio.Queue()
+        >>> sprinkler = myhome.appliances.find("sprinkler")
+        >>> def change(event):
+        ...     old_state, new_state = sprinkler.notify(event)
+        ...     record = process._record(sprinkler, WebUI(), [event], old_state, new_state, None)
+        ...     asyncio.run(process._schedule_by_appliance_state(
+        ...         scheduler, sprinkler, old_state, new_state, record))
+        ...     return record
+        >>> forced_on = change(forced.On)
+        >>> [(armed.schedule, armed.cancelled_when) for armed in forced_on.armed]
+        [('stop after the duration', 'exiting')]
+        >>> queued = [process._queue.get_nowait() for _ in range(process._queue.qsize())]
+        >>> [(trigger.name, origin.caused_by == forced_on.id) for _, trigger, _, origin in queued]
+        [('stop after the duration', True), ('when forced on', True)]
+        >>> change(forced.Off).cancelled
+        [Cancelled(schedule='stop after the duration', performer='sprinkler')]
         """
         for performer in self._my_home.find_performers_by_appliance(appliance):
             for (
@@ -232,6 +332,23 @@ class Process(object):
         :param old_state: the appliance state before the change
         :param new_state: the appliance state after the change
         :return: whether a pending timer was cancelled
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> stop = home.scheduler.trigger.state.entering.delay.Trigger(
+        ...     "stop after a minute", [forced.Not], "Forced On", 60)
+        >>> myhome = Sprinkler([stop])
+        >>> process = Process(myhome, Gateway(), Kept())
+        >>> performer, sprinkler = myhome.performers[0], myhome.appliances.find("sprinkler")
+        >>> forced_on = sprinkler.notify(forced.On)[1]
+        >>> _ = process._schedule_by_trigger_fork(
+        ...     AsyncIOScheduler(), stop, performer, Origin(stop, None))
+        >>> forced_off = sprinkler.notify(forced.Off)[1]
+        >>> process._cancel_if_its_state_ended(stop, performer, forced_on, forced_off)
+        True
+        >>> process._cancel_if_its_state_ended(stop, performer, forced_on, forced_off)
+        False
         """
         if not isinstance(trigger, home.scheduler.trigger.state.delay.Trigger):
             return False
@@ -261,6 +378,25 @@ class Process(object):
         :param origin: the :py:class:`Origin` the forked triggers deliver
             with when they fire
         :return: the timers armed
+
+        The timer is an APScheduler job calling :py:meth:`schedule_from`
+        with the origin bound:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> stop = home.scheduler.trigger.state.entering.delay.Trigger(
+        ...     "stop after a minute", [forced.Not], "Forced On", 60)
+        >>> myhome, scheduler = Sprinkler([stop]), AsyncIOScheduler()
+        >>> process = Process(myhome, Gateway(), Kept())
+        >>> origin = Origin(stop, "1798000000000-0")
+        >>> (armed,) = process._schedule_by_trigger_fork(
+        ...     scheduler, stop, myhome.performers[0], origin)
+        >>> armed.schedule, armed.performer, armed.cancelled_when
+        ('stop after a minute', 'sprinkler', 'exiting')
+        >>> (job,) = scheduler.get_jobs()
+        >>> job.func.func == process.schedule_from, job.func.args == (origin,)
+        (True, True)
         """
         armed = []
         cancelled_when = None
@@ -321,6 +457,22 @@ class Process(object):
         :param scheduler: the APScheduler instance (forwarded to
             :py:meth:`_schedule_by_appliance_state`)
         :param trigger: the protocol trigger received from the bus
+
+        The press of a button is recorded, with the button as its source:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> myhome, kept, scheduler = Sprinkler([]), Kept(), AsyncIOScheduler()
+        >>> process = Process(myhome, Gateway(), kept)
+        >>> myhome.schedule(scheduler, process.schedule)
+        >>> asyncio.run(process._update_performers_by_protocol_trigger(
+        ...     scheduler, OnButton()))
+        >>> (record,) = kept.records
+        >>> record.source.trigger, record.old_state, record.new_state
+        ('sprinkler on button', 'Off', 'Forced On')
+        >>> [(event.name, event.outcome.value) for event in record.events]
+        [('home.appliance.sprinkler.event.forced.Event.On', 'changed')]
         """
         for performer in self._my_home.find_performers_by_trigger(trigger):
             try:
@@ -373,6 +525,24 @@ class Process(object):
 
         :param scheduler: the APScheduler instance
         :param new_appliance: the updated appliance received from Redis
+
+        A change from the web UI is recorded; a snapshot changing nothing
+        isn't:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> import copy
+        >>> myhome, kept = Sprinkler([]), Kept()
+        >>> process = Process(myhome, Gateway(), kept)
+        >>> from_the_web_ui = copy.deepcopy(myhome.appliances.find("sprinkler"))
+        >>> asyncio.run(process._on_appliance_updated_by_redis(AsyncIOScheduler(), from_the_web_ui))
+        >>> kept.records
+        []
+        >>> _ = from_the_web_ui.notify(forced.On)
+        >>> asyncio.run(process._on_appliance_updated_by_redis(AsyncIOScheduler(), from_the_web_ui))
+        >>> [(r.source.KIND, r.old_state, r.new_state) for r in kept.records]
+        [('web UI', 'Off', 'Forced On')]
         """
         old_appliance = self._appliances[new_appliance.name]
         events = list(new_appliance.state - old_appliance.state)
@@ -504,6 +674,36 @@ class Process(object):
 
         :param scheduler: the APScheduler instance (forwarded to
             :py:meth:`_schedule_by_appliance_state`)
+
+        The sprinkler forced on by a cron: the delivery is recorded with
+        the cron as its source, and what it starts (the timer stopping the
+        sprinkler) is armed by that record:
+
+        >>> import asyncio
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.example import Gateway, Kept, OffButton, OnButton, Sprinkler, forced
+        >>> stop = home.scheduler.trigger.state.entering.delay.duration.Trigger(
+        ...     "stop after the duration", [forced.Not], "Forced On")
+        >>> myhome, kept, scheduler = Sprinkler([stop]), Kept(), AsyncIOScheduler()
+        >>> process = Process(myhome, Gateway(), kept)
+        >>> myhome.schedule(scheduler, process.schedule)
+        >>> process._queue = asyncio.Queue()
+        >>> in_the_evening = home.scheduler.trigger.cron.Trigger(
+        ...     "in the evening", [forced.On], hour=21)
+        >>> async def deliver():
+        ...     await process.schedule(myhome.performers[0], in_the_evening)
+        ...     running = asyncio.create_task(process._run(scheduler))
+        ...     await asyncio.sleep(0.05)
+        ...     running.cancel()
+        >>> asyncio.run(deliver())
+        >>> (record,) = kept.records
+        >>> record.source
+        Schedule(name='in the evening', type='cron', performer='sprinkler')
+        >>> record.new_state, [armed.schedule for armed in record.armed]
+        ('Forced On', ['stop after the duration'])
+        >>> timer = scheduler.get_jobs()[-1]
+        >>> timer.func.args[0].caused_by == record.id
+        True
         """
         while True:
             performer, trigger, events, origin = await self._queue.get()
