@@ -174,6 +174,72 @@ class BrainResources(_Homes):
     awaited to start the new gateway's tasks and to tell its users. The
     listener then publishes the revision it runs, under its own node, for
     ``homectl status``.
+
+    A web server following the brain. Its Redis is in memory
+    (:mod:`home.redis.memory`), and it listens to no other node, so
+    its gateway needs no Redis either:
+
+    >>> import datetime
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import Appliance, Performer, Source
+    >>> from home.redis.configuration import publish
+    >>> from home.redis.memory import Memory
+    >>> class OnMemory(BrainResources):
+    ...     memory = Memory()
+    ...     def _connect(self):
+    ...         return self.memory.client()
+    >>> def brain(*lights):
+    ...     configuration = Configuration(addresses={})
+    ...     for light in lights:
+    ...         configuration.add(Appliance(
+    ...             light, "light", "Lights", [], [], Source("luci.yaml", 1)))
+    ...         configuration.add(Performer(
+    ...             "comando " + light, light, [], [], [],
+    ...             Source("luci.yaml", 5)))
+    ...     return Published.of(
+    ...         configuration, Path("/srv/my-home"), "brain",
+    ...         datetime.datetime(2026, 12, 24, 8, tzinfo=datetime.timezone.utc))
+
+    It starts before the brain publishes, waits for it, and builds what
+    the brain published. ``on_loaded`` is where the web server starts the
+    gateway's tasks and reloads its pages:
+
+    >>> async def example():
+    ...     ws = OnMemory(None, "redis", 6379, "ws", [], "brain")
+    ...     loaded = asyncio.Event()
+    ...     async def on_loaded(resources):
+    ...         print("runs", sorted(
+    ...             a.name for c in resources.appliances.values() for a in c))
+    ...         loaded.set()
+    ...     starting = asyncio.create_task(ws.start(on_loaded))
+    ...     await asyncio.sleep(0.01)
+    ...     print("started:", starting.done())
+    ...     await publish(OnMemory.memory.client(), brain("luce bagno"))
+    ...     await starting
+    ...     print("its performers have no commands:",
+    ...           [p.commands for p in ws.performers])
+    ...
+    ...     # the brain publishes a new revision: the same object rebuilds
+    ...     loaded.clear()
+    ...     second = brain("luce bagno", "luce cucina")
+    ...     await publish(OnMemory.memory.client(), second)
+    ...     await loaded.wait()
+    ...     print("now:", ws.published.revision == second.revision)
+    ...
+    ...     # and publishes the revision it runs, for homectl status
+    ...     record = await OnMemory.memory.client().get("config:ws")
+    ...     while Published.from_json(record).revision != second.revision:
+    ...         await asyncio.sleep(0.01)
+    ...         record = await OnMemory.memory.client().get("config:ws")
+    ...     print("config:ws runs the brain's revision")
+    ...     await ws.stop()
+    >>> asyncio.run(example())
+    started: False
+    runs ['luce bagno']
+    its performers have no commands: [[]]
+    runs ['luce bagno', 'luce cucina']
+    now: True
+    config:ws runs the brain's revision
     """
 
     def __init__(

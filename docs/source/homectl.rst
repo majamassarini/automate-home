@@ -1272,6 +1272,8 @@ Reference
 
 .. automodule:: home.builder.listener.brain
 
+.. automodule:: home.redis.memory
+
 .. automodule:: home.cli.describe
 
 .. automodule:: home.cli.events

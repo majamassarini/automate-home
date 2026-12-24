@@ -26,7 +26,44 @@ RETRY_SECONDS = 5.0
 
 
 class Brain(object):
-    """The configuration a node publishes, revision after revision."""
+    """
+    The configuration a node publishes, revision after revision.
+
+    A listener following the brain, on an in-memory Redis
+    (:mod:`home.redis.memory`): it waits until the brain publishes, gets
+    each revision once, and the next one when it comes.
+
+    >>> import datetime
+    >>> from pathlib import Path
+    >>> from home.configuration import Configuration
+    >>> from home.configuration.resource import Group, Source
+    >>> from home.redis.configuration import publish
+    >>> from home.redis.memory import Memory
+    >>> def configuration(*groups):
+    ...     configuration = Configuration(addresses={})
+    ...     for group in groups:
+    ...         configuration.add(Group(group, None, Source("gruppi.yaml", 1)))
+    ...     return Published.of(
+    ...         configuration, Path("/srv/my-home"), "brain",
+    ...         datetime.datetime(2026, 12, 24, 8, tzinfo=datetime.timezone.utc))
+    >>> async def example():
+    ...     memory = Memory()
+    ...     revisions = Brain(memory.client, "brain").revisions()
+    ...     waiting = asyncio.create_task(revisions.__anext__())
+    ...     await asyncio.sleep(0.01)
+    ...     print("the brain hasn't published yet:", not waiting.done())
+    ...     first, second = configuration("luci"), configuration("luci", "tende")
+    ...     await publish(memory.client(), first)
+    ...     print("first:", (await waiting).revision == first.revision)
+    ...     await publish(memory.client(), first)  # restarted, same files
+    ...     await publish(memory.client(), second)
+    ...     print("then:", (await revisions.__anext__()).revision == second.revision)
+    ...     await revisions.aclose()
+    >>> asyncio.run(example())
+    the brain hasn't published yet: True
+    first: True
+    then: True
+    """
 
     def __init__(
         self,
