@@ -140,7 +140,7 @@ class TestStatus(Live):
         self.change_source()
         status, out, err = self.homectl("status")
         self.assertEqual(0, status)
-        self.assertTrue(out.splitlines()[2].endswith("source ahead"))
+        self.assertTrue(out.splitlines()[2].endswith("source differs"))
 
     def test_a_node_of_another_format(self):
         self.redis.values["config:ws"] = json.dumps({"format": 1})

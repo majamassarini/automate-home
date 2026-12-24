@@ -999,8 +999,8 @@ sends on every web UI change in a performer without triggers.
 What the brain runs
 -------------------
 
-The configuration in the repository (the source) and the one the brain
-loaded (live) can differ: a change not deployed yet, a brain not restarted.
+The configuration homectl reads (the source) and the one the brain loaded
+at its start (live) can differ: the files changed after the brain started.
 To tell, the brain publishes what it loaded in Redis, under
 ``config:<node>`` (``config:brain``, from ``my_node_name``), and sends its
 revision on the channel of the same name:
@@ -1032,16 +1032,20 @@ brain logs it and runs as usual.
         "sources": {"appliance/Sonos Bagno": ["appliances/Sound Players/Sonos Bagno.yaml", 2], ...},
         ...
 
-Three copies of the configuration
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Source and live
+^^^^^^^^^^^^^^^
 
-- the **source**: the files in the repository, as you change them;
-- the **deployed** files on the host: a copy of the source at some commit;
-- **live**: what the brain loaded from them at its start, and runs.
+homectl compares two configurations:
 
-The brain publishes the revision of what it loaded, so live equals the
-deployed files of its last start. ``homectl status`` and ``homectl diff``
-compare live with the source.
+- the **source**: the configuration directory homectl reads, as every
+  other command does (``--config``, ``$HOMECTL_CONFIG``, the
+  ``project_dir`` of ``configuration.ini``, the current directory);
+- **live**: what a node loaded at its start, as it published it in Redis.
+
+Which files the source is depends only on where homectl runs: a working
+tree on your computer, the files the brain loads on the host. homectl
+can't tell them apart, and compares only those two: to know whether the
+brain runs a commit, check out that commit and compare it with live.
 
 Reading Redis
 ^^^^^^^^^^^^^
@@ -1060,21 +1064,22 @@ on the home network: away from it, homectl says it can't reach it.
     $ homectl --ini configuration.docker.ini status
     source: my-home (revision 9c41e0f7a2b3)
     NODE                 REVISION      LOADED                     AUTOMATE-HOME  STATUS
-    brain                252b0dd20037  2026-12-23 08:00:00+00:00  0.9.1          source ahead
+    brain                252b0dd20037  2026-12-23 08:00:00+00:00  0.9.1          source differs
     ws                   -             -                          -              not published
     prometheus-exporter  -             -                          -              not published
 
-A node is ``in sync`` when it runs the source's revision, ``source ahead``
-when the source changed since it loaded it (normal until the next deploy
-or restart), ``not published`` when Redis holds nothing from it (only the
+A node is ``in sync`` when it runs the source's revision, ``source
+differs`` when it runs another one: which is newer, revisions don't say.
+On the host it means the files changed since the node started, until it
+restarts. ``not published`` when Redis holds nothing from it (only the
 brain publishes, so far), ``unreadable`` when what it published can't be
 read, e.g. it was published in another format by another automate-home.
 
 ``homectl diff``
 ^^^^^^^^^^^^^^^^
 
-What a deploy would change, from live to the source, resource by
-resource: ``added``, ``removed`` or ``changed``, each with a unified diff
+What differs from live to the source, resource by resource: what the
+node would change if it loaded the source: ``added``, ``removed`` or ``changed``, each with a unified diff
 of its YAML, and the addresses. ``--names`` lists only the resources, a
 letter before each. ``--node`` compares another node than the brain. Like
 diff(1), it exits with 0 when they are the same, 1 when they differ, 2
@@ -1101,8 +1106,8 @@ when it can't compare them.
 ``--live`` (another node with ``--node``), instead of the configuration's
 files. Its first line names it: ``live: brain (revision 252b0dd20037,
 loaded …)``. Each resource keeps the file and line it was loaded from. It
-needs only the ``configuration.ini``, so it works on the host without the
-repository. Appliance types and events come from automate-home, not from
+needs only the ``configuration.ini``, without the configuration
+directory. Appliance types and events come from automate-home, not from
 a node: ``--live`` doesn't apply to them.
 
 Upgrading automate-home

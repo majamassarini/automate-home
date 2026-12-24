@@ -243,14 +243,16 @@ accepted: after upgrading automate-home, fix the wiring it reports, then
 
 ```shell
 homectl --ini configuration.ini status                  # the source's revision, and the one each node runs
-homectl --ini configuration.ini diff [--names]          # what a deploy would change, resource by resource
+homectl --ini configuration.ini diff [--names]          # from live to the source, resource by resource
 homectl --ini configuration.ini get appliances --live   # what the brain runs, from Redis
 homectl --ini configuration.ini describe appliance "Sonos Bagno" --live
 ```
 
 The brain publishes the configuration it loaded in Redis at its start;
 the `configuration.ini` gives Redis's address, which answers only on the
-home network. `diff` exits with 1 when live and the source differ.
+home network. The source is the configuration directory homectl reads, as
+for every other command: homectl can't tell whether it is a working tree or
+the files on the host. `diff` exits with 1 when live and the source differ.
 
 ### Changing the configuration
 
