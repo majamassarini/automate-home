@@ -127,6 +127,38 @@ class TestPublished(Loaded):
             [str(p.source) for p in rebuilt.performers],
         )
 
+    def test_it_rebuilds_in_the_order_the_files_give(self):
+        directory = ConfigurationDirectory(
+            {
+                "b.yaml": "kind: group\nname: alfa\n",
+                "a.yaml": "- kind: group\n  name: zulu\n"
+                "- kind: group\n  name: bravo\n",
+            }
+        )
+        self.addCleanup(directory.cleanup)
+        loaded = configuration.load(directory.root)
+        published = Published.of(loaded, directory.root, "brain", NOW)
+        rebuilt = Published.from_json(published.to_json()).configuration()
+        self.assertEqual(
+            ["zulu", "bravo", "alfa"], [g.name for g in loaded.groups]
+        )
+        self.assertEqual(
+            [g.name for g in loaded.groups], [g.name for g in rebuilt.groups]
+        )
+
+    def test_a_resource_without_a_source_comes_last(self):
+        data = json.loads(self.published.to_json())
+        del data["sources"]["appliance/Sonos Bagno"]
+        rebuilt = Published.from_json(json.dumps(data)).configuration()
+        self.assertEqual(
+            ["luce bagno", "Sonos Bagno"],
+            [a.name for a in rebuilt.appliances],
+        )
+        self.assertEqual(
+            "config:brain:0", str(rebuilt.appliance("Sonos Bagno").source)
+        )
+        self.assertEqual(self.published.revision, rebuilt.revision)
+
     def test_the_key_of_a_node(self):
         self.assertEqual("config:ws", key("ws"))
 
