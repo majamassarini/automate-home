@@ -287,7 +287,18 @@ class TestAValueSensor(unittest.TestCase):
 class TestStreams(unittest.IsolatedAsyncioTestCase):
     def record(self, id, when, changes):
         return Record(
-            id, when, "lamp", WebUI(), "Off", "On", [], changes, None
+            id,
+            when,
+            "lamp",
+            WebUI(),
+            "Off",
+            "On",
+            [],
+            changes,
+            None,
+            [],
+            [],
+            [],
         )
 
     async def test_old_records_are_trimmed(self):
