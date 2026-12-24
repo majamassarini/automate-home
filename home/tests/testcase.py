@@ -8,6 +8,7 @@ import logging
 import sys
 import unittest
 import home
+import home.redis.records
 from unittest.mock import AsyncMock
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -55,7 +56,9 @@ class TestCase(unittest.TestCase):
             ["other node", "another node"],
         )
         redis_gateway.connect = AsyncMock()
-        self.process = home.Process(myhome, redis_gateway)
+        self.process = home.Process(
+            myhome, redis_gateway, home.redis.records.Nowhere()
+        )
 
     def create_tasks(self, loop, myhome):
         """

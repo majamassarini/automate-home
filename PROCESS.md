@@ -174,8 +174,11 @@ written at the moment the brain knows its cause:
   (with when they're due and when they're cancelled) and **cancelled**;
 - **`caused_by`:** the id of the record that led to it. A state trigger
   started by a change delivers with that change's id, a delayed one when its
-  timer fires: `Process` hands the forked timer an `Origin` (the schedule as
-  configured, and the record id). A cron, a sun trigger, a button or a
+  timer fires: such deliveries are queued by `schedule_from(origin, performer,
+  trigger)`, with an `Origin` (the schedule as configured, and the record id);
+  APScheduler calls it for a forked timer with its `Origin` bound. The jobs of
+  the configuration's own triggers call `schedule(performer, trigger)`, led to
+  by no record. A cron, a sun trigger, a button or a
   protocol schedule starts a new chain.
 
 The three paths build their record from their own information: the protocol
@@ -184,6 +187,7 @@ between the snapshots for a web UI change (only when the state changed).
 `_schedule_by_appliance_state` adds the timers it arms and cancels.
 
 `Process(my_home, redis_gateway, records_kept)` writes them to
+`home.redis.records.Nowhere` (a node keeping none) or to
 `home.redis.records.Records`: the Redis streams `records:deliveries` (every
 record) and `records:changes` (a state with another VALUE, or a value of a
 single-state type such as a thermometer). A record's id is its entries' id;

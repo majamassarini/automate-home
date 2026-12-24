@@ -119,7 +119,26 @@ class Event:
 
 
 def outcome(event: Any, old_state: Any, new_state: Any) -> Outcome:
-    """What event did, taking old_state to new_state."""
+    """
+    What event did, taking old_state to new_state.
+
+    >>> import home
+    >>> player = home.appliance.sound.player
+    >>> off = player.Appliance("player", []).state
+    >>> def did(event, state):
+    ...     return outcome(event, state, state.next(event)).value
+    >>> did(player.event.forced.Event.On, off)  # Off becomes Sleepy Forced On
+    'changed'
+    >>> did(player.event.volume.Event(30), off)  # Off keeps the volume
+    'stored'
+    >>> did(home.event.sleepiness.Event.Sleepy, off)  # it is Sleepy already
+    'unchanged'
+    >>> did(home.event.sun.brightness.Event.Dark, off)  # nothing in Off cares
+    'ignored'
+    >>> off.disable(player.event.forced.Event.On)
+    >>> did(player.event.forced.Event.On, off)
+    'disabled'
+    """
     if not old_state.is_enabled(event):
         return Outcome.DISABLED
     if old_state.VALUE != new_state.VALUE:
@@ -177,9 +196,24 @@ def _name(trigger: Any) -> str:
 
 
 def matching(performer: Any, description: Any) -> List[Any]:
-    """The protocol triggers of performer that a message description
+    """
+    The protocol triggers of performer that a message description
     triggers, as :py:meth:`home.Performer.update_by` finds them; a trigger
-    failing to tell is left out."""
+    failing to tell is left out.
+
+    >>> class Button:
+    ...     def __init__(self, name):
+    ...         self.name = name
+    ...     def is_triggered(self, description):
+    ...         return description == self.name
+    >>> class Broken:
+    ...     def is_triggered(self, description):
+    ...         raise ValueError("no value in the description")
+    >>> class Performer:
+    ...     triggers = [Button("on"), Button("off"), Broken()]
+    >>> [trigger.name for trigger in matching(Performer(), "on")]
+    ['on']
+    """
     matched = []
     for trigger in performer.triggers:
         try:
@@ -229,7 +263,12 @@ def schedule_type(trigger: Any) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Armed:
-    """A timer armed: its schedule delivers when it's due."""
+    """
+    A timer armed: its schedule delivers when it's due.
+
+    >>> Armed("fade in join group", "join bath group", 1700000300.0, "exiting")
+    Armed(schedule='fade in join group', performer='join bath group', due=1700000300.0, cancelled_when='exiting')
+    """
 
     schedule: str
     performer: str
@@ -284,9 +323,9 @@ class Record:
     #: the id of the record that led to it, or None
     caused_by: Optional[str]
     #: the commands sent, as text
-    commands: List[str] = dataclasses.field(default_factory=list)
-    armed: List[Armed] = dataclasses.field(default_factory=list)
-    cancelled: List[Cancelled] = dataclasses.field(default_factory=list)
+    commands: List[str]
+    armed: List[Armed]
+    cancelled: List[Cancelled]
 
     @classmethod
     def of(
@@ -317,10 +356,24 @@ class Record:
             delivered,
             changes,
             caused_by,
+            [],
+            [],
+            [],
         )
 
     def to_dict(self) -> Dict[str, Any]:
-        """The record as plain data, for JSON."""
+        """
+        The record as plain data, for JSON: its source says its kind.
+
+        >>> record = Record("1-0", 0.0, "lamp", Schedule("at sunset", "sun.sunset", "lamp commands"),
+        ...                 "Off", "On", [Event("home.event.sun.phase.Event.Sunset", None, Outcome.CHANGED)],
+        ...                 True, None, [], [], [])
+        >>> data = record.to_dict()
+        >>> data["source"]
+        {'name': 'at sunset', 'type': 'sun.sunset', 'performer': 'lamp commands', 'kind': 'schedule'}
+        >>> data["events"]
+        [{'name': 'home.event.sun.phase.Event.Sunset', 'value': None, 'outcome': 'changed'}]
+        """
         data = dataclasses.asdict(self)
         data["source"] = dict(
             dataclasses.asdict(self.source), kind=self.source.KIND

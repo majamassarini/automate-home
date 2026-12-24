@@ -13,6 +13,8 @@ import unittest
 from unittest import mock
 
 import home
+import home.record
+import home.redis.records
 from home.tests.testcase import Command, TestCase, Trigger
 
 sprinkler = home.appliance.sprinkler
@@ -142,8 +144,10 @@ class TestCancellation(unittest.IsolatedAsyncioTestCase):
 
     def make(self, trigger):
         self.myhome = Home(60, [trigger])
-        self.process = home.Process(self.myhome, mock.AsyncMock())
-        self.process.schedule = mock.AsyncMock()
+        self.process = home.Process(
+            self.myhome, mock.AsyncMock(), home.redis.records.Nowhere()
+        )
+        self.process._queue = asyncio.Queue()
         self.scheduler = mock.MagicMock()
         self.myhome.schedule(self.scheduler, self.process.schedule)
         self.appliance = self.myhome.appliances.find("sprinkler")
@@ -151,7 +155,20 @@ class TestCancellation(unittest.IsolatedAsyncioTestCase):
     async def notify(self, event):
         old_state, new_state = self.appliance.notify(event)
         await self.process._schedule_by_appliance_state(
-            self.scheduler, self.appliance, old_state, new_state
+            self.scheduler,
+            self.appliance,
+            old_state,
+            new_state,
+            home.record.Record.of(
+                "1-0",
+                0.0,
+                self.appliance,
+                home.record.WebUI(),
+                [event],
+                old_state,
+                new_state,
+                None,
+            ),
         )
 
     def timers(self):
