@@ -142,6 +142,22 @@ class TestStatus(Live):
         self.assertEqual(0, status)
         self.assertTrue(out.splitlines()[2].endswith("source differs"))
 
+    def test_a_listener_behind_the_brain(self):
+        self.redis.values["config:ws"] = self.redis.values["config:brain"]
+        self.change_source()
+        newer = Published.of(load(self.root), self.root, "brain", NOW)
+        self.redis.values["config:brain"] = newer.to_json()
+        status, out, err = self.homectl("status")
+        self.assertEqual(0, status)
+        lines = out.splitlines()
+        self.assertTrue(lines[2].endswith("in sync"), lines[2])
+        self.assertTrue(lines[3].endswith("behind brain"), lines[3])
+
+    def test_a_listener_in_sync_with_the_brain(self):
+        self.redis.values["config:ws"] = self.redis.values["config:brain"]
+        status, out, err = self.homectl("status")
+        self.assertTrue(out.splitlines()[3].endswith("in sync"))
+
     def test_a_node_of_another_format(self):
         self.redis.values["config:ws"] = json.dumps({"format": 1})
         status, out, err = self.homectl("status")

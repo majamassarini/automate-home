@@ -4,6 +4,7 @@
 # automate-home: a python3 library to automate (home) devices
 
 from home.builder.listener.resources import (
+    BrainResources,
     MyHome,
     Resources,
     OnRedisMsg,

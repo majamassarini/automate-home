@@ -26,7 +26,6 @@ its keys is used, so a configuration that uses neither tag needs neither
 file.
 """
 
-
 import yaml
 
 ADDRESSES_FILE_NAME = "addresses.yaml"
@@ -71,3 +70,28 @@ class Values(object):
                 )
             value = value[name]
         return value
+
+
+class Given(Values):
+    """
+    Values already read, e.g. the addresses a node published in Redis
+    (:mod:`home.configuration.published`), looked up as :class:`Values`
+    looks up a file's.
+
+    >>> addresses = Given("!address", {"knx": {"luce": 3641}}, "config:brain")
+    >>> addresses.get("knx.luce")
+    3641
+    >>> addresses.get("knx.sala")
+    Traceback (most recent call last):
+    ...
+    LookupError: !address knx.sala: no such key in config:brain
+    """
+
+    def __init__(self, tag, values, where):
+        """
+        :param tag: the YAML tag looking values up, e.g. "!address"
+        :param values: the values, as a file would hold them
+        :param where: where they come from, for messages
+        """
+        super(Given, self).__init__(tag, where)
+        self._values = values
