@@ -4,12 +4,30 @@
 # automate-home: a python3 library to automate (home) devices
 
 import asyncio
+import dataclasses
+import functools
 import logging
 import sys
+import time
+from typing import Any, List, Optional
+
+from apscheduler.triggers.date import DateTrigger
 
 import home
+from home import record as records
+from home.redis.records import Nowhere
 
 sys.path.append("..")
+
+
+@dataclasses.dataclass(frozen=True)
+class Origin:
+    """Where a queued delivery comes from: the schedule as the
+    configuration has it (not the timer forked from it), and the id of the
+    record that led to it, if any."""
+
+    schedule: Any
+    caused_by: Optional[str]
 
 
 class Process(object):
@@ -30,12 +48,14 @@ class Process(object):
         process.run(scheduler)           # blocks until KeyboardInterrupt
     """
 
-    def __init__(self, my_home, redis_gateway):
+    def __init__(self, my_home, redis_gateway, records_kept=None):
         """
         :param my_home: the :py:class:`MyHome` instance holding all
             appliances, performers, and scheduler triggers
         :param redis_gateway: the Redis gateway used for inter-node
             state synchronisation
+        :param records_kept: where the records of the deliveries go
+            (:py:class:`home.redis.records.Records`); nowhere by default
         """
         self._my_home = my_home
         self._appliances = {
@@ -45,6 +65,8 @@ class Process(object):
         }
         self._performers = my_home.performers
         self._redis_gateway = redis_gateway
+        self._records = records_kept if records_kept is not None else Nowhere()
+        self._ids = records.Ids()
 
         self._protocols = []
         self._protocols_writers = []
@@ -73,21 +95,48 @@ class Process(object):
             for protocol in self._protocols
         ]
 
-    async def schedule(self, performer, trigger):
+    async def schedule(self, performer, trigger, origin=None):
         """
-        Enqueue a ``(performer, trigger, events)`` tuple for processing
-        by the :py:meth:`_run` loop.
+        Enqueue a ``(performer, trigger, events, origin)`` tuple for
+        processing by the :py:meth:`_run` loop.
 
         Called by APScheduler when a scheduled job fires.
 
         :param performer: the performer to notify
         :param trigger: the trigger that fired (used for the
             ``is_enabled`` check and event dispatch type)
+        :param origin: the :py:class:`Origin` of the delivery: by default
+            the trigger itself, led to by no record
         """
-        await self._queue.put((performer, trigger, trigger.events))
+        if origin is None:
+            origin = Origin(trigger, None)
+        await self._queue.put((performer, trigger, trigger.events, origin))
+
+    def _record(
+        self, appliance, source, events, old_state, new_state, caused_by
+    ):
+        """A new record of events delivered to appliance."""
+        now = time.time()
+        return records.Record.of(
+            self._ids.next(now),
+            now,
+            appliance,
+            source,
+            events,
+            old_state,
+            new_state,
+            caused_by,
+        )
+
+    async def _keep(self, record):
+        """Keep the record: a failure is logged, never raised."""
+        try:
+            await self._records.write(record)
+        except Exception as error:
+            self._logger.warning("record %s not kept: %s", record.id, error)
 
     async def _schedule_by_appliance_state(
-        self, scheduler, appliance, old_state, new_state
+        self, scheduler, appliance, old_state, new_state, record=None
     ):
         """
         Examine every state-type scheduler trigger registered for the
@@ -113,7 +162,10 @@ class Process(object):
         :param appliance: the appliance whose state just changed
         :param old_state: the appliance state before the change
         :param new_state: the appliance state after the change
+        :param record: the record of the change, if any: it gets the
+            timers armed and cancelled, and what it starts is led to by it
         """
+        caused_by = record.id if record is not None else None
         for performer in self._my_home.find_performers_by_appliance(appliance):
             for (
                 scheduler_trigger
@@ -122,9 +174,15 @@ class Process(object):
                     scheduler_trigger.type
                     == home.scheduler.trigger.state.Trigger.type
                 ):
-                    self._cancel_if_its_state_ended(
+                    cancelled = self._cancel_if_its_state_ended(
                         scheduler_trigger, performer, old_state, new_state
                     )
+                    if cancelled and record is not None:
+                        record.cancelled.append(
+                            records.Cancelled(
+                                scheduler_trigger.name, performer.name
+                            )
+                        )
                     if scheduler_trigger.is_triggered(old_state, new_state):
                         if isinstance(
                             scheduler_trigger,
@@ -140,10 +198,15 @@ class Process(object):
                                 )
                             )
                         else:
-                            await self.schedule(performer, scheduler_trigger)
-                            self._schedule_by_trigger_fork(
-                                scheduler, scheduler_trigger, performer
+                            origin = Origin(scheduler_trigger, caused_by)
+                            await self.schedule(
+                                performer, scheduler_trigger, origin
                             )
+                            armed = self._schedule_by_trigger_fork(
+                                scheduler, scheduler_trigger, performer, origin
+                            )
+                            if record is not None:
+                                record.armed.extend(armed)
 
     def _cancel_if_its_state_ended(
         self, trigger, performer, old_state, new_state
@@ -156,9 +219,10 @@ class Process(object):
         :param performer: the performer the timer would deliver to
         :param old_state: the appliance state before the change
         :param new_state: the appliance state after the change
+        :return: whether a pending timer was cancelled
         """
         if not isinstance(trigger, home.scheduler.trigger.state.delay.Trigger):
-            return
+            return False
         if trigger.ends(old_state, new_state) and trigger.cancel(performer):
             self._logger.info(
                 'cancelled "{}" for {}: {} went from {} to {}'.format(
@@ -169,8 +233,12 @@ class Process(object):
                     new_state.VALUE,
                 )
             )
+            return True
+        return False
 
-    def _schedule_by_trigger_fork(self, scheduler, trigger, performer):
+    def _schedule_by_trigger_fork(
+        self, scheduler, trigger, performer, origin
+    ) -> List[records.Armed]:
         """
         Ask *trigger* to produce forked date triggers for *performer* and
         register each one with APScheduler.
@@ -178,11 +246,32 @@ class Process(object):
         :param scheduler: the APScheduler instance
         :param trigger: the trigger whose :py:meth:`fork` method is called
         :param performer: the performer to associate with the forked triggers
+        :param origin: the :py:class:`Origin` the forked triggers deliver
+            with when they fire
+        :return: the timers armed
         """
+        armed = []
+        cancelled_when = None
+        if isinstance(trigger, home.scheduler.trigger.state.delay.Trigger):
+            if trigger.CANCELLED_WHEN is not None:
+                cancelled_when = trigger.CANCELLED_WHEN.name.lower()
         for another_performer, another_trigger in trigger.fork(performer):
             self._my_home.schedule_performer(
-                scheduler, self.schedule, another_performer, another_trigger
+                scheduler,
+                functools.partial(self.schedule, origin=origin),
+                another_performer,
+                another_trigger,
             )
+            if isinstance(another_trigger, DateTrigger):
+                armed.append(
+                    records.Armed(
+                        origin.schedule.name,
+                        another_performer.name,
+                        another_trigger.run_date.timestamp(),
+                        cancelled_when,
+                    )
+                )
+        return armed
 
     async def _schedule_by_protocol_trigger(self, trigger):
         """
@@ -223,12 +312,27 @@ class Process(object):
         """
         for performer in self._my_home.find_performers_by_trigger(trigger):
             try:
+                matched = records.matching(performer, trigger)
                 old_state, new_state = performer.update_by(trigger)
                 if old_state and new_state:
+                    record = self._record(
+                        performer.appliance,
+                        records.ProtocolTrigger.of(performer, matched),
+                        [e for t in matched for e in t.events],
+                        old_state,
+                        new_state,
+                        None,
+                    )
                     await self._schedule_by_appliance_state(
-                        scheduler, performer.appliance, old_state, new_state
+                        scheduler,
+                        performer.appliance,
+                        old_state,
+                        new_state,
+                        record,
                     )
                     msgs = performer.execute(old_state, new_state)
+                    record.commands.extend(str(msg) for msg in msgs)
+                    await self._keep(record)
                     await self._redis_gateway.on_appliance_updated_by_process(
                         performer.appliance, old_state, new_state
                     )
@@ -259,7 +363,18 @@ class Process(object):
         :param new_appliance: the updated appliance received from Redis
         """
         old_appliance = self._appliances[new_appliance.name]
+        events = list(new_appliance.state - old_appliance.state)
         old_state, new_state = old_appliance.update(new_appliance)
+        record = None
+        if old_state != new_state:
+            record = self._record(
+                old_appliance,
+                records.WebUI(),
+                events,
+                old_state,
+                new_state,
+                None,
+            )
         self._logger.debug(
             "Appliance {} updated by redis ({} -> {})".format(
                 new_appliance.name, old_state.compute(), new_state.compute()
@@ -275,9 +390,15 @@ class Process(object):
             ):  # otherwise it must be executed when a trigger is triggered...
                 try:
                     await self._schedule_by_appliance_state(
-                        scheduler, performer.appliance, old_state, new_state
+                        scheduler,
+                        performer.appliance,
+                        old_state,
+                        new_state,
+                        record,
                     )
                     msgs = performer.execute(old_state, new_state)
+                    if record is not None:
+                        record.commands.extend(str(msg) for msg in msgs)
                     if msgs:
                         self._logger.debug(
                             "Performer {} sending {} ({} -> {})".format(
@@ -300,6 +421,8 @@ class Process(object):
                             )
                 except Exception as e:
                     self._logger.error(e)
+        if record is not None:
+            await self._keep(record)
 
     async def _on_performer_updated_by_redis(
         self, performer, old_state, new_state
@@ -355,7 +478,7 @@ class Process(object):
     async def _run(self, scheduler):
         """
         Async queue consumer: continuously drain the event queue and
-        dispatch each ``(performer, trigger, events)`` item.
+        dispatch each ``(performer, trigger, events, origin)`` item.
 
         Dispatch rules:
 
@@ -379,7 +502,8 @@ class Process(object):
             :py:meth:`_schedule_by_appliance_state`)
         """
         while True:
-            performer, trigger, events = await self._queue.get()
+            performer, trigger, events, origin = await self._queue.get()
+            record = None
             if trigger.is_enabled and events:
                 try:
                     if isinstance(
@@ -411,12 +535,27 @@ class Process(object):
                                 performer.name, trigger.name
                             )
                         )
+                        record = self._record(
+                            performer.appliance,
+                            records.Schedule(
+                                origin.schedule.name,
+                                records.schedule_type(origin.schedule),
+                                performer.name,
+                            ),
+                            events,
+                            old_state,
+                            new_state,
+                            origin.caused_by,
+                        )
                         await self._schedule_by_appliance_state(
                             scheduler,
                             performer.appliance,
                             old_state,
                             new_state,
+                            record,
                         )
+                        record.commands.extend(str(msg) for msg in msgs)
+                        await self._keep(record)
                         await self._redis_gateway.on_performer_updated_by_process(
                             performer, old_state, new_state
                         )
@@ -443,7 +582,17 @@ class Process(object):
             if trigger.is_enabled:
                 try:
                     self._schedule_by_trigger_fork(
-                        scheduler, trigger, performer
+                        scheduler,
+                        trigger,
+                        performer,
+                        Origin(
+                            origin.schedule,
+                            (
+                                record.id
+                                if record is not None
+                                else origin.caused_by
+                            ),
+                        ),
                     )
                 except Exception as e:
                     self._logger.error(e)

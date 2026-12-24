@@ -181,11 +181,16 @@ class MyHome(ABC):
                             scheduler, callable, performer, trigger
                         )
 
+        # once each, however many groups a performer is in (each performer
+        # is a group of its own too): a message is applied to it once
         for trigger in self._triggers:
             for performers in self._group_of_performers.values():
                 for performer in performers:
-                    if performer.has(trigger):
-                        self._performers_by_trigger[trigger].append(performer)
+                    listening = self._performers_by_trigger[trigger]
+                    if performer.has(trigger) and not any(
+                        performer is p for p in listening
+                    ):
+                        listening.append(performer)
 
     def commands_by(self, protocol):
         """
