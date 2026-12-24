@@ -138,6 +138,69 @@ class SchedulerTriggers(object):
         :param trigger: the trigger that fired
         :param events: its events
         :param origin: where the delivery comes from
+
+        An echo filter: forced on, the sprinkler ignores a forced off (the
+        device's echo) until the timer listening again fires:
+
+        >>> import asyncio
+        >>> from unittest import mock
+        >>> from pathlib import Path
+        >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        >>> from home.configuration import Configuration
+        >>> from home.configuration.build import HomeWithoutSecrets
+        >>> from home.configuration.resource import (
+        ...     Appliance, Performer, Schedule, Source, Tagged)
+        >>> from home.redis.records import Nowhere
+        >>> off = Tagged("home.appliance.sprinkler.event.forced.Event.Off", "")
+        >>> configuration = Configuration(addresses={})
+        >>> configuration.add(Appliance(
+        ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
+        >>> configuration.add(Performer(
+        ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5)))
+        >>> configuration.add(Schedule(
+        ...     "in the evening", "cron", [], ["sprinkler commands"],
+        ...     {"notify events": [Tagged("home.appliance.sprinkler.event.forced.Event.On", "")],
+        ...      "hour": 21, "minute": 0},
+        ...     Source("garden.yaml", 9)))
+        >>> configuration.add(Schedule(
+        ...     "ignore the echo", "state.entering.disable_events", [], ["sprinkler commands"],
+        ...     {"disable events": [off], "when appliance state became": "Forced On"},
+        ...     Source("garden.yaml", 16)))
+        >>> configuration.add(Schedule(
+        ...     "listen again", "state.entering.delay.enable_events", [], ["sprinkler commands"],
+        ...     {"enable events": [off], "when appliance state became": "Forced On",
+        ...      "and timeout expires": 8},
+        ...     Source("garden.yaml", 22)))
+        >>> my_home = HomeWithoutSecrets(configuration, Path("."))
+        >>> deliveries, scheduler = Deliveries(), AsyncIOScheduler()
+        >>> my_home.schedule(scheduler, deliveries.schedule)
+        >>> scheduler_triggers = SchedulerTriggers(
+        ...     deliveries, StateReactions(my_home, deliveries), Recorder(Nowhere()),
+        ...     mock.AsyncMock(), Writers())
+        >>> (in_the_evening,) = my_home.find_scheduler_triggers("in the evening")
+        >>> (performer,) = my_home.performers
+        >>> sprinkler = my_home.appliances.find("sprinkler")
+        >>> forced = home.appliance.sprinkler.event.forced.Event
+        >>> asyncio.run(scheduler_triggers.deliver(
+        ...     scheduler, performer, in_the_evening, in_the_evening.events,
+        ...     Origin(in_the_evening, None)))
+        >>> sprinkler.state.VALUE, sprinkler.is_enabled(forced.Off)
+        ('Forced On', False)
+        >>> timer = scheduler.get_jobs()[-1]
+        >>> asyncio.run(scheduler_triggers.deliver(
+        ...     scheduler, performer, timer.trigger, timer.trigger.events,
+        ...     timer.func.args[0]))
+        >>> sprinkler.is_enabled(forced.Off)
+        True
+
+        A ``disable_events`` trigger delivered from the queue disables its
+        events too:
+
+        >>> (ignore,) = my_home.find_scheduler_triggers("ignore the echo")
+        >>> asyncio.run(scheduler_triggers.deliver(
+        ...     scheduler, performer, ignore, ignore.events, Origin(ignore, None)))
+        >>> sprinkler.is_enabled(forced.Off)
+        False
         """
         caused_by = origin.caused_by
         if trigger.is_enabled and events:

@@ -25,27 +25,43 @@ class WebUI(object):
     >>> from apscheduler.schedulers.asyncio import AsyncIOScheduler
     >>> from home.configuration import Configuration
     >>> from home.configuration.build import HomeWithoutSecrets
-    >>> from home.configuration.resource import Appliance, Performer, Source
+    >>> from home.configuration.resource import Appliance, Source
     >>> from home.process.deliveries import Deliveries
+    >>> class Valve:  # a command: plugins have the real ones
+    ...     label = "valve"
+    ...     def make_msgs_from(self, old_state, new_state):
+    ...         return ["open"] if new_state.is_on and not old_state.is_on else []
+    >>> class Garden(HomeWithoutSecrets):
+    ...     def _build_performers(self):
+    ...         sprinkler = self._appliances.find("sprinkler")
+    ...         return [home.Performer("sprinkler commands", sprinkler, [Valve()], [])]
     >>> configuration = Configuration(addresses={})
     >>> configuration.add(Appliance(
     ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
-    >>> configuration.add(Performer(
-    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5)))
-    >>> my_home = HomeWithoutSecrets(configuration, Path("."))
+    >>> my_home = Garden(configuration, Path("."))
     >>> class Kept:
     ...     async def write(self, record):
-    ...         print(record.source.KIND, ":", record.old_state, "->", record.new_state)
+    ...         print(record.source.KIND, ":", record.old_state, "->", record.new_state,
+    ...               record.commands)
+    >>> class Bus:
+    ...     WRITER_TIMEOUT = 1.0
+    ...     async def writer(self, msgs, performer):
+    ...         if msgs:
+    ...             print(performer.name, "sends", msgs)
+    >>> writers = Writers()
+    >>> writers.add(Bus())
     >>> deliveries = Deliveries()
-    >>> web_ui = WebUI(my_home, StateReactions(my_home, deliveries), Recorder(Kept()), Writers())
+    >>> web_ui = WebUI(my_home, StateReactions(my_home, deliveries), Recorder(Kept()), writers)
 
-    A snapshot changing nothing isn't recorded; a change is:
+    A snapshot changing nothing isn't recorded; a change is, and the
+    performer without triggers sends its commands' messages:
 
     >>> snapshot = copy.deepcopy(my_home.appliances.find("sprinkler"))
     >>> asyncio.run(web_ui.on_appliance_updated(AsyncIOScheduler(), snapshot))
     >>> _ = snapshot.notify(home.appliance.sprinkler.event.forced.Event.On)
     >>> asyncio.run(web_ui.on_appliance_updated(AsyncIOScheduler(), snapshot))
-    web UI : Off -> Forced On
+    sprinkler commands sends ['open']
+    web UI : Off -> Forced On ['open']
     """
 
     def __init__(
@@ -127,6 +143,26 @@ class WebUI(object):
         :param performer: the performer to run
         :param old_state: the appliance state before the update
         :param new_state: the appliance state after the update
+
+        >>> import asyncio
+        >>> import home
+        >>> class Valve:
+        ...     label = "valve"
+        ...     def make_msgs_from(self, old_state, new_state):
+        ...         return ["open"] if new_state.is_on else ["close"]
+        >>> class Bus:
+        ...     WRITER_TIMEOUT = 1.0
+        ...     async def writer(self, msgs, performer):
+        ...         print(performer.name, "sends", msgs)
+        >>> writers = Writers()
+        >>> writers.add(Bus())
+        >>> sprinkler = home.appliance.sprinkler.Appliance("sprinkler", [])
+        >>> performer = home.Performer("sprinkler commands", sprinkler, [Valve()], [])
+        >>> old_state, new_state = sprinkler.notify(
+        ...     home.appliance.sprinkler.event.forced.Event.On)
+        >>> web_ui = WebUI(None, None, None, writers)  # it only sends
+        >>> asyncio.run(web_ui.on_performer_updated(performer, old_state, new_state))
+        sprinkler commands sends ['open']
         """
         try:
             msgs = performer.execute(old_state, new_state)
