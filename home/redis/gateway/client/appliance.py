@@ -6,6 +6,16 @@
 import logging
 
 
+def key_of(name: str) -> str:
+    """
+    The Redis key of the history of the appliance name.
+
+    >>> key_of("lamp")
+    'Appliance lamp'
+    """
+    return "{} {}".format(Client.PREFIX, name)
+
+
 class Client(object):
 
     PREFIX = "Appliance"
@@ -14,7 +24,7 @@ class Client(object):
         self._storage_connection = storage_connection
         self._pubsub_connection = pubsub_connection
         self._appliance = appliance
-        self._id = "{} {}".format(self.PREFIX, self._appliance.name)
+        self._id = key_of(self._appliance.name)
 
         self._logger = logging.getLogger(__name__)
 

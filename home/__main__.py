@@ -15,6 +15,7 @@ import requests.exceptions
 
 import home
 import home.redis.configuration
+import home.redis.history
 import home.redis.records
 import redis.asyncio
 
@@ -89,6 +90,22 @@ if __name__ == "__main__":
         ),
         float(options.records_days) * 86400,
     )
+    # the appliances' history, kept as long as the records (homino#202)
+    history = home.redis.history.History(
+        redis.asyncio.Redis(
+            host=options.redis_host,
+            port=int(options.redis_port),
+            decode_responses=True,
+        ),
+        [
+            home.redis.gateway.client.appliance.key_of(appliance.name)
+            for collection in my_home.appliances.values()
+            for appliance in collection
+        ],
+        float(options.records_days) * 86400,
+        3600.0,
+    )
+    keeping_history = loop.create_task(history.run(), name="history")
     process = home.Process(my_home, redis_gateway, records_kept)
     if options.knx_usbhid or options.knxnet_ip:
         if options.knx_usbhid:
