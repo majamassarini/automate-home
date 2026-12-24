@@ -9,8 +9,7 @@ brain's home: the appliances and performers it shows, kept up to date
 through Redis, and the brain's own home for what is wired to what.
 
 :class:`BrainResources` builds them from the configuration the brain
-publishes in Redis, and rebuilds them on each new revision;
-:class:`Resources` from a configuration directory.
+publishes in Redis, and rebuilds them on each new revision.
 """
 
 import asyncio
@@ -46,10 +45,6 @@ class _Listening(object):
 
     def _build_schedule_infos(self):
         return []
-
-
-class MyHome(_Listening, builder.my_home.Yaml):
-    """The listener's home, from a configuration directory."""
 
 
 class FromBrain(_Listening, builder.my_home.FromBrain):
@@ -118,44 +113,6 @@ class _Homes(object):
     @property
     def redis_gateway(self):
         return self._redis_gateway
-
-
-def _gateway(
-    home, redis_host, redis_port, my_node_name, other_nodes_names
-) -> redis.Gateway:
-    return redis.Gateway(
-        redis_host,
-        redis_port,
-        redis.gateway.serialization.Encoder,
-        redis.gateway.serialization.Decoder().run,
-        home.appliances,
-        home.performers,
-        redis.gateway.client.storage.Connection,
-        redis.gateway.client.pubsub.Connection,
-        my_node_name,
-        other_nodes_names,
-    )
-
-
-class Resources(_Homes):
-    """The homes built from a configuration directory."""
-
-    def __init__(
-        self, yaml_dir, redis_host, redis_port, my_node_name, other_nodes_names
-    ):
-        self._myhome = MyHome(yaml_dir)
-        self._brain_home = builder.my_home.Yaml(yaml_dir)
-        self._redis_gateway = _gateway(
-            self._myhome,
-            redis_host,
-            redis_port,
-            my_node_name,
-            other_nodes_names,
-        )
-        self.logger = logging.getLogger(__name__)
-        self.logger.setLevel(logging.DEBUG)
-
-        self.json_encoder = redis.gateway.serialization.Encoder
 
 
 #: what a listener does once its homes are built from a new revision:
@@ -375,10 +332,15 @@ class BrainResources(_Homes):
         )
 
     def _gateway(self, myhome) -> redis.Gateway:
-        return _gateway(
-            myhome,
+        return redis.Gateway(
             self._redis_host,
             self._redis_port,
+            redis.gateway.serialization.Encoder,
+            redis.gateway.serialization.Decoder().run,
+            myhome.appliances,
+            myhome.performers,
+            redis.gateway.client.storage.Connection,
+            redis.gateway.client.pubsub.Connection,
             self._my_node_name,
             self._other_nodes_names,
         )

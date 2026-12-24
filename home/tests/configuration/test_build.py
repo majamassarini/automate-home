@@ -9,16 +9,17 @@ from pathlib import Path
 
 import home
 from home import configuration
-from home.builder.listener.resources import MyHome as ListenerHome
-from home.builder.listener.resources import Resources
-from home.builder.my_home import Yaml
+from home.builder.listener import resources as listener
+from home.builder.my_home import FromBrain, Yaml
 from home.configuration import Tagged
 from home.configuration.build import BuildError, Home, Resolver
+from home.configuration.published import Published
 from home.tests.configuration.test_configuration import (
     ConfigurationDirectory,
 )
 
 MODULE = __name__
+NOW = datetime.datetime(2026, 12, 24, 8, 0, tzinfo=datetime.timezone.utc)
 
 
 class Command(home.protocol.Command):
@@ -120,6 +121,13 @@ class Directory(unittest.TestCase):
     def build(self, files):
         root = self.directory(files)
         return Home(configuration.load(root), root)
+
+    def published(self, files):
+        """The configuration of these files, as the brain publishes it,
+        and the directory holding its secrets."""
+        root = self.directory(files)
+        record = Published.of(configuration.load(root), root, "brain", NOW)
+        return Published.from_json(record.to_json()), root
 
 
 class TestHome(Directory):
@@ -249,32 +257,22 @@ class TestYaml(Directory):
         )
 
     def test_listeners_get_the_configuration_and_the_brain_objects(self):
-        resources = Resources(str(self.directory(FILES)), None, None, "ws", [])
+        brain = FromBrain(*self.published(FILES))
         self.assertEqual(
             "luce bagno",
-            resources.configuration.performer(
-                "comando luce bagno"
-            ).for_appliance,
+            brain.configuration.performer("comando luce bagno").for_appliance,
         )
-        performer = resources.brain_performer("pulsante bagno")
-        self.assertEqual("pulsante bagno", performer.name)
+        (performer,) = [
+            p for p in brain.performers if p.name == "pulsante bagno"
+        ]
         self.assertEqual(1, len(performer.triggers))
-        self.assertIsNone(resources.brain_performer("nobody"))
         self.assertEqual(
             ["spegni dopo"],
-            [
-                t.name
-                for t in resources.brain_scheduler_triggers_named(
-                    "spegni dopo"
-                )
-            ],
-        )
-        self.assertEqual(
-            [], resources.brain_scheduler_triggers_named("nobody")
+            [t.name for t in brain.find_scheduler_triggers("spegni dopo")],
         )
 
     def test_listeners_get_performers_without_commands(self):
-        built = ListenerHome(str(self.directory(FILES)))
+        built = listener.FromBrain(*self.published(FILES))
         self.assertEqual(3, len(built.performers))
         for performer in built.performers:
             self.assertEqual([], performer.commands)
@@ -358,7 +356,7 @@ class TestPerformersThatCantBeBuilt(Directory):
         files["bagno.yaml"] = files["bagno.yaml"].replace(
             MODULE + ".", "nothing."
         )
-        built = ListenerHome(str(self.directory(files)))
+        built = listener.FromBrainWithoutSecrets(self.published(files)[0])
         self.assertEqual(
             ["comando forno", "comando luce bagno", "pulsante bagno"],
             sorted(p.name for p in built.performers),
