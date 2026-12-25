@@ -86,6 +86,20 @@ class Server(object):
             max_connections=connections,
         )
 
+    def bytes_client(self) -> aioredis.Redis:
+        """
+        An asyncio client answering bytes, for libraries that decode what
+        they read themselves (e.g. aiohttp-session's storage).
+
+        >>> client = Server("localhost", 6379, "s3cret").bytes_client()
+        >>> kwargs = client.connection_pool.connection_kwargs
+        >>> kwargs["password"], kwargs.get("decode_responses", False)
+        ('s3cret', False)
+        """
+        return aioredis.Redis(
+            host=self.host, port=self.port, password=self._password()
+        )
+
     def blocking_client(self, timeout: float) -> redis.Redis:
         """
         A blocking client, answering strings, that gives up after timeout
