@@ -180,7 +180,7 @@ class ScheduleSending:
         written = {
             name: value
             for name, value in self.schedule.fields.items()
-            if name not in named and not _events(value)
+            if name not in named and not _events(name, value)
         }
         return Timing(
             self.schedule.type,
@@ -475,13 +475,18 @@ def _among(some: Tuple[Any, ...], others: List[Any]) -> bool:
     return any(one is other for one in some for other in others)
 
 
-def _events(value: Any) -> bool:
+def _events(name: str, value: Any) -> bool:
     """
-    Whether a written field is a list of events.
+    Whether a written field is a list of events: one holding events, or
+    an empty one named after them.
 
-    >>> _events([Tagged("home.event.presence.Event.On", "")]), _events(30)
+    >>> presence = [Tagged("home.event.presence.Event.On", "")]
+    >>> _events("notify events", presence), _events("hour", 30)
+    (True, False)
+    >>> _events("notify more events", []), _events("events_in_a_day", [])
     (True, False)
     """
-    return isinstance(value, list) and any(
-        isinstance(one, Tagged) for one in value
+    return isinstance(value, list) and (
+        name.endswith("events")
+        or any(isinstance(one, Tagged) for one in value)
     )
