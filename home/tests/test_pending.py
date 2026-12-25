@@ -154,6 +154,16 @@ class WhileTheProcessRuns(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.01)
         self.fail("never published as expected: {}".format(data))
 
+    async def reached(self, state):
+        """The sprinkler's state once it is state, waiting a second at
+        most: a delivery reaches the appliance after the scheduler has
+        let go of its timer, and so after what is pending is published."""
+        for _ in range(100):
+            await asyncio.sleep(0.01)
+            if self.sprinkler.state.VALUE == state:
+                break
+        return self.sprinkler.state.VALUE
+
 
 class TestATimerFiring(WhileTheProcessRuns):
     TIMEOUT = 0.3
@@ -180,7 +190,7 @@ class TestATimerFiring(WhileTheProcessRuns):
         )
         fired = await self.published(lambda pending: not pending.timers)
         self.assertEqual([], fired.timers)
-        self.assertEqual("Off", self.sprinkler.state.VALUE)
+        self.assertEqual("Off", await self.reached("Off"))
 
 
 class TestATimerCancelled(WhileTheProcessRuns):
