@@ -19,9 +19,10 @@ To make that possible, every contributor accepts the
   other licenses, including commercial ones;
 - every version published under the AGPL stays available under it.
 
-When you open your first pull request, the CLA Assistant bot asks you to
-accept it with your GitHub account. One acceptance covers all the
-automate-home projects.
+To accept it, tick the box "I agree to the Contributor License Agreement"
+in your first pull request's description; the pull request template has
+it. A pull request isn't merged without it. One acceptance covers all the
+automate-home projects, and every later contribution.
 
 ## Making a change
 

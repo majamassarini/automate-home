@@ -75,6 +75,8 @@ warranties or conditions of any kind, and You don't have to support them.
 
 ## How to accept
 
-When You open your first pull request, the CLA Assistant bot asks You to
-accept this agreement with your GitHub account. Your pull request can be
-merged once You have.
+Tick the box "I agree to the Contributor License Agreement" in the
+description of your first pull request to any of the Projects. Ticking it,
+with your GitHub account, is your acceptance. A pull request isn't merged
+until every author of its commits has accepted: an author who didn't open
+it says so in a comment on it.

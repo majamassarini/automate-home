@@ -363,8 +363,8 @@ for more.
 ## Contributing
 
 Pull requests are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) first:
-contributors accept the [Contributor License Agreement](CLA.md) once, through
-a bot on their first pull request.
+contributors accept the [Contributor License Agreement](CLA.md) once, by
+ticking a box in their first pull request.
 
 ## License
 
