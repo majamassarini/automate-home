@@ -18,7 +18,7 @@ import datetime
 import logging
 import abc
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, Optional, Tuple
 
 import redis.asyncio as aioredis
 
@@ -26,6 +26,7 @@ from home import builder
 from home.builder.listener.brain import Brain
 from home.configuration.configuration import Configuration
 from home.configuration.published import Published, fingerprints, versions
+from home.explain.flow import Graph
 from home.performer import Performer
 from home import redis
 import home.redis.configuration
@@ -65,6 +66,8 @@ class _Homes(object):
     _myhome: builder.my_home.Home
     _brain_home: builder.my_home.Home
     _redis_gateway: redis.Gateway
+    #: the brain's home and the graph built from it
+    _graph: Optional[Tuple[builder.my_home.Home, Graph]] = None
 
     @property
     def brain_performers(self):
@@ -96,6 +99,26 @@ class _Homes(object):
             if performer.name == name:
                 return performer
         return None
+
+    def brain_graph(self) -> Graph:
+        """
+        Who sends which event to whom in the brain's home
+        (:mod:`home.explain.flow`), built once for each revision loaded.
+
+        >>> from home.tests.cli.test_flow import built_example
+        >>> homes = _Homes()
+        >>> homes._brain_home = built_example()
+        >>> [f.performer.name for f in homes.brain_graph().to("Sonos Bagno")]
+        ['comando sonos']
+        >>> homes.brain_graph() is homes.brain_graph()
+        True
+        >>> homes._brain_home = built_example()
+        >>> homes.brain_graph().to("Sonos Bagno")[0].appliance.name
+        'Sonos Bagno'
+        """
+        if self._graph is None or self._graph[0] is not self._brain_home:
+            self._graph = (self._brain_home, Graph(self._brain_home))
+        return self._graph[1]
 
     def brain_scheduler_triggers_named(self, name):
         """The brain's scheduler triggers built for the schedule with that
