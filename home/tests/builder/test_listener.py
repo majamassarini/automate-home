@@ -370,6 +370,21 @@ class TestBrainResources(unittest.IsolatedAsyncioTestCase):
         self.assertIn("config:ws", self.store.values)
 
 
+class TestBrainResourcesConnect(unittest.TestCase):
+    def test_its_client_has_the_password(self):
+        resources = home.builder.listener.BrainResources(
+            None,
+            home.redis.server.Server("redis", 6379, "s3cret"),
+            "ws",
+            ["brain"],
+            "brain",
+        )
+        client = resources._connect()
+        self.assertEqual(
+            "s3cret", client.connection_pool.connection_kwargs["password"]
+        )
+
+
 class TestGatewayClose(unittest.IsolatedAsyncioTestCase):
     async def test_it_cancels_its_tasks(self):
         gateway = home.redis.Gateway(
