@@ -105,6 +105,8 @@ def properties(type_name: str) -> Dict[str, Dict[str, List[str]]]:
 
     >>> properties("sound.player")["sound.player.event.sleepy_volume.Event"]
     {'volume': ['Sleepy Forced On']}
+    >>> properties("lamp")
+    {}
     """
     found_contract = contract_of(type_name)
     found: Dict[str, Dict[str, List[str]]] = {}

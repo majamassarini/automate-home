@@ -228,3 +228,94 @@ class TestGraph(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# A button whose timer forces the light on, then unforces it 3 s later
+# through its own command performer; a switch's trigger without events;
+# and a schedule entering Sleepy Forced On that sends forced.Off before
+# the volume, so the volume doesn't arrive in Sleepy Forced On.
+MORE = {
+    "timer.yaml": """\
+        - kind: performer
+          name: pulsante scena
+          for appliance: luce bagno
+          triggers:
+            - !{module}.Trigger
+              addresses: [ !address test.sensor ]
+              events: [ !{forced}On ]
+            - !{module}.Trigger
+              addresses: [ !address test.switch ]
+              events: []
+          commands: []
+        - kind: schedule
+          name: scena
+          type: protocol.timer
+          for groups: [luci]
+          when triggered performers: pulsante scena
+          wait for seconds: 3
+          notify more events: []
+          and notify new events: [ !{forced}Not ]
+          to performers: comando luce bagno
+        - kind: schedule
+          name: spegni e regola
+          type: state.entering
+          for performers: [comando sonos]
+          when appliance state became: Sleepy Forced On
+          notify events:
+            - !{player}Off
+            - !{volume} {{value: 8}}
+        """.format(
+        forced=FORCED, module=MODULE, player=PLAYER, volume=VOLUME
+    ),
+}
+
+
+def built_more():
+    directory = ConfigurationDirectory(dict(FILES, **MORE))
+    try:
+        return HomeWithoutSecrets(
+            configuration.load(directory.root), directory.root
+        )
+    finally:
+        directory.cleanup()
+
+
+class TestMoreGraph(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.graph = flow.Graph(built_more())
+
+    def test_a_timer_sends_its_new_events_to_its_performers(self):
+        later = [
+            f
+            for f in self.graph.to("luce bagno")
+            if isinstance(f.sender, flow.ScheduleSending)
+            and f.sender.schedule.name == "scena"
+            and f.sender.delivery.to is not None
+        ]
+        # one timer for each of the button's protocol triggers
+        self.assertEqual(
+            ["comando luce bagno"] * 2, [f.performer.name for f in later]
+        )
+        self.assertEqual(
+            [["forced.Not"]] * 2, [f.names("light") for f in later]
+        )
+
+    def test_a_protocol_trigger_without_events_sends_nothing(self):
+        self.assertEqual(
+            ["knx"],
+            [
+                "knx"
+                for f in self.graph.to("luce bagno")
+                if isinstance(f.sender, flow.ProtocolSending)
+                and f.performer.name == "pulsante scena"
+            ],
+        )
+
+    def test_a_volume_after_a_change_of_state_isnt_a_finding(self):
+        [sent] = [
+            f
+            for f in self.graph.to("Sonos Bagno")
+            if f.sender.schedule.name == "spegni e regola"
+        ]
+        self.assertEqual([], self.graph.findings(sent, sent.events[1]))
