@@ -211,12 +211,11 @@ Requirements
 
 This is a **python 3** project using *asyncio* and:
 
- - APScheduler
- - aioredis
- - hiredis
- - ephem
- - pytz
- - PyYAML
+ - APScheduler, for the schedules
+ - redis and hiredis, to share appliance states and records
+ - ephem, for sunrise and sunset
+ - pytz and tzlocal, for time zones
+ - PyYAML, for the configuration
 
 There is a draft for a simple web user interface based upon:
 

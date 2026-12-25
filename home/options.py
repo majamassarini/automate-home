@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2021 Maja Massarini
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # automate-home: a python3 library to automate (home) devices
 
@@ -9,6 +9,10 @@ import socket
 from optparse import OptionParser, OptionGroup
 
 GOOGLE_DNS_SERVER = "8.8.8.8"
+#: where the project and the web server configuration are, by default
+SHARED_DIR = "/usr/share/automate-home"
+#: where the logs go, by default
+LOGS_DIR = "/var/log/automate-home"
 
 
 def _env_default(name: str, default):
@@ -46,7 +50,7 @@ def parser() -> OptionParser:
     ... '--enable-lifx', 'True',
     ... '--enable-somfy-sdn', 'True',
     ... '--enable-home-assistant', 'True',
-    ... '--home-assistant-token', 'HA_Token',
+    ... '--home-assistant-token', 'a-long-lived-token',
     ... '--home-assistant-host', '172.31.10.236',
     ... '--logging-level', 'INFO',
     ... '--knx-usbhid-logging-level', 'ERROR',
@@ -76,7 +80,7 @@ def parser() -> OptionParser:
     parser.add_option(
         "-d",
         "--project-dir",
-        default="/usr/share/automate-home",
+        default=SHARED_DIR,
         dest="project_dir",
         help="Directory where project files will be found",
         metavar="PROJECT DIR",
@@ -84,7 +88,7 @@ def parser() -> OptionParser:
     parser.add_option(
         "-l",
         "--logging-dir",
-        default="/var/log/automate-home",
+        default=LOGS_DIR,
         dest="logging_dir",
         help="Log data dir",
         metavar="LOGGING DIR",
@@ -340,7 +344,7 @@ def parser() -> OptionParser:
 
     webserver_group.add_option(
         "--webserver-dir",
-        default="/usr/share/automate-home",
+        default=SHARED_DIR,
         dest="webserver_dir",
         help="Directory where webserver configuration files will be found",
         metavar="WEBSERVER DIRECTORY",
