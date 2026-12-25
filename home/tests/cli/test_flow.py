@@ -6,7 +6,8 @@
 import unittest
 
 from home import configuration
-from home.cli import flow
+from home.cli.flow import finding_text, sender_text
+from home.explain import flow
 from home.configuration.build import HomeWithoutSecrets
 from home.tests.configuration import test_build
 from home.tests.configuration.test_configuration import ConfigurationDirectory
@@ -132,7 +133,7 @@ class TestGraph(unittest.TestCase):
 
     def flows(self, appliance):
         return {
-            flow_.sender.text(): flow_.names(flow_.appliance.type)
+            sender_text(flow_.sender): flow_.names(flow_.appliance.type)
             for flow_ in self.graph.to(appliance)
         }
 
@@ -186,7 +187,7 @@ class TestGraph(unittest.TestCase):
         self.assertIsInstance(finding, flow.Ignored)
         self.assertEqual(
             "light ignores sleepiness.Awake: no state reacts to it or keeps it",
-            finding.text(),
+            finding_text(finding),
         )
 
     def test_a_passed_on_sensor_event_isnt_a_finding(self):
@@ -199,7 +200,7 @@ class TestGraph(unittest.TestCase):
         self.assertIsInstance(finding, flow.AnotherStatesProperty)
         self.assertEqual(
             "in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume",
-            finding.text(),
+            finding_text(finding),
         )
 
     def test_the_reaction_comes_from_the_contract(self):

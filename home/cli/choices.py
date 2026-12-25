@@ -20,7 +20,7 @@ import home
 from home.builder.scheduler.trigger import registry as trigger_registry
 from home.builder.values import ADDRESSES_FILE_NAME
 from home.cli import built, explain, kinds
-from home.cli.describe.common import contract_of
+from home.explain.contracts import contract_of
 from home.cli.prompt import Choice
 from home.configuration import Configuration
 from home.configuration.build import _attribute

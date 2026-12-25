@@ -12,7 +12,7 @@ This module reads what the configuration says. Which events a scheduler
 trigger really delivers, and in which order (a ``protocol.Trigger``
 replays its protocol trigger's events), the built scheduler triggers say
 themselves (:meth:`home.scheduler.Trigger.deliveries`), and ``homectl
-events`` shows it (:mod:`home.cli.flow`).
+events`` shows it (:mod:`home.explain.flow`).
 
 >>> from home.tests.configuration.test_wiring import EXAMPLE
 >>> around = Around.of(EXAMPLE, "Sonos Bagno")

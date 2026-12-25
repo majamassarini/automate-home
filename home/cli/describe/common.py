@@ -5,20 +5,15 @@
 
 """
 What every kind ``homectl describe`` shows has in common: how a kind is
-described, the appliance types and events by name, and the pieces of
-text.
+described and the pieces of text. The appliance types and events by
+name are :mod:`home.explain.contracts`.
 """
 
-import enum
-import functools
 from abc import ABC, abstractmethod
-from typing import Any, ClassVar, Dict, FrozenSet, List, Optional
+from typing import Any, ClassVar, Dict, List, Optional
 
-import home
-from home.appliance import contract
 from home.cli import output
 from home.configuration import Configuration
-from home.configuration.build import _attribute
 from home.configuration.wiring import event_name
 
 
@@ -46,86 +41,6 @@ class ConfigurationDescriber(Describer):
 
 class AutomateHomeDescriber(Describer):
     """Describes an appliance type or an event of automate-home."""
-
-
-def appliance_type(name: str) -> Optional[type]:
-    """
-    The class of an appliance type, as a configuration names it.
-
-    >>> appliance_type("light.presence") is home.appliance.light.presence.Appliance
-    True
-    >>> print(appliance_type("lamp"))
-    None
-    """
-    try:
-        return _attribute(home.appliance, name + ".Appliance")
-    except (AttributeError, KeyError, TypeError):
-        return None
-
-
-def event_type(name: str) -> Optional[str]:
-    """
-    The event type of an event's name: itself for an event carrying a
-    value, without its value for an enum event. None for a name that is
-    not an event.
-
-    >>> event_type("home.event.presence.Event.On")
-    'home.event.presence.Event'
-    >>> event_type("sound.player.event.volume.Event")
-    'sound.player.event.volume.Event'
-    >>> print(event_type("switch.Event.Off"))
-    None
-    """
-    if name in home.appliance.data.registry:
-        return name
-    base = name.rpartition(".")[0]
-    if isinstance(home.event.registry.get(base), enum.EnumMeta):
-        return base
-    return None
-
-
-@functools.lru_cache(maxsize=None)
-def contract_of(type_name: str) -> Optional[contract.Contract]:
-    """The contract of an appliance type, by name, explored once."""
-    klass = appliance_type(type_name)
-    return contract.of(klass) if klass is not None else None
-
-
-@functools.lru_cache(maxsize=None)
-def used_by(type_name: str) -> Optional[FrozenSet[str]]:
-    """
-    The event types some state of the appliance type reacts to or keeps,
-    or None for a type automate-home doesn't have.
-
-    >>> "home.event.presence.Event" in used_by("light.presence")
-    True
-    >>> print(used_by("lamp"))
-    None
-    """
-    found = contract_of(type_name)
-    if found is None:
-        return None
-    used = set()
-    for state in found.states.values():
-        used.update(state.reacts_to)
-        used.update(state.stores)
-    return frozenset(used)
-
-
-def ignores(type_name: str, event: str) -> bool:
-    """
-    Whether no state of the appliance type reacts to or keeps the event.
-    An unknown type ignores nothing: nothing is known about it.
-
-    >>> ignores("light.presence", "home.appliance.light.event.forced.Event.On")
-    False
-    >>> ignores("light.presence", "home.event.sleepiness.Event.Awake")
-    True
-    >>> ignores("lamp", "home.event.sleepiness.Event.Awake")
-    False
-    """
-    used = used_by(type_name)
-    return used is not None and event_type(event) not in used
 
 
 def tag(value: Any) -> str:

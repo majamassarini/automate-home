@@ -38,21 +38,18 @@ events``.
 
 from typing import Any, Dict, List, Optional
 
-from home.appliance import contract
 from home.cli import target
 from home.cli.describe.common import (
     ConfigurationDescriber,
-    contract_of,
     flags,
-    ignores,
     names,
     senders_text,
     table,
     tag,
 )
 from home.configuration import Configuration
-from home.configuration.resource import Performer
-from home.configuration.wiring import Around, Sending
+from home.configuration.wiring import Sending
+from home.explain.appliance import Description, State
 
 
 class Appliances(ConfigurationDescriber):
@@ -69,12 +66,13 @@ class Appliances(ConfigurationDescriber):
 
 def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
     """
-    The description of an appliance, as data.
+    The description of an appliance (:mod:`home.explain.appliance`), as
+    data, with each sender in words.
 
     :raises KeyError: when the configuration has no such appliance
     """
-    around = Around.of(configuration, name)
-    sendings = around.sendings()
+    explained = Description.of(configuration, name)
+    around = explained.around
     found = around.appliance
     description: Dict[str, Any] = {
         "kind": found.KIND,
@@ -85,17 +83,18 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
         "events": found.events,
         "events disabled": found.events_disabled,
     }
-    found_contract = contract_of(found.type)
-    if found_contract is None:
+    if not explained.known:
         description["states"] = None
         description["not used by its type"] = []
     else:
-        description["initial"] = found_contract.initial
+        description["initial"] = explained.initial
         description["states"] = {
-            state.name: _state(found_contract, state, sendings)
-            for state in found_contract.states.values()
+            state.name: _state(state) for state in explained.states
         }
-        description["not used by its type"] = _not_used(around, sendings)
+        description["not used by its type"] = [
+            {"event": n.event, "sent by": _senders(n.sent_by)}
+            for n in explained.not_used
+        ]
     description["performers"] = [
         {
             "name": performer.name,
@@ -122,70 +121,34 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
     return description
 
 
-def _state(
-    found_contract: contract.Contract,
-    state: contract.StateContract,
-    sendings: List[Sending],
-) -> Dict[str, Any]:
-    changes: Dict[str, List[str]] = {}
-    for transition in found_contract.transitions_from(state.name):
-        changes.setdefault(transition.event, []).append(transition.target)
+def _state(state: State) -> Dict[str, Any]:
     return {
         "reacts to": state.reacts_to,
-        "never sent": [
-            event_type
-            for event_type in state.reacts_to
-            if not _sent(event_type, sendings)
-        ],
-        "keeps": state.stores,
+        "never sent": state.never_sent,
+        "keeps": state.keeps,
         "changes": [
-            {"event": event, "to": to, "sent by": _senders(event, sendings)}
-            for event, to in changes.items()
+            {
+                "event": change.event,
+                "to": change.to,
+                "sent by": _senders(change.sent_by),
+            }
+            for change in state.changes
         ],
         "properties": {
-            attribute: {"event": event, "sent by": _senders(event, sendings)}
-            for attribute, event in state.attributes.items()
-            if isinstance(event, str)
+            found.attribute: {
+                "event": found.event,
+                "sent by": _senders(found.sent_by),
+            }
+            for found in state.properties
         },
-        "flags": {
-            attribute: value
-            for attribute, value in state.attributes.items()
-            if isinstance(value, bool)
-        },
+        "flags": state.flags,
     }
 
 
-def _sent(event_type: str, sendings: List[Sending]) -> bool:
-    """Whether something sends an event of that type: the type itself for
-    a valued event, one of its members for an enum."""
-    return any(
-        name == event_type or name.startswith(event_type + ".")
-        for sending in sendings
-        for name in sending.names()
-    )
-
-
-def _not_used(around: Around, sendings: List[Sending]) -> List[Dict[str, Any]]:
-    """The events sent that no state of the type reacts to or keeps,
-    except a performer's events that its schedules pass on (a sensor's
-    events, sent to the appliances they are for)."""
-    found: List[str] = []
-    for sending in sendings:
-        if isinstance(sending.by, Performer) and around.passed_on(sending.by):
-            continue
-        for name in sending.names():
-            if ignores(around.appliance.type, name) and name not in found:
-                found.append(name)
-    return [
-        {"event": name, "sent by": _senders(name, sendings)} for name in found
-    ]
-
-
-def _senders(event: str, sendings: List[Sending]) -> List[Dict[str, str]]:
+def _senders(sendings: List[Sending]) -> List[Dict[str, str]]:
     return [
         {"sender": sending.sender(), "source": str(sending.by.source)}
         for sending in sendings
-        if event in sending.names()
     ]
 
 

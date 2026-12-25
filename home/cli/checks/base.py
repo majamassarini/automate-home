@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, List, Optional, Tuple
 
-from home.cli import built, flow
+from home.cli import built
+from home.explain import flow
 from home.configuration import Configuration
 from home.configuration.build import BuildError, HomeRecordingFailures
 from home.configuration.resource import Performer, Schedule, Source

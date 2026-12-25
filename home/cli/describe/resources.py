@@ -25,12 +25,12 @@ from home.cli.describe.common import (
     ConfigurationDescriber,
     entry,
     entry_text,
-    ignores,
     names,
     senders_text,
     table,
     tag,
 )
+from home.explain.contracts import ignores
 from home.configuration.resource import Performer, Schedule
 from home.configuration.wiring import (
     Sending,

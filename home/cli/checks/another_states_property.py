@@ -7,7 +7,9 @@
 
 from typing import Iterator
 
-from home.cli import flow
+from home.explain.events import text
+from home.cli.flow import finding_text, sender_text
+from home.explain import flow
 from home.cli.checks.base import Check, Checked, Finding, Level, source_of
 
 
@@ -29,10 +31,10 @@ class AnotherStatesProperty(Check):
                     if not isinstance(found, flow.AnotherStatesProperty):
                         continue
                     message = "{} sends {} to {!r}: {}".format(
-                        sent.sender.text(),
-                        flow.text(event, sent.appliance.type),
+                        sender_text(sent.sender),
+                        text(event, sent.appliance.type),
                         sent.appliance.name,
-                        found.text(),
+                        finding_text(found),
                     )
                     if message not in seen:
                         seen.add(message)
