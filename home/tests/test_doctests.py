@@ -55,6 +55,7 @@ import home.process.state
 import home.process.web_ui
 import home.process.writers
 import home.redis.records
+import home.redis.server
 import home.cli.diff
 import home.cli.kinds
 import home.cli.output
@@ -235,6 +236,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.process.web_ui))
     tests.addTests(doctest.DocTestSuite(home.process.writers))
     tests.addTests(doctest.DocTestSuite(home.redis.records))
+    tests.addTests(doctest.DocTestSuite(home.redis.server))
     tests.addTests(doctest.DocTestSuite(home.cli.diff))
     tests.addTests(doctest.DocTestSuite(home.cli.kinds))
     tests.addTests(doctest.DocTestSuite(home.cli.output))

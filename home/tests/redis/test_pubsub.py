@@ -258,3 +258,24 @@ class TestRead(unittest.IsolatedAsyncioTestCase):
                 pass
 
         self.assertEqual(result, payload)
+
+
+class TestConnect(unittest.IsolatedAsyncioTestCase):
+    async def test_every_client_has_the_password(self):
+        conn = Connection(
+            server=Server("localhost", 6379, "s3cret"),
+            encoder=None,
+            decoder=None,
+            my_node_name="me",
+            other_nodes_names=["brain", "ws"],
+        )
+        await conn.connect()
+        clients = [conn._publisher] + list(conn._subscriptions.values())
+        self.assertEqual(
+            ["s3cret"] * 3,
+            [
+                client.connection_pool.connection_kwargs["password"]
+                for client in clients
+            ],
+        )
+        await conn.disconnect()
