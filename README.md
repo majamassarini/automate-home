@@ -362,17 +362,27 @@ for more.
 
 ## Contributing
 
-Pull requests are welcome!
+Pull requests are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) first:
+contributors accept the [Contributor License Agreement](CLA.md) once, through
+a bot on their first pull request.
 
 ## License
 
-The automate-home project is licensed under GPL3 (`GPL-3.0-only`) and
-follows the [REUSE](https://reuse.software) specification: every source file
-starts with
+automate-home is free software, licensed under the GNU Affero General Public
+License v3 (`AGPL-3.0-only`, see [COPYING](COPYING)). If you run a modified
+version for other people, for example as a service, you must offer them its
+source code.
+
+It is also available under a **commercial license**, for those who can't
+meet the AGPL's terms: contact the maintainer, Maja Massarini, through a
+GitHub issue.
+
+The project follows the [REUSE](https://reuse.software) specification: every
+source file starts with
 
 ```python
 # SPDX-FileCopyrightText: 2026 Maja Massarini
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # automate-home: a python3 library to automate (home) devices
 ```

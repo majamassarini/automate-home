@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Maja Massarini
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-only
 #
 # Copyright and license of the files that can't carry a header of their
 # own (images, generated docs, configuration). A file's own header wins.
@@ -9,10 +9,5 @@ version = 1
 path = "**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2021-2026 Maja Massarini"
-SPDX-License-Identifier = "GPL-3.0-only"
+SPDX-License-Identifier = "AGPL-3.0-only"
 
-[[annotations]]
-path = "DCO"
-precedence = "override"
-SPDX-FileCopyrightText = "2004, 2006 The Linux Foundation and its contributors"
-SPDX-License-Identifier = "LicenseRef-DCO"
