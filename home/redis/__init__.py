@@ -4,4 +4,5 @@
 # automate-home: a python3 library to automate (home) devices
 
 from home.redis import gateway
+from home.redis import server
 from home.redis.gateway import Gateway

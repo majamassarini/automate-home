@@ -19,8 +19,8 @@ import asyncio
 import json
 import unittest
 
+from home.redis.server import Server
 from home.redis.gateway.client.pubsub import Connection
-
 
 # ---------------------------------------------------------------------------
 # Minimal fakes
@@ -58,8 +58,7 @@ def _raw(channel, payload):
 def _make_conn(other_nodes):
     """Return a Connection without calling connect()."""
     return Connection(
-        host="localhost",
-        port=6379,
+        server=Server("localhost", 6379, ""),
         encoder=None,
         decoder=None,
         my_node_name="me",
@@ -219,8 +218,7 @@ class TestDispatch(unittest.IsolatedAsyncioTestCase):
             return obj
 
         conn = Connection(
-            host="localhost",
-            port=6379,
+            server=Server("localhost", 6379, ""),
             encoder=None,
             decoder=decoder,
             my_node_name="me",

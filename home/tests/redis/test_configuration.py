@@ -13,6 +13,7 @@ from unittest import mock
 
 import redis.asyncio as aioredis
 
+from home.redis.server import Server
 from home import configuration
 from home.configuration.published import FORMAT, Published, key
 from home.redis.configuration import (
@@ -176,13 +177,15 @@ class TestPublish(Loaded):
 
     def run_at_startup(self, client):
         with mock.patch(
-            "home.redis.configuration.aioredis.Redis", return_value=client
+            "home.redis.server.aioredis.Redis", return_value=client
         ) as redis:
             published = asyncio.run(
-                publish_at_startup("redis", 6379, lambda: self.published)
+                publish_at_startup(
+                    Server("redis", 6379, "s3cret"), lambda: self.published
+                )
             )
         redis.assert_called_once_with(
-            host="redis", port=6379, decode_responses=True
+            host="redis", port=6379, password="s3cret", decode_responses=True
         )
         return published
 
@@ -217,10 +220,14 @@ class TestStartPublishing(Loaded):
         loop = asyncio.new_event_loop()
         self.addCleanup(loop.close)
         with mock.patch(
-            "home.redis.configuration.aioredis.Redis", return_value=client
+            "home.redis.server.aioredis.Redis", return_value=client
         ):
             task = start_publishing(
-                loop, "redis", 6379, self.configuration, self.root, "brain"
+                loop,
+                Server("redis", 6379, ""),
+                self.configuration,
+                self.root,
+                "brain",
             )
             self.assertEqual("publish configuration", task.get_name())
             self.assertTrue(loop.run_until_complete(task))

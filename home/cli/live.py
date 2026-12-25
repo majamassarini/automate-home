@@ -9,7 +9,9 @@ The configuration the nodes run (live), as each publishes it in Redis
 
 Redis's address and the nodes' names come from the ``[project]`` section
 of a ``configuration.ini``, the one the nodes start with: the one
-``--ini`` names, or the one in the current directory.
+``--ini`` names, or the one in the current directory. Redis's password
+comes from the ``REDIS_PASSWORD`` environment variable, as for the nodes:
+never from the file.
 
 >>> import tempfile
 >>> with tempfile.TemporaryDirectory() as cwd:
@@ -18,12 +20,13 @@ of a ``configuration.ini``, the one the nodes start with: the one
 ...         "my_node_name = brain\\nother_nodes_names = ws, prometheus\\n"
 ...     )
 ...     print(settings(None, Path(cwd)))
-Settings(host='172.31.10.219', port=6379, nodes=['brain', 'ws', 'prometheus'], ini='configuration.ini')
+Settings(server=Server(host='172.31.10.219', port=6379), nodes=['brain', 'ws', 'prometheus'], ini='configuration.ini')
 """
 
 import argparse
 import configparser
 import datetime
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, TextIO, Tuple
@@ -33,6 +36,7 @@ import redis
 from home.cli import target
 from home.configuration import Configuration
 from home.configuration.published import Published, key
+from home.redis.server import Server
 
 #: seconds to wait for Redis
 TIMEOUT = 3
@@ -46,8 +50,7 @@ class LiveError(Exception):
 class Settings:
     """Where the nodes publish what they run."""
 
-    host: str
-    port: int
+    server: Server
     nodes: List[str]  # my_node_name first, then other_nodes_names
     ini: str  # the file they come from, for messages
 
@@ -90,26 +93,24 @@ def settings(ini: Optional[str], cwd: Path) -> Settings:
         for name in project.get("other_nodes_names", "").split(",")
         if name.strip()
     ]
-    return Settings(host, port, [node] + others, ini or target.INI)
+    return Settings(
+        Server(host, port, os.environ.get("REDIS_PASSWORD", "")),
+        [node] + others,
+        ini or target.INI,
+    )
 
 
 def connect(found: Settings) -> "redis.Redis":
     """A client of the nodes' Redis. It connects at the first command."""
-    return redis.Redis(
-        host=found.host,
-        port=found.port,
-        decode_responses=True,
-        socket_connect_timeout=TIMEOUT,
-        socket_timeout=TIMEOUT,
-    )
+    return found.server.blocking_client(TIMEOUT)
 
 
 def unreachable(found: Settings, error: Exception) -> str:
     """The message for a Redis that doesn't answer."""
     return (
-        "can't reach Redis at {}:{} (from {}): {}. It answers only on the"
-        " home network.".format(
-            found.host, found.port, found.ini, str(error).rstrip(".")
+        "can't reach Redis at {} (from {}): {}. It answers only on the"
+        " home network. If it asks for a password, set REDIS_PASSWORD.".format(
+            found.server, found.ini, str(error).rstrip(".")
         )
     )
 
@@ -169,9 +170,9 @@ def read(
         return None
     if published is None:
         stderr.write(
-            "error: {} published no configuration in Redis at {}:{}: is it"
+            "error: {} published no configuration in Redis at {}: is it"
             " running an automate-home that publishes it?\n".format(
-                node, found.host, found.port
+                node, found.server
             )
         )
         return None

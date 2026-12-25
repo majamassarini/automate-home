@@ -13,6 +13,7 @@ range read only reads the entries in the range.
 import json
 import unittest
 
+from home.redis.server import Server
 from home.redis.gateway.client.storage import Connection
 from home.redis.memory import Memory
 
@@ -39,7 +40,7 @@ async def _make_conn(entries):
     """A connection to a Redis holding the entries in the history "key",
     each scored by its timestamp."""
     conn = Connection(
-        host="localhost", port=6379, encoder=None, decoder=_decoder
+        server=Server("localhost", 6379, ""), encoder=None, decoder=_decoder
     )
     conn._connection = Memory().client()
     await conn._connection.zadd(

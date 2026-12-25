@@ -182,7 +182,11 @@ class TestBrainResources(unittest.IsolatedAsyncioTestCase):
 
     def make(self, secrets):
         resources = home.builder.listener.BrainResources(
-            secrets, "redis", 6379, "ws", ["brain"], "brain"
+            secrets,
+            home.redis.server.Server("redis", 6379, ""),
+            "ws",
+            ["brain"],
+            "brain",
         )
         resources._connect = self.store.client
         resources._brain = Brain(self.store.client, "brain", retry_seconds=0)
@@ -369,8 +373,7 @@ class TestBrainResources(unittest.IsolatedAsyncioTestCase):
 class TestGatewayClose(unittest.IsolatedAsyncioTestCase):
     async def test_it_cancels_its_tasks(self):
         gateway = home.redis.Gateway(
-            "redis",
-            6379,
+            home.redis.server.Server("redis", 6379, ""),
             home.redis.gateway.serialization.Encoder,
             home.redis.gateway.serialization.Decoder().run,
             home.appliance.Collection(),
