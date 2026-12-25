@@ -7,15 +7,15 @@ import asyncio
 import logging
 import json
 
-import redis.asyncio as aioredis
-
 
 class Connection(object):
     def __init__(
-        self, host, port, encoder, decoder, my_node_name, other_nodes_names
+        self, server, encoder, decoder, my_node_name, other_nodes_names
     ):
-        self._host = host
-        self._port = port
+        """
+        :param server: the Redis server (:class:`home.redis.server.Server`)
+        """
+        self._server = server
         self._encoder = encoder
         self._decoder = decoder
         self._other_nodes_names = other_nodes_names
@@ -31,13 +31,9 @@ class Connection(object):
         self._logger = logging.getLogger(__name__)
 
     async def connect(self):
-        self._publisher = aioredis.Redis(
-            host=self._host, port=self._port, decode_responses=True
-        )
+        self._publisher = self._server.client()
         for other_node_name in self._other_nodes_names:
-            connection = aioredis.Redis(
-                host=self._host, port=self._port, decode_responses=True
-            )
+            connection = self._server.client()
             self._subscriptions[other_node_name] = connection
             self._pubsubs[other_node_name] = connection.pubsub()
 

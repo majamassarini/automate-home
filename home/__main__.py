@@ -18,7 +18,6 @@ import home.redis.configuration
 import home.redis.history
 import home.redis.pending
 import home.redis.records
-import redis.asyncio
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -61,9 +60,10 @@ if __name__ == "__main__":
         import home_assistant_plugin
 
     my_home = home.builder.my_home.Yaml(options.project_dir)
+    # every Redis client of the node: with the password (homino#211)
+    server = home.redis.server.of(options)
     redis_gateway = home.redis.Gateway(
-        options.redis_host,
-        options.redis_port,
+        server,
         home.redis.gateway.serialization.Encoder,
         home.redis.gateway.serialization.Decoder().run,
         my_home.appliances,
@@ -76,28 +76,19 @@ if __name__ == "__main__":
     # what this node loaded, for homectl status and diff; keep the task
     publishing = home.redis.configuration.start_publishing(
         loop,
-        options.redis_host,
-        int(options.redis_port),
+        server,
         my_home.configuration,
         Path(options.project_dir),
         options.my_node_name,
     )
     # what the brain delivers, and why: for the web UI (homino#201)
     records_kept = home.redis.records.Records(
-        redis.asyncio.Redis(
-            host=options.redis_host,
-            port=int(options.redis_port),
-            decode_responses=True,
-        ),
+        server.client(),
         float(options.records_days) * 86400,
     )
     # the appliances' history, kept as long as the records (homino#202)
     history = home.redis.history.History(
-        redis.asyncio.Redis(
-            host=options.redis_host,
-            port=int(options.redis_port),
-            decode_responses=True,
-        ),
+        server.client(),
         [
             home.redis.gateway.client.appliance.key_of(appliance.name)
             for collection in my_home.appliances.values()
@@ -188,11 +179,7 @@ if __name__ == "__main__":
     my_home.schedule(scheduler, process.schedule)
     # what this node has pending, for the web UI (homino#203)
     pending = home.redis.pending.Publisher(
-        redis.asyncio.Redis(
-            host=options.redis_host,
-            port=int(options.redis_port),
-            decode_responses=True,
-        ),
+        server.client(),
         options.my_node_name,
         scheduler,
         process.deliveries,

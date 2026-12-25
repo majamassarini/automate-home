@@ -21,6 +21,7 @@ import redis.asyncio as aioredis
 
 from home.configuration.configuration import Configuration
 from home.configuration.published import Published
+from home.redis.server import Server
 
 
 async def publish(client: Any, published: Published) -> None:
@@ -34,7 +35,7 @@ async def publish(client: Any, published: Published) -> None:
 
 
 async def publish_at_startup(
-    host: str, port: int, published: Callable[[], Published]
+    server: Server, published: Callable[[], Published]
 ) -> bool:
     """
     Publish the configuration a node just loaded, on its own connection.
@@ -49,14 +50,14 @@ async def publish_at_startup(
     """
     logger = logging.getLogger(__name__)
     record = await asyncio.to_thread(published)
-    client = aioredis.Redis(host=host, port=port, decode_responses=True)
+    client = server.client()
     try:
         await publish(client, record)
     except (aioredis.RedisError, OSError) as error:
         logger.error(
             "could not publish the configuration of {} (revision {}) in"
-            " Redis at {}:{}: {}".format(
-                record.node, record.revision[:12], host, port, error
+            " Redis at {}: {}".format(
+                record.node, record.revision[:12], server, error
             )
         )
         return False
@@ -72,8 +73,7 @@ async def publish_at_startup(
 
 def start_publishing(
     loop: asyncio.AbstractEventLoop,
-    host: str,
-    port: int,
+    server: Server,
     configuration: Configuration,
     root: Path,
     node: str,
@@ -88,8 +88,7 @@ def start_publishing(
     """
     return loop.create_task(
         publish_at_startup(
-            host,
-            port,
+            server,
             functools.partial(
                 Published.of,
                 configuration,

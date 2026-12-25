@@ -44,8 +44,7 @@ class TestCase(unittest.TestCase):
         :param myhome: the :py:class:`MyHome` instance under test
         """
         redis_gateway = home.redis.Gateway(
-            None,
-            None,
+            home.redis.server.Server("localhost", 6379, ""),
             home.redis.gateway.serialization.Encoder,
             home.redis.gateway.serialization.Decoder().run,
             myhome.appliances,

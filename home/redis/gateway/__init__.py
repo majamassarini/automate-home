@@ -12,8 +12,7 @@ from home.redis.gateway import client as c
 class Gateway(object):
     def __init__(
         self,
-        host,
-        port,
+        server,
         encoder,
         decoder,
         appliances,
@@ -23,12 +22,13 @@ class Gateway(object):
         my_node_name,
         other_nodes_names,
     ):
-        self._storage_connection = storage_client(host, port, encoder, decoder)
+        """
+        :param server: the Redis server (:class:`home.redis.server.Server`)
+        """
+        self._storage_connection = storage_client(server, encoder, decoder)
         self._pubsub_connection = pubsub_client(
-            host, port, encoder, decoder, my_node_name, other_nodes_names
+            server, encoder, decoder, my_node_name, other_nodes_names
         )
-        self._host = host
-        self._port = port
         self._my_node_name = my_node_name
         self._other_nodes_names = other_nodes_names
 
@@ -66,9 +66,10 @@ class Gateway(object):
 
         >>> import home
         >>> from home.redis.gateway import client, serialization
+        >>> from home.redis.server import Server
         >>> async def example():
         ...     gateway = Gateway(
-        ...         "redis", 6379, serialization.Encoder,
+        ...         Server("redis", 6379, ""), serialization.Encoder,
         ...         serialization.Decoder().run, home.appliance.Collection(), [],
         ...         client.storage.Stub, client.pubsub.Stub, "ws", [])
         ...     await gateway.connect()

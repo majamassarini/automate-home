@@ -118,6 +118,15 @@ def parser() -> OptionParser:
         metavar="REDIS PORT",
     )
     parser.add_option(
+        "--redis-password",
+        default=_env_default("REDIS_PASSWORD", ""),
+        dest="redis_password",
+        help="Redis server password; better left out here: set the"
+        " REDIS_PASSWORD environment variable instead, so it doesn't show"
+        " on the command line",
+        metavar="REDIS PASSWORD",
+    )
+    parser.add_option(
         "--records-days",
         default=7,
         dest="records_days",

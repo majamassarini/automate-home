@@ -20,13 +20,25 @@ example, who writes it, and who reads it. Times are POSIX timestamps
 | [`records:changes`](#recordsdeliveries-and-recordschanges-what-the-brain-delivered-and-why) | stream | brain | (the web UI pages of #200) | `records_days` (7) |
 | [`pending:<node>`](#pendingnode-what-the-brain-has-pending) | string + channel | brain | (the web UI pages of #200) | until replaced |
 
-## Nobody is kept out
+## Who gets in: the password
 
-automate-home sets no Redis password or ACL: **every client that reaches
-Redis reads and writes every key and channel**, and an appliance published
-on a channel is applied by the brain as if the web UI had changed it.
-"Read by" below says who uses a key, not who may. Keep Redis on a network
-only the home's nodes reach.
+Every node connects with Redis's password, when Redis asks for one
+(`requirepass`). Give it to each node, and to `homectl`, in the
+`REDIS_PASSWORD` environment variable:
+
+```sh
+REDIS_PASSWORD=... python -m home -c configuration.ini
+```
+
+`--redis-password` gives it too, but a command line shows to every
+process on the host (`ps`), and an ini file ends up copied around: keep
+it in the environment. With no password, the nodes connect without one.
+
+The password is the only lock: **a client that has it reads and writes
+every key and channel**, and an appliance published on a channel is
+applied by the brain as if the web UI had changed it. There is no ACL
+user per node yet: "Read by" below says who uses a key, not who may.
+Keep Redis on a network only the home's nodes reach, too.
 
 What is in Redis is what the brain knows: the appliances' states and
 history, what it delivered and why, the configuration with its addresses.

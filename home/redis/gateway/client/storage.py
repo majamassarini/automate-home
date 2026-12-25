@@ -8,16 +8,16 @@ import logging
 import json
 import time
 
-import redis.asyncio as aioredis
-
 # Returned by Connection._loads() when an entry cannot be decoded.
 UNDECODABLE = object()
 
 
 class Connection(object):
-    def __init__(self, host, port, encoder, decoder):
-        self._host = host
-        self._port = port
+    def __init__(self, server, encoder, decoder):
+        """
+        :param server: the Redis server (:class:`home.redis.server.Server`)
+        """
+        self._server = server
         self._encoder = encoder
         self._decoder = decoder
         self._connection = None
@@ -25,12 +25,7 @@ class Connection(object):
         self._logger = logging.getLogger(__name__)
 
     async def connect(self):
-        self._connection = aioredis.Redis(
-            host=self._host,
-            port=self._port,
-            decode_responses=True,
-            max_connections=200,
-        )
+        self._connection = self._server.client_of_many(200)
 
     async def disconnect(self):
         if self._connection:
@@ -95,7 +90,8 @@ class Connection(object):
 
         >>> import asyncio, json
         >>> from home.redis.memory import Memory
-        >>> connection = Connection("redis", 6379, None, None)
+        >>> from home.redis.server import Server
+        >>> connection = Connection(Server("redis", 6379, ""), None, None)
         >>> connection._connection = Memory().client()
         >>> asyncio.run(connection._connection.zadd("Appliance lamp", {
         ...     '10.0:{"on": false}': 10.0, '20.0:{"on": true}': 20.0,
@@ -127,7 +123,9 @@ class Connection(object):
 
         >>> import asyncio, json
         >>> from home.redis.memory import Memory
-        >>> connection = Connection("redis", 6379, json.JSONEncoder, None)
+        >>> from home.redis.server import Server
+        >>> connection = Connection(
+        ...     Server("redis", 6379, ""), json.JSONEncoder, None)
         >>> connection._connection = Memory().client()
         >>> asyncio.run(connection.set("Appliance lamp", {"on": True}))
         >>> (entry,) = asyncio.run(connection._connection.zrange("Appliance lamp", 0, -1))

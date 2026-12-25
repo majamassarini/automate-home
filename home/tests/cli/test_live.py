@@ -96,10 +96,22 @@ class TestSettings(unittest.TestCase):
             ini = Path(directory, "brain.ini")
             ini.write_text(INI.format(root=directory))
             found = live.settings(str(ini), Path(directory))
-        self.assertEqual(("172.31.10.219", 6379), (found.host, found.port))
+        self.assertEqual(
+            ("172.31.10.219", 6379), (found.server.host, found.server.port)
+        )
         self.assertEqual(["brain", "ws"], found.nodes)
         self.assertEqual("brain", found.node)
         self.assertEqual(str(ini), found.ini)
+
+    def test_the_password_comes_from_the_environment_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ini = Path(directory, "brain.ini")
+            ini.write_text(
+                INI.format(root=directory) + "redis_password = in-the-file\n"
+            )
+            with mock.patch.dict("os.environ", {"REDIS_PASSWORD": "s3cret"}):
+                found = live.settings(str(ini), Path(directory))
+        self.assertEqual("s3cret", found.server.password)
 
     def test_without_a_configuration_ini(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -175,7 +187,8 @@ class TestStatus(Live):
         self.assertEqual(
             "error: can't reach Redis at 172.31.10.219:6379 (from {}):"
             " Error 113 connecting to 172.31.10.219:6379. No route to host."
-            " It answers only on the home network.\n".format(self.ini),
+            " It answers only on the home network. If it asks for a password,"
+            " set REDIS_PASSWORD.\n".format(self.ini),
             err,
         )
 

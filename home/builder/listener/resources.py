@@ -187,7 +187,8 @@ class BrainResources(_Homes):
     gateway's tasks and reloads its pages:
 
     >>> async def example():
-    ...     ws = OnMemory(None, "redis", 6379, "ws", [], "brain")
+    ...     ws = OnMemory(
+    ...         None, redis.server.Server("redis", 6379, ""), "ws", [], "brain")
     ...     loaded = asyncio.Event()
     ...     async def on_loaded(resources):
     ...         print("runs", sorted(
@@ -229,8 +230,7 @@ class BrainResources(_Homes):
     def __init__(
         self,
         secrets: Optional[Path],
-        redis_host: str,
-        redis_port: int,
+        server: redis.server.Server,
         my_node_name: str,
         other_nodes_names: list,
         brain_node: str,
@@ -239,15 +239,13 @@ class BrainResources(_Homes):
         :param secrets: the directory holding ``secrets.yaml``, or None to
             give every ``!secret`` a placeholder (a sun trigger's times
             are then wrong)
-        :param redis_host: the Redis the brain publishes in
-        :param redis_port: its port
+        :param server: the Redis the brain publishes in
         :param my_node_name: the listener's node, e.g. ``ws``
         :param other_nodes_names: the nodes it listens to, e.g. the brain
         :param brain_node: the node whose configuration to build
         """
         self._secrets = secrets
-        self._redis_host = redis_host
-        self._redis_port = int(redis_port)
+        self._server = server
         self._my_node_name = my_node_name
         self._other_nodes_names = other_nodes_names
         self._brain = Brain(self._connect, brain_node)
@@ -258,9 +256,7 @@ class BrainResources(_Homes):
         self.json_encoder = redis.gateway.serialization.Encoder
 
     def _connect(self):
-        return aioredis.Redis(
-            host=self._redis_host, port=self._redis_port, decode_responses=True
-        )
+        return self._server.client()
 
     @property
     def published(self) -> Optional[Published]:
@@ -356,8 +352,7 @@ class BrainResources(_Homes):
 
     def _gateway(self, myhome) -> redis.Gateway:
         return redis.Gateway(
-            self._redis_host,
-            self._redis_port,
+            self._server,
             redis.gateway.serialization.Encoder,
             redis.gateway.serialization.Decoder().run,
             myhome.appliances,
