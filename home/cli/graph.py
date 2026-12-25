@@ -20,7 +20,7 @@ Edges go sender → event → appliance → commands:
 - its protocol triggers start schedules, which send events to appliances
   (its own or others).
 
-An edge with a mistake (:mod:`home.cli.flow`) is marked with ``!``, and
+An edge with a mistake (:mod:`home.explain.flow`) is marked with ``!``, and
 drawn red. ``-o text`` is a tree, ``-o mermaid`` a Mermaid flowchart and
 ``-o dot`` a Graphviz graph.
 """
@@ -30,8 +30,11 @@ import enum
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, TextIO, Tuple
 
-from home.cli import built, flow, target
-from home.cli.describe.common import contract_of
+from home.cli import built, target
+from home.explain.events import event_name, event_type, short
+from home.cli.flow import finding_text, sender_text
+from home.explain import flow
+from home.explain.contracts import contract_of
 from home.configuration.resource import Appliance
 
 FORMATS = ("text", "mermaid", "dot")
@@ -137,16 +140,19 @@ class ApplianceGraph:
             Kind.APPLIANCE, "{} ({})".format(appliance.name, kind)
         )
         for sent in graph.to(appliance.name):
-            sender = found.node(Kind.SENDER, sent.sender.text())
+            sender = found.node(Kind.SENDER, sender_text(sent.sender))
             for number, event in enumerate(sent.events):
-                name = flow.short(flow.event_name(event), kind)
+                name = short(event_name(event), kind)
                 event_node = found.node(Kind.EVENT, name)
                 found.edge(
                     Edge(
                         sender,
                         event_node,
                         _sent(sent, event, number),
-                        tuple(f.text() for f in graph.findings(sent, event)),
+                        tuple(
+                            finding_text(f)
+                            for f in graph.findings(sent, event)
+                        ),
                     )
                 )
                 found.edge(
@@ -166,7 +172,7 @@ class ApplianceGraph:
                 )
             )
         for sent in graph.started_by(appliance.name):
-            started = found.node(Kind.STARTED, sent.sender.text())
+            started = found.node(Kind.STARTED, sender_text(sent.sender))
             found.edge(Edge(center, started, "starts"))
             reached = found.node(
                 Kind.REACHED,
@@ -220,7 +226,7 @@ def _reaction(graph: flow.Graph, appliance: Appliance, event: Any) -> str:
     found_contract = contract_of(appliance.type)
     if found_contract is None:
         return ""
-    sent = flow.event_type(event)
+    sent = event_type(event)
     properties: Dict[str, List[str]] = {}
     for state in found_contract.states.values():
         for attribute, backing in state.attributes.items():
@@ -479,7 +485,7 @@ class StateGraph:
             names = events.setdefault(
                 (transition.source, transition.target), []
             )
-            name = flow.short(transition.event, type_name)
+            name = short(transition.event, type_name)
             if name not in names:
                 names.append(name)
         return cls(

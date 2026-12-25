@@ -15,13 +15,8 @@ its ``DEFAULTS``: ``describe event`` explores those types only.
 from typing import Any, Dict, List, Optional
 
 from home.cli import kinds
-from home.cli.describe.common import (
-    AutomateHomeDescriber,
-    appliance_type,
-    contract_of,
-    event_type,
-    flags,
-)
+from home.cli.describe.common import AutomateHomeDescriber, flags
+from home.explain.contracts import appliance_type, contract_of, event_type
 from home.appliance import contract
 
 

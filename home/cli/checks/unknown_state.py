@@ -8,7 +8,7 @@
 from typing import Any, Iterator, List
 
 from home.cli.checks.base import Check, Checked, Finding
-from home.cli.describe.common import contract_of
+from home.explain.contracts import contract_of
 
 
 class UnknownState(Check):

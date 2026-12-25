@@ -501,7 +501,7 @@ class TestTheDefaultsShortcut(unittest.TestCase):
     def test_every_type(self):
         from home.cli import kinds
         from home.cli.describe.automate_home import _defaults
-        from home.cli.describe.common import used_by
+        from home.explain.contracts import used_by
 
         for name, klass in kinds.Types().items(kinds.Filters()):
             with self.subTest(name):

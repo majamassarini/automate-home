@@ -25,8 +25,11 @@ import argparse
 import enum
 from typing import Any, Dict, List, TextIO, Tuple
 
-from home.cli import built, flow, output, target
-from home.cli.describe.common import contract_of
+from home.cli import built, output, target
+from home.explain.events import event_name, short
+from home.cli.flow import finding_text, sender_text
+from home.explain import flow
+from home.explain import contracts
 
 FORMATS = ("text", "yaml", "json")
 
@@ -95,8 +98,8 @@ def delivery(graph: flow.Graph, sent: flow.Flow, event: Any) -> Dict[str, Any]:
     """One event of one delivery, as data."""
     kind = sent.appliance.type
     found: Dict[str, Any] = {
-        "event": flow.event_name(event),
-        "short": flow.short(flow.event_name(event), kind),
+        "event": event_name(event),
+        "short": short(event_name(event), kind),
     }
     if not isinstance(event, enum.Enum) and hasattr(event, "value"):
         found["value"] = event.value
@@ -107,14 +110,14 @@ def delivery(graph: flow.Graph, sent: flow.Flow, event: Any) -> Dict[str, Any]:
             "performer": sent.performer.name,
             "action": sent.action.name.lower(),
             "sender": sent.sender.data(),
-            "text": sent.sender.text(),
+            "text": sender_text(sent.sender),
             "delivered with": sent.names(kind),
             "changes": [
                 [t.source, t.target]
                 for t in graph.reaction(sent.appliance, event)
             ],
             "findings": [
-                {"kind": finding.KIND, "text": finding.text()}
+                {"kind": finding.KIND, "text": finding_text(finding)}
                 for finding in graph.findings(sent, event)
             ],
         }
@@ -142,12 +145,12 @@ def of_appliance(graph: flow.Graph, appliance: Any) -> Dict[str, Any]:
             for sent in graph.to(appliance.name)
             for event in sent.events
         ],
-        "properties": _properties(appliance.type),
-        "kept": _kept(appliance.type),
+        "properties": contracts.properties(appliance.type),
+        "kept": contracts.kept(appliance.type),
         "starts": [
             {
                 "appliance": sent.appliance.name,
-                "text": sent.sender.text(),
+                "text": sender_text(sent.sender),
                 "events": sent.names(sent.appliance.type),
                 "source": sent.sender.source,
             }
@@ -158,33 +161,6 @@ def of_appliance(graph: flow.Graph, appliance: Any) -> Dict[str, Any]:
             for performer, commands in graph.commands(appliance.name)
         ],
     }
-
-
-def _properties(type_name: str) -> Dict[str, Dict[str, List[str]]]:
-    """Each property event of the type, with the properties it backs and,
-    for each, the states taking it from that event."""
-    found_contract = contract_of(type_name)
-    found: Dict[str, Dict[str, List[str]]] = {}
-    if found_contract is None:
-        return found
-    for state in found_contract.states.values():
-        for attribute, backing in state.attributes.items():
-            if isinstance(backing, str):
-                found.setdefault(backing, {}).setdefault(attribute, []).append(
-                    state.name
-                )
-    return found
-
-
-def _kept(type_name: str) -> Dict[str, List[str]]:
-    """Each event type the type's states keep, with those states."""
-    found_contract = contract_of(type_name)
-    found: Dict[str, List[str]] = {}
-    if found_contract is not None:
-        for state in found_contract.states.values():
-            for event_type in state.stores:
-                found.setdefault(event_type, []).append(state.name)
-    return found
 
 
 def _grouped(

@@ -9,7 +9,7 @@ where it is written.
 
 Each check is a class with an ``ID`` and a ``findings(checked)`` method.
 Some read the configuration as written; the others read the home it
-builds (:mod:`home.cli.flow`), and run only when it can be built.
+builds (:mod:`home.explain.flow`), and run only when it can be built.
 
 Errors are mistakes: the configuration doesn't do what it says. Warnings
 are wiring that does nothing, or something worth a look; ``--strict``

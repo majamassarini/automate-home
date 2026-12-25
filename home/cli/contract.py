@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, TextIO, Tuple
 
 from home.appliance.contract_changes import Changes, compare
 from home.cli import output, target
-from home.cli.describe.common import contract_of, event_type
+from home.explain.contracts import contract_of, event_type
 from home.configuration import Configuration
 from home.configuration import lock as lock_file
 from home.configuration.resource import Appliance, Source, Tagged

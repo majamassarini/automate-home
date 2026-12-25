@@ -8,7 +8,9 @@
 import enum
 from typing import Dict, Iterator, List, Tuple
 
-from home.cli import flow
+from home.explain.events import event_name
+from home.cli.flow import sender_text
+from home.explain import flow
 from home.cli.checks.base import Check, Checked, Finding, Level, source_of
 from home.configuration.resource import Source
 
@@ -49,7 +51,7 @@ class DeadDelivery(Check):
                 continue
             key = (
                 source_of(sent.sender),
-                sent.sender.text(),
+                sender_text(sent.sender),
                 ", ".join(sent.names(None)),
             )
             appliances = found.setdefault(key, [])
@@ -113,7 +115,7 @@ def _clearly_wrong(sent: flow.Flow) -> bool:
     return any(
         not (
             isinstance(event, enum.Enum)
-            and flow.event_name(event).startswith("home.event.")
+            and event_name(event).startswith("home.event.")
         )
         for event in sent.events
     )
