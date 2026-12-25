@@ -78,7 +78,21 @@ class ProtocolSending:
         }
 
     def what(self) -> str:
-        """The protocol trigger as written: its tag and its addresses."""
+        """
+        The protocol trigger as written: its tag and its addresses.
+
+        >>> from home.configuration.resource import Source
+        >>> button = Performer("pulsante", "luce", [], [], [],
+        ...     Source("luci.yaml", 1))
+        >>> switch = Tagged("knx.Switch", {"addresses": ["1/1/1", "1/1/2"]})
+        >>> ProtocolSending(button, None, switch).what()
+        'knx.Switch 1/1/1 1/1/2'
+
+        When the written triggers don't match the built ones one by one:
+
+        >>> ProtocolSending(button, None, None).what()
+        'a protocol trigger'
+        """
         if self.written is None:
             return "a protocol trigger"
         addresses = []
@@ -179,6 +193,16 @@ class ScheduleSending:
         )
 
     def data(self) -> Dict[str, Any]:
+        """
+        The sender, as data.
+
+        >>> from home.configuration.resource import Source
+        >>> fade = Schedule("fade", "state.entering.delay", [], [], {},
+        ...     Source("fade.yaml", 1))
+        >>> ScheduleSending(fade, "players", Delivery((), When.ENTERING,
+        ...     state="Fade In", after=8, cancelled_when=When.EXITING)).data()
+        {'kind': 'schedule', 'schedule': 'fade', 'type': 'state.entering.delay', 'through': 'players', 'when': 'entering', 'state': 'Fade In', 'after': 8, 'cancelled_when': 'exiting', 'source': 'fade.yaml:1'}
+        """
         found: Dict[str, Any] = {
             "kind": self.KIND,
             "schedule": self.schedule.name,
@@ -418,8 +442,17 @@ class Graph:
     def reaction(
         self, appliance: Appliance, event: Any
     ) -> List[contract.Transition]:
-        """The changes of state the event causes, from the type's
-        contract."""
+        """
+        The changes of state the event causes, from the type's contract;
+        none for a type automate-home doesn't have.
+
+        >>> from home.tests.cli.test_flow import built_example
+        >>> from home.configuration.resource import Source
+        >>> graph = Graph(built_example())
+        >>> lamp = Appliance("lampada", "lamp", "", [], [], Source("a.yaml", 1))
+        >>> graph.reaction(lamp, home.event.presence.Event.On)
+        []
+        """
         found_contract = contract_of(appliance.type)
         if found_contract is None:
             return []

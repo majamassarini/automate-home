@@ -85,6 +85,14 @@ def when_text(sending: ScheduleSending) -> str:
     >>> when_text(ScheduleSending(fade, "players", Delivery((), When.EXITING,
     ...     state="Fade In", after=8, cancelled_when=When.ENTERING)))
     "8 s after leaving 'Fade In', unless it enters 'Fade In' again first"
+
+    In turn, and once the appliance has been in a state for its duration:
+
+    >>> when_text(ScheduleSending(fade, "players", Delivery((), When.IN_TURN)))
+    'in turn'
+    >>> when_text(ScheduleSending(fade, "players", Delivery((),
+    ...     When.ENTERING_FOR_ITS_DURATION, state="Fade In")))
+    "when 'Fade In' has lasted its duration"
     """
     timing = sending.timing()
     state = repr(timing.state)

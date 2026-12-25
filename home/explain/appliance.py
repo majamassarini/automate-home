@@ -132,6 +132,13 @@ class State:
         """
         One of its properties, by name.
 
+        >>> from home.explain.contracts import contract_of
+        >>> motion = contract_of("sensor.motion")
+        >>> State.of(motion, motion.states["Missed"], []).property("volume")
+        Traceback (most recent call last):
+        ...
+        KeyError: 'volume'
+
         :raises KeyError: when the state has no such property
         """
         for found in self.properties:
@@ -203,6 +210,12 @@ class Description:
     def state(self, name: str) -> State:
         """
         One of its states, by name.
+
+        >>> from home.tests.configuration.test_wiring import EXAMPLE
+        >>> Description.of(EXAMPLE, "Sonos Bagno").state("Spotted")
+        Traceback (most recent call last):
+        ...
+        KeyError: 'Spotted'
 
         :raises KeyError: when the type has no such state
         """
