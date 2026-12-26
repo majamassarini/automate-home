@@ -191,18 +191,14 @@ class TestHome(Directory):
 
     def test_a_date_schedule(self):
         files = dict(FILES)
-        files["natale.yaml"] = (
-            """
+        files["natale.yaml"] = """
         kind: schedule
         name: natale
         type: date
         for groups: [luci]
         run_date: 2026-12-25 08:00:00
         notify events: [ !{on} ]
-        """.format(
-                on=ON
-            )
-        )
+        """.format(on=ON)
         built = self.build(files)
         (trigger,) = built.find_scheduler_triggers("natale")
         self.assertEqual("natale", trigger.name)
@@ -214,9 +210,7 @@ class TestHome(Directory):
 
     def test_a_trigger_that_cant_be_built_is_left_out(self):
         files = dict(FILES)
-        files[
-            "more.yaml"
-        ] = """\
+        files["more.yaml"] = """\
             kind: schedule
             name: broken
             type: interval

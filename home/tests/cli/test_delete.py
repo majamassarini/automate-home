@@ -228,8 +228,7 @@ class TestTrim(Delete):
 class TestDocuments(Delete):
     FILES = dict(
         COMMENTED,
-        **{
-            "groups.yaml": """\
+        **{"groups.yaml": """\
                 kind: group
                 name: x
                 ---
@@ -239,8 +238,7 @@ class TestDocuments(Delete):
                 ---
                 - kind: group
                   name: z
-                """
-        },
+                """},
     )
 
     def test_a_document_in_the_middle_goes_with_its_separator(self):

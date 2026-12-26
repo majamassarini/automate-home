@@ -21,15 +21,13 @@ from home.tests.configuration.test_configuration import (
     ConfigurationDirectory,
 )
 
-PROBLEM = {
-    "broken.yaml": """\
+PROBLEM = {"broken.yaml": """\
         - kind: performer
           name: orphan
           for appliance: nobody
           triggers: []
           commands: []
-        """
-}
+        """}
 
 
 class Command(unittest.TestCase):
