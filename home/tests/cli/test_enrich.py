@@ -338,16 +338,14 @@ class TestErrors(Enrich):
 class TestBlockLists(Enrich):
     FILES = dict(
         COMMENTED,
-        **{
-            "sonos/wakeup.yaml": """\
+        **{"sonos/wakeup.yaml": """\
                 - kind: schedule
                   name: wake up
                   type: cron
                   for performers:
                     - sonos commands bath   # the player
                   hour: 7
-                """
-        },
+                """},
     )
 
     def test_a_block_list_gets_a_line_like_its_last(self):

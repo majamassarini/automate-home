@@ -24,9 +24,7 @@ FORNO = """\
           commands:
             - !{}.Command
               addresses: [ !address test.switch ]
-""".format(
-    MODULE
-)
+""".format(MODULE)
 assert FORNO in BUILT["bagno.yaml"]
 FILES = dict(BUILT, **{"bagno.yaml": BUILT["bagno.yaml"].replace(FORNO, "")})
 

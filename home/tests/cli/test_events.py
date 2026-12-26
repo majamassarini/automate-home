@@ -11,8 +11,7 @@ from home.configuration.loader import _Loader
 from home.tests.cli import test_flow
 from home.tests.cli.test_get import Command
 
-MISSING_PLUGIN = {
-    "missing.yaml": """\
+MISSING_PLUGIN = {"missing.yaml": """\
         - kind: performer
           name: sensore lontano
           for appliance: luce bagno
@@ -21,8 +20,7 @@ MISSING_PLUGIN = {
               addresses: []
               events: []
           commands: []
-        """
-}
+        """}
 
 
 class TestEvents(Command):

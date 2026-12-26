@@ -131,9 +131,7 @@ class TestUnnamedScheduleFamily(Lint):
   for groups: [luci]
   hour: {hour}
   notify events: [ !{forced}On ]
-""".format(
-                name=name, hour=hour, forced=FORCED
-            )
+""".format(name=name, hour=hour, forced=FORCED)
             for name, hour in (("alba", 6), ("mezzogiorno", 12), ("cena", 19))
         ),
     )
@@ -160,9 +158,7 @@ class TestRepeatedAddress(Lint):
               addresses: [ !address test.switch ]
               events: [ !{forced}Off ]
           commands: []
-        """.format(
-            module=MODULE, forced=FORCED
-        ),
+        """.format(module=MODULE, forced=FORCED),
     )
 
     def test_one_button_in_two_performers(self):
@@ -191,9 +187,7 @@ class TestIdenticalCommands(Lint):
           commands:
             - !{module}.Command
               addresses: [ !address test.switch ]
-        """.format(
-            module=MODULE
-        ),
+        """.format(module=MODULE),
     )
 
     def test_two_performers_with_the_same_commands(self):
@@ -223,9 +217,7 @@ class TestSingleLinkGroup(Lint):
           for groups: [solo]
           hour: 23
           notify events: [ !{forced}Off ]
-        """.format(
-            forced=FORCED
-        ),
+        """.format(forced=FORCED),
     )
 
     def test_a_group_linking_one_schedule_to_one_performer(self):

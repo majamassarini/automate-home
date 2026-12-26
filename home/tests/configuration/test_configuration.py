@@ -232,9 +232,7 @@ class TestProblems(unittest.TestCase):
 
     def test_a_duplicate_name(self):
         files = dict(MANIFESTS)
-        files[
-            "more.yaml"
-        ] = """\
+        files["more.yaml"] = """\
             kind: appliance
             name: Sonos Bagno
             type: sound.player
@@ -290,17 +288,13 @@ class TestProblems(unittest.TestCase):
                 "a.yaml:2: 'y' needs 'collection'",
                 "a.yaml:2: 'y' has an unknown field 'colection'",
             ],
-            self.problems(
-                {
-                    "a.yaml": """\
+            self.problems({"a.yaml": """\
                         - {kind: switch, name: x}
                         - kind: appliance
                           name: y
                           type: light
                           colection: Lights
-                        """
-                }
-            ),
+                        """}),
         )
 
     def test_a_file_that_isnt_yaml(self):
@@ -318,28 +312,20 @@ class TestProblems(unittest.TestCase):
                 "a.yaml:2: a resource needs a name",
                 "a.yaml:3: 'z' needs 'type'",
             ],
-            self.problems(
-                {
-                    "a.yaml": """\
+            self.problems({"a.yaml": """\
                         - just a string
                         - {kind: group}
                         - {kind: schedule, name: z, hour: 7}
-                        """
-                }
-            ),
+                        """}),
         )
 
     def test_a_tagged_list_is_kept(self):
-        directory = ConfigurationDirectory(
-            {
-                "a.yaml": """\
+        directory = ConfigurationDirectory({"a.yaml": """\
                     kind: schedule
                     name: z
                     type: cron
                     notify events: !sequence [a, b]
-                    """
-            }
-        )
+                    """})
         self.addCleanup(directory.cleanup)
         self.assertEqual(
             Tagged("sequence", ["a", "b"]),

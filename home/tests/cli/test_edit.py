@@ -19,16 +19,14 @@ from home.tests.cli.test_get import Command
 
 # The editor: replaces, in the file it's given, the text in the
 # environment variable OLD with the one in NEW.
-EDITOR = textwrap.dedent(
-    """\
+EDITOR = textwrap.dedent("""\
     import os, sys
     path = sys.argv[1]
     with open(path) as stream:
         text = stream.read()
     with open(path, "w") as stream:
         stream.write(text.replace(os.environ["OLD"], os.environ["NEW"]))
-    """
-)
+    """)
 
 
 class Edit(Command):

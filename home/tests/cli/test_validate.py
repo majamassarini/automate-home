@@ -164,9 +164,7 @@ class TestBuild(Validate):
           commands:
             - !{module}.Command
               address: [ !address test.switch ]
-        """.format(
-            module=MODULE
-        ),
+        """.format(module=MODULE),
     )
 
     def test_a_command_its_plugin_cant_make_is_an_error(self):
@@ -187,9 +185,7 @@ class TestDeadDelivery(Validate):
           for groups: [luci]
           hour: 21
           notify events: [ !{player}On ]
-        """.format(
-            player=PLAYER
-        ),
+        """.format(player=PLAYER),
     )
 
     def test_another_types_event_is_an_error(self):
@@ -214,9 +210,7 @@ class TestUnknownState(Validate):
           for performers: [comando luce bagno]
           when appliance state became: Fade In
           notify events: [ !{forced}Off ]
-        """.format(
-            forced=FORCED
-        ),
+        """.format(forced=FORCED),
     )
 
     def test_a_state_the_type_doesnt_have_is_an_error(self):
@@ -259,9 +253,7 @@ DELAYS = """\
   when triggered performers: pulsante bagno
   and timeout expires: 60
   notify events: [ !{forced}Off ]
-""".format(
-    forced=FORCED
-)
+""".format(forced=FORCED)
 
 
 class TestDelayTriggers(Validate):
@@ -313,9 +305,7 @@ class TestGroupsAndSchedules(Validate):
           for performers: [comando luce bagno]
           hour: 22
           notify events: [ !{forced}Off ]
-        """.format(
-            forced=FORCED
-        ),
+        """.format(forced=FORCED),
     )
 
     def test_wiring_that_does_nothing_is_a_warning(self):
@@ -346,9 +336,7 @@ class TestAlwaysSending(Validate):
           commands:
             - !{module}.AlwaysSending
               addresses: [ !address test.switch ]
-        """.format(
-            module=__name__
-        ),
+        """.format(module=__name__),
     )
 
     def test_a_command_sending_on_every_web_ui_change_is_a_warning(self):

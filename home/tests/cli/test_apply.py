@@ -52,16 +52,14 @@ class Apply(Command):
 class TestChange(Apply):
     def test_only_the_changed_field_is_rewritten(self):
         before = self.read("appliances.yaml")
-        status, out, err = self.apply(
-            """\
+        status, out, err = self.apply("""\
             kind: appliance
             name: luce bagno
             type: light
             collection: Bathroom
             events: [ !switch.Event.Off ]
             events_disabled: [ !presence.Event.On ]
-            """
-        )
+            """)
         self.assertEqual((0, ""), (status, err))
         self.assertEqual(
             before.replace("collection: Lights", "collection: Bathroom"),
@@ -74,31 +72,27 @@ class TestChange(Apply):
         )
 
     def test_a_field_left_out_goes_with_its_comments(self):
-        self.apply(
-            """\
+        self.apply("""\
             kind: appliance
             name: luce bagno
             type: light
             collection: Lights
             events_disabled: [ !presence.Event.On ]
-            """
-        )
+            """)
         text = self.read("appliances.yaml")
         self.assertNotIn("off when the home starts", text)
         self.assertNotIn("!switch.Event.Off", text)
         self.assertIn("# the bathroom light\n", text)
 
     def test_a_new_field_keeps_its_text(self):
-        self.apply(
-            """\
+        self.apply("""\
             kind: appliance
             name: Sonos Bagno
             type: sound.player
             collection: Sound Players
             events:   # the bathroom is loud
               - !sound.player.event.volume.Event { value: 15 }
-            """
-        )
+            """)
         self.assertIn(
             "  collection: Sound Players  # as in the web UI\n"
             "  events:   # the bathroom is loud\n"
@@ -109,15 +103,13 @@ class TestChange(Apply):
 
     def test_the_same_resource_changes_nothing(self):
         before = self.read("appliances.yaml")
-        status, out, _ = self.apply(
-            """\
+        status, out, _ = self.apply("""\
             kind: appliance
             name: Sonos Bagno
             type: sound.player
             collection: Sound Players
             events: []
-            """
-        )
+            """)
         self.assertEqual((0, "source: nothing to change\n"), (status, out))
         self.assertEqual(before, self.read("appliances.yaml"))
 
@@ -144,15 +136,13 @@ class TestChange(Apply):
 
 class TestPlacement(Apply):
     def test_a_performer_goes_to_its_appliance(self):
-        self.apply(
-            """\
+        self.apply("""\
             - kind: performer
               name: pulsante luce bagno
               for appliance: luce bagno
               triggers: []
               commands: []
-            """
-        )
+            """)
         self.assertTrue(
             self.read("appliances.yaml").endswith(
                 "\n- kind: performer\n"
@@ -166,16 +156,14 @@ class TestPlacement(Apply):
     def test_a_schedule_goes_to_its_group(self):
         # the group is declared in sonos/bagno.yaml, whose last document is
         # a list: the schedule joins it
-        status, _, err = self.apply(
-            """\
+        status, _, err = self.apply("""\
             kind: schedule
             name: sera
             type: cron
             for groups: [sound players commands for wakeup bath]
             hour: 20
             notify events: [ !sound.player.Event.FadeIn ]
-            """
-        )
+            """)
         self.assertEqual((0, ""), (status, err))
         self.assertTrue(
             self.read("sonos/bagno.yaml").endswith(
@@ -205,14 +193,12 @@ class TestPlacement(Apply):
         )
 
     def test_an_appliance_goes_to_its_collection(self):
-        self.apply(
-            """\
+        self.apply("""\
             kind: appliance
             name: luce cucina
             type: light
             collection: Lights
-            """
-        )
+            """)
         self.assertEqual(
             "---\n"
             "- kind: appliance\n"
@@ -266,8 +252,7 @@ class TestPlacement(Apply):
 class TestRefused(Apply):
     def test_nothing_is_written_when_it_adds_an_error(self):
         before = self.read("appliances.yaml")
-        status, out, err = self.apply(
-            """\
+        status, out, err = self.apply("""\
             - kind: appliance
               name: luce bagno
               type: light
@@ -277,8 +262,7 @@ class TestRefused(Apply):
               for appliance: luce cantina
               triggers: []
               commands: []
-            """
-        )
+            """)
         self.assertEqual((1, ""), (status, out))
         self.assertIn(
             "error: the change adds 1 error, nothing was written:\n", err
@@ -288,12 +272,10 @@ class TestRefused(Apply):
         self.assertFalse((self.directory.root / "shared").exists())
 
     def test_a_resource_given_twice(self):
-        status, _, err = self.apply(
-            """\
+        status, _, err = self.apply("""\
             - {kind: group, name: luci}
             - {kind: group, name: luci}
-            """
-        )
+            """)
         self.assertEqual(
             (1, "error: group 'luci' is given twice\n"), (status, err)
         )
