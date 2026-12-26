@@ -51,8 +51,7 @@ weak wind, while the bright sun hits the window.
 show each automation run in detail, and the activity log names the
 automation that changed an entity. When several automations act on the same
 curtain, finding which one moved it, and what would move it next, means
-reading each of them. Dashboards are designed separately from the
-automations.
+reading each of them.
 
 A place to share and find automations
 -------------------------------------
@@ -165,10 +164,8 @@ shuffle at all.
 
 automate-home keeps the two apart. The behaviour is shared, in the
 appliance types. The wiring is each home's: one YAML file per appliance, in
-git. An appliance only knows **what** it should be ("the light should be
-on"); its performers turn that into protocol commands, so one appliance can
-even drive devices on different protocols, such as a LIFX bulb switched by
-a KNX wall switch.
+git. Changing it never touches the behaviour, and the same behaviour fits
+homes with very different devices.
 
 ``homectl`` writes and changes the wiring without editing YAML by hand, and
 checks it against the types before it runs:
@@ -181,6 +178,58 @@ checks it against the types before it runs:
 
 ``homectl describe appliance NAME`` shows, for each state, the events it
 reacts to, who sends them, and those that nothing sends.
+
+**In Home Assistant** the wiring is inside each automation: its triggers
+name the entities, its actions call their services. A blueprint leaves the
+entities blank, but the services it calls are fixed: a device that lacks
+one, or offers one more worth using, means editing a copy of the
+blueprint, and then the behaviour is no longer shared.
+
+Devices that build one behaviour together
+-----------------------------------------
+
+An appliance only knows **what** it should be: "the light should be on",
+"the curtain should be opened". Its performers turn that into protocol
+commands, and protocol messages back into events. So one appliance can be
+built from several devices, even on different protocols, each doing the
+part it can do, and the user sees **one** appliance with one state.
+
+**Example: one light, two protocols.** A LIFX bulb is switched by a KNX
+wall switch. The switch starts the light's circadian rhythm; LIFX commands
+set the bulb's brightness and colour through the day. It is one
+``light.indoor.hue`` appliance.
+
+**Example: a half-automated curtain.** The bedroom blackout curtains follow
+the full ``curtain.indoor.blackout`` behaviour, but only the **up** command
+is wired to the motor. There is no sensor that says whether the window is
+open, so closing the curtain is left to a person: the wall switch still
+reports both up and down, and the appliance keeps track of either, but the
+automation only ever opens it. Nothing in the type had to change.
+
+**In Home Assistant** the unit is the entity, usually one per device and
+integration. A `light group <https://www.home-assistant.io/integrations/group/>`_
+controls several lights as a whole; splitting one job across devices
+(power from one, colour from another), or letting the automation do only
+part of it, is written into each automation.
+
+The same UI and dashboards for every behaviour
+----------------------------------------------
+
+The web UI and the Grafana boards come from the wiring, with no effort:
+
+- each appliance gets its page in the web UI, built from its live state
+  and its configuration: its states, what can happen next, its inputs and
+  outputs, its history;
+- each appliance's state is exported to Prometheus by name, so the Grafana
+  boards show every appliance of a type, and the time it spent in each
+  state, as soon as it's in the configuration.
+
+There is nothing to design per appliance, and once you have learnt to read
+one page or one board, you can read them all: every behaviour is shown
+the same way.
+
+**In Home Assistant** dashboards are designed by hand, card by card,
+separately from the automations that act on the entities.
 
 Where Home Assistant is better
 ------------------------------
@@ -204,5 +253,8 @@ Who it is for
   without untangling it from someone else's wiring.
 - Contributors: a state, a type or a trigger written once serves every
   home.
+- Maintainers: each behaviour lives in one type, with its scenarios, its
+  diagram and its contract; a change is tested once, and ``homectl
+  contract check`` tells every home what it changes for them.
 - Home Assistant users whose automations got tangled: keep Home Assistant
   for the devices, and move the behaviour.
