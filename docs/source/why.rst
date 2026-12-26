@@ -1,251 +1,186 @@
 Why automate-home
 =================
 
-A natural question is: *why not just do all of this in Home Assistant?*
+automate-home is built to create **automations**. That is its whole goal.
+Home Assistant is something else: a large gateway and interface over many
+protocols and devices, with a polished UI, apps, dashboards and voice. The
+two work well together: with the `Home Assistant plugin
+<https://github.com/majamassarini/automate-home-assistant-plugin>`_, Home
+Assistant talks to the devices and automate-home runs the behaviour.
 
-Home Assistant is unmatched as a **device gateway**. It discovers and talks
-to an enormous range of hardware, and ships a polished UI, a mobile app,
-dashboards and voice assistants. automate-home would never do those as
-well. That is why the `Home Assistant plugin
-<https://github.com/majamassarini/automate-home-assistant-plugin>`_ exists:
-Home Assistant talks to the devices, and automate-home runs the
-**behaviour** on top of them.
-
-automate-home is built for **stateful appliance behaviour**: a light, a
-curtain or a sound player that reacts to several independent sources
-(presence, sleepiness, the sun, timers, a button pressed by someone, a
-device echoing a command) and combines them into a few **explicit, named
-states**. The sections below explain what that gives you, each with an
-example and how Home Assistant does the same.
+The project started for a simple reason: everyone living in an automated
+home should understand what it does. When a curtain went up, nobody could
+say why. Was it the wind? Was the light getting low? The answer was buried
+in rules and logs. automate-home makes that answer easy to find, and this
+is still the most important thing it does. The second is a place where
+automations can be shared, found and customised.
 
 .. contents::
    :local:
    :depth: 1
 
-Behaviour is written once, in the appliance type
-------------------------------------------------
+A home everyone can understand
+------------------------------
 
-An appliance type, say ``sound.player``, is written **once**: its states,
-its transitions, its guards. Every speaker in the house reuses the same,
-already-tested logic. A home's configuration only says how each one is
-wired: which button and which schedules send it events, which device
-commands its states become.
+In automate-home each appliance is a state machine with **named states**.
+A curtain is Opened, Closed, Forced Opened or Forced Closed; a speaker is
+Off, Fade In, Forced On or Sleepy Forced On. The state alone already says a
+lot: Forced Closed means someone closed the curtain, and the system is
+leaving it alone.
 
-automate-home has 24 types: lights (plain, presence, zone, dimmable, hue),
-sockets (presence, Christmas, energy guard), curtains (outdoor, bedroom,
-blackout), sound players, sprinklers, presence thermostats, alarms and
-sensors. Their behaviours are built in: forced states, circadian rhythm,
-lux balancing, presence, sleepy volume, fade in and out, greeting, alarm.
+The brain also records every event it delivers: where it came from, what
+it did to the appliance (it changed the state, stored a value, was ignored
+or disabled), and what caused it, across appliances and timers. The web UI
+turns that into answers:
 
-**Example.** A bedroom speaker and a kitchen speaker are both
-``sound.player``. They wake people up the same way, with a fade in, and
-use a lower volume when someone switches them on at bedtime. Only their schedules,
-playlists and volumes differ, in their own YAML files.
+- **Why:** the chain of causes behind a change, and everything the change
+  caused in turn;
+- **the appliance page:** what can happen next from the current state, who
+  sends each event and when it's due, and which events nothing sends; its
+  **Inputs** and **Outputs** list every protocol trigger and command, with
+  their addresses, straight from the configuration that drives it;
+- **What's next:** the timers armed and the scheduled runs, live.
 
-**In Home Assistant** the same behaviour is several automations, helpers
-and templates, built again in each home.
-`Blueprints <https://www.home-assistant.io/docs/blueprint/>`_ share them:
-"a script, automation, or template entity configuration where some parts
-have been left blank". A blueprint is copied into each automation; the
-automations don't know about each other, and the behaviour and the wiring
-live together.
+**Example.** The outdoor curtain went up. Its Why page shows the event that
+moved it from Closed to Opened: ``wind.Strong``, sent by the wind sensor,
+and not the light getting low. Its page shows what would close it again:
+weak wind, while the bright sun hits the window.
 
-A manual override is a state
-----------------------------
+**In Home Assistant**,
+`traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
+show each automation run in detail, and the activity log names the
+automation that changed an entity. When several automations act on the same
+curtain, finding which one moved it, and what would move it next, means
+reading each of them. Dashboards are designed separately from the
+automations.
 
-When a smart home acts on your devices, someone else is in charge of them
-besides you. When you and the system disagree, **you should win**. And when
-the system leaves something as it is, everyone should see **why**.
+A place to share and find automations
+-------------------------------------
 
-In automate-home, a button press **forces** the appliance: it moves to
-Forced On or Forced Off. Sensors and schedules don't switch it back, unless
-its type says so: a zone light, for example, turns off in full daylight.
-The forced state shows in the web UI, in Grafana and in the logs.
+In automate-home an automation is an **appliance type**: one class with its
+states, its transitions and the events it reacts to, in one place, with
+nothing that depends on one house. Each type comes with:
 
-**Example.** Someone switches the hall light on from the wall button,
-because they are coming back in a minute. The light goes to Forced On. The
-presence sensor sees people come and go, and the light stays on. Anyone
-looking at the web UI sees Forced On, and the Why page shows the button
-press as the reason.
+- **behave scenarios** that describe, in plain tables, how it reacts to
+  each event in each state, and test it;
+- a **state diagram**, generated from its contract when the documentation
+  is built, so it can't drift from the code;
+- a **contract** that every home locks: when the type changes,
+  ``homectl contract check`` tells each home what changed for its wiring.
 
-**In Home Assistant** an automation turns the light off when the sensor
-says nobody is there, whoever switched it on. Keeping a manual choice is a
-pattern each home builds, usually with an ``input_boolean`` that the
-automations check.
+This is what makes a type easy to share. To find the right one, read its
+states and its diagram; to know exactly what it does, its scenarios; to use
+it, wire it to your devices. Today the catalogue is small. The point is how
+it scales: with many types, each would still be found, understood and used
+the same way.
 
-Tested with behave scenarios
-----------------------------
+Protocol triggers work the same way. They react to patterns in a stream of
+protocol messages and send the result straight to the appliance:
 
-Every state and transition of every type is described by behave scenarios:
-134 scenarios with about 3,600 example rows, in ``home/features/``. They
-run in seconds and pin down how each appliance reacts to each event in each
-state.
+- ``protocol.mean.GreaterThan``, ``LesserThan``, ``InBetween``: the mean of
+  a sensor's readings crossing a threshold, so one noisy reading doesn't
+  flip a curtain back and forth;
+- ``protocol.multi.Trigger``: several triggers combined with positive and
+  negative logic, for example four zone sensors into one "the zone is
+  occupied, or empty" event;
+- ``protocol.enum.Trigger``: a button stepping through a list of events;
+- ``protocol.timer.Trigger``: a follow-up event a few seconds later, for
+  example a scene that undoes itself.
 
-**Example.** While the sound player's Sleepy Forced On state was being
-written, the scenarios caught two subtle bugs:
+Each is written once, and any home reuses it by name, with its own
+parameters, in YAML. The more of them there are, the more a new home gets
+for free.
 
-- a stale event replayed on unforcing started the fade in again;
-- the speaker's own echo of a command bounced the appliance back to Off a
-  few milliseconds after it entered the new state.
+That is why contributing pays off: a new state, type or trigger, written
+and tested once, is there for every home.
 
-Both are timing and ordering bugs that are hard even to notice when the
-only test is to press a button on a real device and watch.
+**In Home Assistant** automations are scattered across blueprints, custom
+integrations, community posts and packages, each written in its own way.
+A `blueprint <https://www.home-assistant.io/docs/blueprint/>`_ is "a
+script, automation, or template entity configuration where some parts have
+been left blank": behaviour and wiring come mixed together, and each copy
+lives on its own. Helpers such as
+`Statistics <https://www.home-assistant.io/integrations/statistics/>`_,
+`Threshold <https://www.home-assistant.io/integrations/threshold/>`_ or
+`Group <https://www.home-assistant.io/integrations/group/>`_ cover part of
+what protocol triggers do, as separate entities that each automation
+connects to the devices. What can't be understood can't be shared, nor
+customised properly.
 
-**In Home Assistant** an automation is tried on the running home: the
-editor can
-`test a condition, run an action, and show live condition indicators
-<https://www.home-assistant.io/docs/automation/testing/>`_. There is no
-test suite for an automation's behaviour.
+Easy to read, for people and for AI
+-----------------------------------
 
-Checked before it runs
+Writing an appliance type is harder than writing an automation in a UI.
+But every type is written the same way: Python classes for its states,
+events and transitions, with their scenarios next to them, in one
+repository. An AI assistant can read that code, explain a behaviour and
+help write a new state or type far more easily than it can follow logic
+spread over many projects, each implemented differently.
+
+Customising on the fly
 ----------------------
 
-``homectl`` reads the configuration and the appliance types together, and
-finds mistakes without running the home:
+A behaviour written by someone else rarely fits every day of every home.
+automate-home gives two ways to bend it, from the web UI, without touching
+the configuration.
+
+**Forcing.** Every appliance has forced states. A button press moves it to
+Forced On or Forced Off (Forced Opened or Forced Closed for a curtain), and
+sensors and schedules leave it there, unless its type says otherwise.
+Someone switches the hall light on from the wall button because they are
+coming back in a minute: the light goes to Forced On, and stays on while
+the presence sensor sees people come and go.
+
+**Disabling an event.** Any event an appliance reacts to can be disabled,
+and enabled again, from its page in the web UI. A disabled event still
+arrives and is recorded, but the appliance ignores it. The appliance keeps
+the last value it had, and that value can be set from the web UI too.
+
+**Example: holidays.** The bedroom blackout curtains open when the
+occupant wakes up (``sleepiness.Awake``), sent by the wake-up schedules.
+On holiday, disable ``sleepiness.Awake`` on those curtains: they stay
+closed in the morning until someone opens them. The schedules don't
+change, and after the holidays the event is enabled again.
+
+**Example: overriding a safety rule.** Imagine a curtain type written to be
+safe: strong wind opens it even when someone forced it closed. One day you
+know better. On its page, set the wind to ``wind.Weak`` and disable the wind
+event: the curtain behaves as if the wind were calm, and your choice holds
+until you enable the event again. The type's logic didn't change; you
+chose which of its inputs to trust.
+
+**In Home Assistant** changing a behaviour for a while means editing the
+automation, turning the whole automation off, or having planned for it with
+a helper (an ``input_boolean``) that the automation checks.
+
+The wiring stays yours
+----------------------
+
+The part of a home that is hard to make common is the **wiring**: which
+device does what, with which commands. It depends on what the devices can
+do, and even two versions of the same device can differ; it also depends on
+taste. One home sends a shuffle command when a speaker starts its circadian
+rhythm, and not when it wakes someone up; another has speakers that can't
+shuffle at all.
+
+automate-home keeps the two apart. The behaviour is shared, in the
+appliance types. The wiring is each home's: one YAML file per appliance, in
+git. An appliance only knows **what** it should be ("the light should be
+on"); its performers turn that into protocol commands, so one appliance can
+even drive devices on different protocols, such as a LIFX bulb switched by
+a KNX wall switch.
+
+``homectl`` writes and changes the wiring without editing YAML by hand, and
+checks it against the types before it runs:
 
 .. code-block:: text
 
     $ homectl validate
     scenari.yaml:2: error: schedule 'exit home' (…) sends light.forced.Off, scene.Triggered to
       'luce 27 primo piano cucina' (light.indoor.dimmerable), whose type ignores all of it [dead-delivery]
-    sole.yaml:2: warning: schedule 'sunrise' (…) sends sun.phase.Sunrise to 31 appliances
-      (…), whose types ignore all of it [ignored-event]
 
-It also finds a volume or a brightness sent while the appliance is in a
-state that takes it from another event, and commands sent on every change.
 ``homectl describe appliance NAME`` shows, for each state, the events it
 reacts to, who sends them, and those that nothing sends.
-
-When automate-home is upgraded, ``contracts.lock.yaml`` tells what changed
-for each appliance's wiring:
-
-.. code-block:: text
-
-    $ homectl contract check
-    Sonos Cucina (sound.player): the contract changed since automate-home 0.8.0
-      state added: Greeting
-      transition added: Off --home.event.presence.Event.On--> Greeting
-
-**In Home Assistant** the configuration check
-`finds syntax errors <https://www.home-assistant.io/docs/automation/testing/#checking-your-yaml-configuration>`_.
-Whether an automation does what it should is seen on the running home.
-
-It explains what it did, and what it will do
---------------------------------------------
-
-When the system acts on your behalf and you don't know why, you lose the
-feeling of being in control. The more automations a home has, the more
-likely it looks like it's gone haywire, unless it can say exactly what
-happened.
-
-The brain records every delivery for 7 days: its source, each event's
-outcome (it changed the state, stored a value, was ignored or disabled),
-the cause, followed across appliances and timers, the commands sent, and
-the timers armed and cancelled. The web UI shows it:
-
-- **Why:** the chain of causes of a change, and everything it caused;
-- **the appliance page:** what can happen next from the current state, who
-  sends each event and when it's due, and which events nothing sends;
-- **What's next:** the timers armed and the scheduled runs, live.
-
-**Example.** At 7:00 a schedule sends Awake to the bedroom speaker. It moves
-to Fade In, and timers raise the volume step by step. The Why page shows
-the schedule as the cause of the fade and of each step; What's next shows
-the steps still to come.
-
-**In Home Assistant**
-`traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
-show each automation run in detail: the last 5 runs by default, and a YAML
-automation needs an ``id`` to have them. The activity log names the
-automation or script that changed an entity. There is no view of what can
-change a device, and no list of what will happen tonight.
-
-A web UI generated from the wiring
-----------------------------------
-
-`automate-ws <https://github.com/majamassarini/automate-ws>`_ builds each
-appliance's page from its live state and from the same configuration that
-drives it:
-
-- **Inputs:** every protocol trigger, and the address it listens on;
-- **Outputs:** every command, and the address it writes to;
-- **What can happen next:** each event, the state it leads to, and who
-  sends it;
-- the history of the events that led to the current state.
-
-There is no dashboard to design or keep in sync: the page is the wiring.
-
-**In Home Assistant** dashboards are designed separately from the
-automations: a card shows an entity's state and history, and the
-automations that act on it are read elsewhere.
-
-Reacting to streams of protocol messages
-----------------------------------------
-
-Protocol triggers react not just to one message on the bus, but to patterns
-in a stream of them, and send the result straight to the appliance:
-
-- ``protocol.mean.GreaterThan``, ``LesserThan``, ``InBetween``: average a
-  sensor's readings and fire only when the **mean** crosses a threshold,
-  for example wind or outdoor light as strong, weak or in between, so one
-  noisy reading doesn't flip a curtain back and forth;
-- ``protocol.multi.Trigger``: combine several triggers with positive and
-  negative logic, for example four zone sensors into one "the zone is
-  occupied, or empty" event;
-- ``protocol.enum.Trigger``: step through a list of events at each message,
-  for example a wall button cycling through the users whose preferences a
-  speaker plays;
-- ``protocol.timer.Trigger``: send a follow-up event some seconds later,
-  for example a scene that undoes itself.
-
-**In Home Assistant** helpers do most of this, from the UI:
-`Statistics <https://www.home-assistant.io/integrations/statistics/>`_
-(the mean over a window),
-`Threshold <https://www.home-assistant.io/integrations/threshold/>`_
-(a range, with hysteresis),
-`Group <https://www.home-assistant.io/integrations/group/>`_ (any or all
-of several sensors) and
-`Timer <https://www.home-assistant.io/integrations/timer/>`_. Each helper is
-an entity of its own, and an automation connects it to the device.
-
-One appliance, several protocols
---------------------------------
-
-An appliance only knows **what** it should be: "the light should be on".
-Its performers turn that into protocol commands, and turn protocol messages
-back into events. One appliance can be wired to devices speaking different
-protocols, each doing its part, and the user sees **one** light with one
-state.
-
-**Example.** A LIFX bulb is switched by a KNX wall switch. The switch
-turns the light on in its circadian rhythm; LIFX commands set the bulb's
-brightness and colour through the day. It is one ``light.indoor.hue``
-appliance, tested like every other.
-
-**In Home Assistant** the unit is the entity, usually one per device and
-integration. A `light group <https://www.home-assistant.io/integrations/group/>`_
-controls several lights as a whole; splitting the job across protocols
-(power from one, colour from another) is up to automations.
-
-The configuration is text, in git
----------------------------------
-
-The configuration is YAML, one file per appliance, kept in git and reviewed
-like code. Secrets stay in their own file, out of the repository.
-``homectl`` creates and changes it without writing YAML by hand, and checks
-every change before writing it:
-
-.. code-block:: text
-
-    $ homectl create appliance "luce cucina" --type light --collection Lights
-    $ homectl add performer "luce cucina" "pulsante luce cucina"
-    $ homectl add trigger "pulsante luce cucina" --message knx_plugin.trigger.dpt_switch.On \
-          --address knx.luce_cucina --event forced.Event.On
-
-**In Home Assistant** automations are YAML too
-(the UI `writes them to automations.yaml
-<https://www.home-assistant.io/docs/automation/yaml/>`_), and most of the
-setup is done in the UI.
 
 Where Home Assistant is better
 ------------------------------
@@ -253,27 +188,21 @@ Where Home Assistant is better
 - **Devices:** thousands of integrations. automate-home talks to KNX,
   Sonos, LIFX, and Home Assistant itself.
 - **No code needed:** UI editors for everything, mobile apps, voice, an
-  energy dashboard, users. automate-home needs YAML, and a new behaviour is
-  Python: a new state in a type.
-- **Community:** a large community, blueprints and documentation.
-  automate-home has one maintainer and no installer.
+  energy dashboard, users. In automate-home the wiring is YAML, and a new
+  behaviour is Python: a new state or type.
+- **Community:** a large community and its documentation. automate-home has
+  one maintainer and no installer.
 - **Editing in the UI:** the automate-home web UI doesn't edit the
-  configuration yet.
+  configuration yet, and schedules can't be changed from it.
 
 Who it is for
 -------------
 
-- Homes with many devices of a few kinds and recurring behaviours: lights,
-  curtains, sound, sprinklers, heating.
-- Anyone who wants the behaviour versioned, reviewed and tested before it
-  reaches the house.
-- Anyone who wants to know why something happened, and what will happen
-  next, without reading logs.
-- KNX installations.
+- Families who want to understand why their home did something, and what
+  it will do next.
+- Anyone who wants to share an automation, or find one and adapt it,
+  without untangling it from someone else's wiring.
+- Contributors: a state, a type or a trigger written once serves every
+  home.
 - Home Assistant users whose automations got tangled: keep Home Assistant
   for the devices, and move the behaviour.
-
-In short: use Home Assistant for **connectivity**: discovering and
-commanding devices, dashboards, notifications, voice. Use automate-home when
-the **behaviour** is the hard part: several states, several event sources,
-and edge cases worth getting right and keeping right.
