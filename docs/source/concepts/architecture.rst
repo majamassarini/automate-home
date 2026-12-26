@@ -1,0 +1,87 @@
+############
+Architecture
+############
+
+What's the difference between this project model and other home automation projects?
+
+The main difference is the design of an *Appliance*, where by *Appliance* I mean entities such as a light model, a curtain model, a sound player model, etc.
+
+One of the most simple *Appliances* I could imagine is a light with two states: on and off.
+
+A light could be designed like a deterministic state machine.
+
+Or it could be designed like a non deterministic state machine.
+
+When a deterministic state machine is used there will exist only one model of light, *one able to receive the on and off messages* and
+with two final states *on and off*.
+
+When a non deterministic state machine is used it is quite simple to have *multiple models for the same light*.
+These models will receive many different messages and will behave differently to the same messages.
+Examples:
+
+  * a simple light model, named presence light, which owns just two states **off** and **forced on**.
+    The system will never turn on this kind of light but will turn it off when the user forgets it **forced on**.
+    The system could know that the user forgot the light on if it receives a **presence off** message when, as an example,
+    the alarm system is armed in the light zone and no one is there anymore.
+
+  * a light model for a highly busy zone, named busy zone light, which owns multiple states **on**, **off**, **forced on**, **forced off**.
+    This light model is thought to be used, as an example, in a kitchen.
+    The system turns it on when someone is in there and the sun brightness is low,
+    unless the user already forced it off, and
+    the system turns it off only if the sun brightness is very high unless the user forces it on.
+    If no one is in there anymore the system will not turn the light off because in a busy zone probably a user will come back soon.
+
+  * a more complex light model, named zone light, which owns multiple states **off**, **on**, **forced on**, **forced off**,
+    **alarmed**.
+    This light model is thought to be used, as an example, in a hall.
+    The system turns it on if someone is coming or is in there and the sun brightness is low and
+    turns it off when no one is in the light zone, near it or the sun brightness is high.
+    The user can force the light on or off.
+    If the alarm is armed in the hall zone and someone is coming, the light becomes
+    alarmed and could start blinking, reminding the user that the alarm system has to be unarmed.
+
+All those models have just one thing in common: **all of them need a device capable of understanding two commands**
+to be realized, an **on** and an **off** command. But
+
+- they could have many *internal states* like a **forced state** to shape their behaviour
+- they could show their *internal states*, like a **presence state**, to be more informative to the user
+
+*Protocol messages* are translated into *Appliance* messages by an entity called *Performer*.
+
+*Appliance* states are translated into *Protocol commands* through the *Performer*.
+
+.. note::
+  Some of the system behaviours described above can be achieved without using a non-deterministic state machine,
+  as other projects do.
+
+  You would need rules using many variables to hold the hidden state of the devices.
+
+  **I believe it is more explicit and usable for the end user to have a state named alarmed (for a simple light)
+  rather than to have an on state and a hidden variable somewhere in the rule engine.**
+
+Behavior-driven development
+===========================
+
+I believe automations are the building blocks of a smart home system.
+They are complex to build, debug, and share — and the goal of this project is to make it easier.
+
+Having an *Appliance* grouping together all its logic **simplifies logic debug and reuse**.
+
+All *Appliance* inner states can be tested with BDD style tests.
+
+Behave scenarios (``home/features/``) make it quite easy to understand the behaviour of every *Appliance* in every possible state, making it more **shareable**.
+
+**I like to think of this project as a way to easily share behavioural models for our smart devices.**
+
+Multi protocol Appliances
+=========================
+
+A feature of this project architecture is the freedom you have of **mixing different protocols** when interacting with an *Appliance*.
+
+**Appliances are abstract non deterministic state machines**, they do not know how to turn on your light, they just know that your light should be turned on.
+
+Suppose, as an example, your Lifx Bulb is switched on by a KNX Switch; you do not need to write a new model light.
+The light *Appliance* is just one but you need to interact with two protocols and this project already has all you need
+to switch on the Lifx Bulb via KNX protocol commands and setting its color via Lifx protocol commands.
+
+**You can mix all the protocols commands and triggers you want when interacting with an Appliance**

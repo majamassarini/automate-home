@@ -48,8 +48,11 @@ extensions = [
     "sphinx.ext.doctest",
     "sphinx.ext.intersphinx",
     "sphinxcontrib.mermaid",
+    "myst_parser",
     "appliance_states",
 ]
+# GitHub-style #anchors, as the Markdown files use them.
+myst_heading_anchors = 3
 autodoc_inherit_docstrings = True
 autodoc_default_options = {
     "member-order": "bysource",
@@ -78,10 +81,3 @@ html_theme = "sphinx_rtd_theme"
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
-
-latex_additional_files = ["tikz-uml.sty"]
-
-latex_elements = {
-    "preamble": r"\usepackage{tikz-uml}",
-    "passoptionstopackages": r"\PassOptionsToPackage{landscape}{geometry}",
-}
