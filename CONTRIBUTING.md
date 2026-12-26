@@ -36,15 +36,8 @@ automate-home projects, and every later contribution.
   scenarios in `home/features/` for appliance state machines.
 - Keep commits small, with a message that says why.
 
-## Reviewing pull requests
+## Changes to CI and tool configuration
 
-- Never check out, run, or point an AI tool at an untrusted pull request:
-  hooks in `.claude/` run code as soon as the tool opens it. Read it on
-  GitHub or with `gh pr diff`.
-- Expand every collapsed diff before approving.
-- Reject changes to `.claude/` and `.vscode/`.
-- Changes to `.github/`, `.fullsend/`, `.devcontainer/` and
-  `.pre-commit-config.yaml` need the maintainer's approval (CODEOWNERS);
-  a new push cancels it.
-- Approve outside contributors' workflow runs, and start `/fs-review`,
-  only after reading the pull request.
+Changes to `.github/`, `.fullsend/`, `.devcontainer/` or
+`.pre-commit-config.yaml` need the maintainer's review. Changes to
+`.claude/` and `.vscode/` aren't accepted.
