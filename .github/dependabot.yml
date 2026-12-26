@@ -11,6 +11,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # The fullsend workflows' version comes from the fleet manifest
+      # (homino repos.yaml, `fullsend repos install`) and must match the
+      # deployed fullsend: never bump it here.
+      - dependency-name: "fullsend-ai/*"
     groups:
       actions:
         patterns:
