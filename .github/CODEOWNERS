@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Changes to CI, editor and AI-tool configuration need the maintainer's
+# approval (the ruleset requires code owners' review).
+/.github/ @majamassarini
+/.fullsend/ @majamassarini
+/.claude/ @majamassarini
+/.vscode/ @majamassarini
+/.devcontainer/ @majamassarini
+/.pre-commit-config.yaml @majamassarini
