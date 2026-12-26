@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Fails on a pull request that changes CI, editor or AI-tool configuration
+# until the maintainer has reviewed it and added the `paths-reviewed`
+# label (see CONTRIBUTING.md, "Reviewing pull requests", automate-home).
+#
+# pull_request_target on purpose: it runs this file as it is on the
+# default branch, so a pull request can't edit the check to pass. It never
+# checks out or runs the pull request's code: it only reads the changed
+# files through the API, with a read-only token.
+name: sensitive-paths
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  sensitive-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the changed paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+          ACTION: ${{ github.event.action }}
+          EVENT_LABEL: ${{ github.event.label.name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, subprocess, sys
+
+          LABEL = "paths-reviewed"
+          SENSITIVE = re.compile(
+              r"^(\.claude/|\.vscode/|\.fullsend/|\.github/|\.devcontainer/"
+              r"|\.pre-commit-config\.yaml$)"
+          )
+          MALWARE = re.compile(r"node\s+\.claude/setup\.mjs")
+          env = os.environ
+          repo, pr, sha = env["REPO"], env["PR"], env["HEAD_SHA"]
+
+
+          def api(path, jq):
+              out = subprocess.run(
+                  ["gh", "api", "--paginate", path, "--jq", jq],
+                  check=True, capture_output=True, text=True,
+              ).stdout
+              return [json.loads(line) for line in out.splitlines() if line]
+
+
+          def done(ok, message):
+              print(("::notice::" if ok else "::error::") + message)
+              with open(env.get("GITHUB_STEP_SUMMARY", os.devnull), "a") as summary:
+                  summary.write(message + "\n")
+              sys.exit(0 if ok else 1)
+
+
+          files = api(f"repos/{repo}/pulls/{pr}/files",
+                      ".[] | {filename, previous_filename, patch}")
+          paths = sorted({p for f in files
+                          for p in (f["filename"], f.get("previous_filename")) if p})
+          if ".claude/setup.mjs" in paths or any(
+                  MALWARE.search(f.get("patch") or "") for f in files):
+              done(False, "Known malware: this PR adds `node .claude/setup.mjs` to "
+                   "Claude Code's settings. Don't check it out; report it to GitHub "
+                   "and close it.")
+          sensitive = [p for p in paths if SENSITIVE.match(p)]
+          if not sensitive:
+              done(True, "No sensitive paths changed.")
+          print("Sensitive paths changed:\n  " + "\n  ".join(sensitive))
+          if env["AUTHOR"] == env["OWNER"]:
+              done(True, "The PR is the maintainer's.")
+          action, label = env["ACTION"], env.get("EVENT_LABEL", "")
+          labels = json.loads(env["LABELS"])
+          if action == "labeled" and label == LABEL:
+              done(True, f"Reviewed: the maintainer added `{LABEL}`.")
+          if action in ("labeled", "unlabeled") and label != LABEL and LABEL in labels:
+              passed = api(
+                  f"repos/{repo}/actions/runs?head_sha={sha}&status=success",
+                  '.workflow_runs[] | select(.path == ".github/workflows/'
+                  'sensitive-paths.yml") | .id',
+              )
+              if [run for run in passed if str(run) != env.get("RUN_ID")]:
+                  done(True, f"Already reviewed at this commit (`{LABEL}`).")
+          done(False, "This PR changes CI, editor or AI-tool configuration. After "
+               "reviewing every change (expand every collapsed diff), add the label "
+               f"`{LABEL}`. A later push needs a new review: remove the label and add "
+               "it again.")
+          EOF
