@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Keeps the GitHub Actions the workflows use up to date: they are pinned
+# to a commit, and Dependabot moves the pin (and its version comment) to
+# each new release, in one PR a month. Vulnerable Python dependencies
+# come through Dependabot security updates, turned on in the settings.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
