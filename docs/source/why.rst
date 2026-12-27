@@ -53,14 +53,16 @@ nothing that depends on one house. Each type comes with:
 - a **contract** that every home locks: when the type changes,
   ``homectl contract check`` tells each home what changed for its wiring.
 
-This is what makes a type easy to share. To find the right one, read its
-states and its diagram; to know exactly what it does, its scenarios; to use
-it, wire it to your devices. Today the catalogue is small. The point is how
-it scales: with many types, each would still be found, understood and used
-the same way.
+This is what makes a type easy to share. To find the right one, look at
+its states and its diagram; to understand exactly what it does, read its
+scenarios; to use it, wire it to your devices.
 
-Protocol triggers work the same way. They react to patterns in a stream of
-protocol messages and send the result straight to the appliance:
+Appliances are not the only thing that is easy to understand and share.
+Protocol triggers, which turn the messages from the devices into events for
+the appliances, are powerful, tested pieces of code. They aren't tied to
+any protocol or device, so they are simple to reuse. They react to
+patterns in a stream of protocol messages, and send the result straight to
+the appliance, or later:
 
 - ``protocol.mean.GreaterThan``, ``LesserThan``, ``InBetween``: the mean of
   a sensor's readings crossing a threshold, so one noisy reading doesn't
@@ -70,14 +72,14 @@ protocol messages and send the result straight to the appliance:
   occupied, or empty" event;
 - ``protocol.enum.Trigger``: a button stepping through a list of events;
 - ``protocol.timer.Trigger``: a follow-up event a few seconds later, for
-  example a scene that undoes itself.
-
-Each is written once, and any home reuses it by name, with its own
-parameters, in YAML. The more of them there are, the more a new home gets
-for free.
+  example a scene that undoes itself;
+- ``protocol.delay.Trigger`` and its variants: the events sent after a
+  delay, which restarts if the message comes again, or is cancelled by
+  another message, for example a speaker switched off an hour after its
+  button was pressed.
 
 That is why contributing pays off: a new state, type or trigger, written
-and tested once, is there for every home.
+and tested once, is there for every home, ready to reuse.
 
 Easy to read, for people and for AI
 -----------------------------------
