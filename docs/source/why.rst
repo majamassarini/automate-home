@@ -238,86 +238,58 @@ automate-home and Home Assistant
 
 A natural question is: *why not just do all of this in Home Assistant?*
 
-Home Assistant is a large gateway and interface over many protocols and
-devices, with a polished UI, apps, dashboards and voice. automate-home is
-built for automations only. The two work well together: with the `Home
-Assistant plugin
+You don't have to choose. Home Assistant is a gateway and an interface over
+many protocols and devices, with apps, dashboards and voice; automate-home
+is built for automations only. With the `Home Assistant plugin
 <https://github.com/majamassarini/automate-home-assistant-plugin>`_, Home
-Assistant talks to the devices and automate-home runs the behaviour. If
-your Home Assistant automations got tangled, keep Home Assistant for the
-devices, and move the behaviour.
+Assistant keeps talking to the devices, and automate-home runs the
+behaviour on top of them. What changes is where the logic lives, and that
+changes a lot.
 
-Here is how Home Assistant handles what the sections above describe.
+In Home Assistant, the logic of a curtain is spread over several
+automations, each with its own triggers, conditions and actions.
+`Traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
+show each run in detail, and the activity log names the automation that
+moved the curtain; but to know why the curtain is where it is, and what
+would move it next, you read each automation and work out how they
+interact. Handed to automate-home, the same curtain becomes one appliance
+with named states: its Why page answers the first question, and its page
+the second, for anyone in the house.
 
-Understanding what happened
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Bending the logic for a while gets easier too. In Home Assistant, keeping
+the curtains closed during the holidays means editing the automations,
+switching them off, or having planned for it with a helper (an
+``input_boolean``) that every automation checks, and a manual override
+needs the same kind of planning. In automate-home the switch on the wall
+already forces the curtain, and an event can be disabled from the web UI,
+without touching the configuration.
 
-Home Assistant's
-`traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
-show each automation run in detail, and the activity log names the
-automation that changed an entity. When several automations act on the same
-curtain, finding which one moved it, and what would move it next, means
-reading each of them.
-
-Sharing and finding automations
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Home Assistant automations are scattered across blueprints, custom
-integrations, community posts and packages, each written in its own way.
-A `blueprint <https://www.home-assistant.io/docs/blueprint/>`_ is "a
-script, automation, or template entity configuration where some parts have
-been left blank": behaviour and wiring come mixed together, and each copy
-lives on its own. Helpers such as
-`Statistics <https://www.home-assistant.io/integrations/statistics/>`_,
-`Threshold <https://www.home-assistant.io/integrations/threshold/>`_ or
+The same goes for sharing. A Home Assistant
+`blueprint <https://www.home-assistant.io/docs/blueprint/>`_ is "a script,
+automation, or template entity configuration where some parts have been
+left blank": its behaviour and its wiring come together. A device that
+lacks a service the blueprint calls, or offers one worth using, means
+editing a copy, and the copy no longer follows the original. Helpers such
+as `Statistics <https://www.home-assistant.io/integrations/statistics/>`_,
+`Threshold <https://www.home-assistant.io/integrations/threshold/>`_ and
 `Group <https://www.home-assistant.io/integrations/group/>`_ cover part of
-what protocol triggers do, as separate entities that each automation
-connects to the devices. What can't be understood can't be shared, nor
-customised properly. The same goes for an AI assistant: logic spread over
-many projects, each implemented differently, is harder for it to follow,
-and nothing tells it whether a change is right.
+what protocol triggers do, but each is a separate entity that every
+automation has to connect. In automate-home the behaviour is shared in a
+type, tested by its scenarios, and the wiring stays yours. Logic written
+one way, in one place, is also what an AI assistant follows best, and its
+changes can be checked before they reach the house.
 
-Changing a behaviour for a while
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-To change what an automation does for a few days, you edit it, turn the
-whole automation off, or plan for it in advance with a helper (an
-``input_boolean``) that the automation checks.
-
-The wiring
-^^^^^^^^^^
-
-In Home Assistant the wiring is inside each automation: its triggers
-name the entities, its actions call their services. A blueprint leaves the
-entities blank, but the services it calls are fixed: a device that lacks
-one, or offers one more worth using, means editing a copy of the
-blueprint, and then the behaviour is no longer shared.
-
-Several devices, one behaviour
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-In Home Assistant the unit is the entity, usually one per device and
-integration. A
+Several devices behind one behaviour follow the same pattern. In Home
+Assistant the unit is the entity, usually one per device: a
 `light group <https://www.home-assistant.io/integrations/group/>`_
-controls several lights as a whole; splitting one job across devices
-(power from one, colour from another), or letting the automation do only
-part of it, is written into each automation.
+controls several lights as a whole, but splitting a job across devices,
+power from one and colour from another, is up to the automations, and a
+dashboard showing it is designed by hand, card by card. In automate-home
+it is one appliance with one state, and its page and its history come with
+it.
 
-UI and dashboards
-^^^^^^^^^^^^^^^^^
-
-Home Assistant dashboards are designed by hand, card by card,
-separately from the automations that act on the entities.
-
-Where Home Assistant is better
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-- **Devices:** thousands of integrations. automate-home talks to KNX,
-  Sonos, LIFX, and Home Assistant itself.
-- **No code needed:** UI editors for everything, mobile apps, voice, an
-  energy dashboard, users. In automate-home the wiring is YAML, and a new
-  behaviour is Python: a new state or type.
-- **Community:** a large community and its documentation. automate-home has
-  one maintainer and no installer.
-- **Editing in the UI:** the automate-home web UI doesn't edit the
-  configuration yet, and schedules can't be changed from it.
+Moving the logic has a cost: the wiring is YAML, a new behaviour is
+Python, and the automate-home web UI doesn't edit the configuration yet.
+Everything else stays in Home Assistant: its integrations, its apps, its
+voice assistants. If your automations got tangled, that is the trade: keep
+Home Assistant for the devices, and move the behaviour.
