@@ -4,9 +4,6 @@
 [![codecov](https://codecov.io/gh/majamassarini/automate-home/branch/main/graph/badge.svg)](https://codecov.io/gh/majamassarini/automate-home)
 [![Documentation Status](https://readthedocs.org/projects/automate-home/badge/?version=latest)](https://automate-home.readthedocs.io/en/latest/?badge=latest)
 
-![](icon_128x128.png)
-
-
 Yet another home automation (iot) project because a **smart light is more than just on or off**.
 
 <!-- why-start -->
