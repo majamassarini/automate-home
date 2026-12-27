@@ -313,224 +313,81 @@ full configuration file layout.
 
 ## homectl
 
-`homectl` reads a configuration without running it, and lists the appliance
-types and events automate-home defines. Every value points to the file and
-line it comes from.
+<!-- homectl-start -->
+`homectl` reads a home's configuration and the appliance types **without
+running the home**: no brain, no Redis, no devices. It runs on a laptop or
+in CI, and every answer points to the file and the line it comes from, so
+the next step is an edit, not a search.
 
 ```shell
-homectl --config my-home get appliances
+pip install automate-home
+homectl --help
 ```
 
-```
-source: my-home (revision bc860677b149)
-NAME         TYPE          COLLECTION     SOURCE
-Sonos Bagno  sound.player  Sound Players  appliances.yaml:1
-luce bagno   light         Lights         appliances.yaml:5
-```
+### Why homectl
 
-### Around one appliance
+The command-line tools of other home automation systems answer questions
+about **devices**. Home Assistant's
+[`hass-cli`](https://github.com/home-assistant-ecosystem/home-assistant-cli)
+lists the entities, states, areas and devices of a running server. The
+[openHAB console](https://www.openhab.org/docs/administration/console.html)
+is a shell on the running server (`openhab:items list`, `openhab:send`).
+[FHEM](https://fhem.de/commandref.html) is driven entirely by commands
+(`list`, `get`, `set`, `define`). Home Assistant's `ha core check` and
+[ESPHome](https://esphome.io/guides/cli.html)'s `esphome config` check that
+a configuration is well formed.
+
+Whoever builds automations, for themselves or for others, asks questions
+about the **automations**. homectl answers them:
+
+1. **Why did it do that? Why doesn't it react?** `homectl describe
+   appliance NAME` shows, state by state, the events that change it, where
+   they lead and who sends them, and the events nothing sends
+   ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#what-does-it-do-with-what-it-is-sent)).
+2. **What will this event do?** `homectl events EVENT` lists every sender
+   and receiver of an event, and the changes of state it causes; a value
+   sent in a state that takes it from another event is marked
+   ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#who-sends-which-event-to-whom)).
+3. **If I change this, what else is affected?** `homectl describe
+   performer|group|schedule NAME` shows who uses it, and which appliances
+   it reaches ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#a-performer-a-group-a-schedule)).
+4. **Is my configuration right?** `homectl validate` finds the mistakes
+   before the home runs them, and exits with 1 on an error, so it can block
+   CI ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#what-is-wrong)).
+5. **How do I add a device without copying files?** `homectl create`,
+   `add`, `join` and `apply` build the wiring around an appliance, checked
+   before it is written; `homectl lint --duplication` shows where the
+   wiring repeats itself ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#building-around-an-appliance)).
+6. **What does the home run?** `homectl status` and `homectl diff` show
+   the revision each node runs, and what differs from your files
+   ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#what-the-brain-runs)).
+7. **Does my wiring still fit after upgrading automate-home?** `homectl
+   contract check` lists, for each appliance, what its type changed and
+   which of your wiring that affects ([more](https://automate-home.readthedocs.io/en/latest/homectl.html#upgrading-automate-home)).
+
+### A short tour
 
 ```shell
-homectl get appliance "luce bagno" -o yaml          # one appliance, tags as written
-homectl get performers --appliance "Sonos Bagno"    # its performers: triggers and commands
-homectl get groups --appliance "Sonos Bagno"        # the groups its performers join
-homectl get schedules --appliance "Sonos Bagno"     # the schedules that reach it
-homectl get performers --appliance "Sonos Bagno" -o yaml   # the full wiring, with source:line
-```
-
-### What an appliance does with what it is sent
-
-```shell
+homectl get appliances --type light                 # list, with kubectl-style kinds
+homectl get performers --appliance "Sonos Bagno"    # what is wired to an appliance
 homectl describe appliance "Sonos Bagno"            # state by state: what changes it, who sends it
-homectl describe appliance "Sonos Bagno" -o yaml    # the same, as data
-homectl get appliance "Sonos Bagno" --related -o yaml   # it and everything around it, one YAML stream
-homectl get appliance "Sonos Bagno" --related -o names  # just their kinds and names
-```
-
-```
-States (initial Off):
-  Off  is_on: false  is_fading: false  is_circadian_rhythm: false
-    reacts to: home.event.sleepiness.Event, home.event.presence.Event, …
-    nothing here sends: home.event.presence.Event, …
-    home.event.sleepiness.Event.Awake -> Fade In
-      sonos/wakeup.yaml:1  schedule 'wake up' (cron, through 'sound players commands for wakeup bath')
-    volume: sound.player.event.volume.Event
-      sonos/wakeup.yaml:15  schedule 'evening volume' (cron, through 'sonos commands bath')
-  ...
-  Sleepy Forced On  is_on: true  is_fading: false  is_circadian_rhythm: false
-    volume: sound.player.event.sleepy_volume.Event
-      nothing here sets it: its default
-```
-
-For each state: the event types it reacts to, and those nothing in the
-configuration sends; the events that change it, where they lead and who
-sends them; the event that sets each property (a volume, a brightness…) in that
-state, and who sends it; then the events sent that its type ignores.
-
-### Who sends which event to whom
-
-```shell
-homectl events forced.On                         # every sender and receiver of an event
-homectl events --appliance "Sonos Bagno"         # what it receives, what it starts, its commands
-homectl events volume -o yaml                    # the same, as data
-homectl graph appliance "Sonos Bagno" -o mermaid # as a graph: text, mermaid or dot
-```
-
-`events` builds the home as the brain does, without running it, so it shows
-what each schedule really delivers and in which order (a `protocol.Trigger`
-adds its protocol trigger's events). A `!` marks a delivery the appliance
-ignores and a property event sent in a state that takes the property from
-another event. It needs the plugins of the configuration installed; secrets
-are placeholders.
-
-### Describing the rest
-
-```shell
-homectl describe performer "sonos commands bath"    # triggers, commands, what it receives, what it starts
-homectl describe group "sound players commands for wakeup bath"  # its performers and what they receive
-homectl describe schedule "wake up"                 # what it sends, which appliances it reaches, who starts it
-homectl describe type light.presence                # states, the events each reacts to, changes, properties
-homectl describe event home.event.presence.Event    # what every appliance type does with it
-```
-
-An event a schedule sends that the type of an appliance it reaches
-ignores is marked, e.g. `ignored by light.indoor.dimmerable: luce cucina`.
-
-### Checking the configuration
-
-```shell
-homectl validate [--strict]                         # what is wrong: file:line: level: message
-homectl lint --duplication [--appliance NAME]       # where the wiring repeats itself
-homectl contract check                              # does the wiring fit the installed automate-home
-homectl contract accept --all                       # after review, update contracts.lock.yaml
-```
-
-`validate` exits with 1 on an error (with `--strict`, on a warning too), so
-it can block CI. `lint` is a report and always exits with 0. `contract
-check` exits with 1 when an appliance's contract changed since it was
-accepted: after upgrading automate-home, fix the wiring it reports, then
-`contract accept`.
-
-### What the brain runs
-
-```shell
-homectl --ini configuration.ini status                  # the source's revision, and the one each node runs
-homectl --ini configuration.ini diff [--names]          # from live to the source, resource by resource
-homectl --ini configuration.ini get appliances --live   # what the brain runs, from Redis
-homectl --ini configuration.ini describe appliance "Sonos Bagno" --live
-```
-
-The brain publishes the configuration it loaded in Redis at its start;
-the `configuration.ini` gives Redis's address, which answers only on the
-home network. The source is the configuration directory homectl reads, as
-for every other command: homectl can't tell whether it is a working tree or
-the files on the host. `diff` exits with 1 when live and the source differ.
-
-### Changing the configuration
-
-```shell
-homectl get schedule "wake up" -o yaml > wake-up.yaml   # take a resource, edit it
-homectl apply -f wake-up.yaml --dry-run                 # what would change, as a diff per file
-homectl apply -f wake-up.yaml                           # write it
-homectl apply -f new.yaml --into shared/luci.yaml       # new resources into a file of your choice
-homectl apply -f -                                      # the resources from the standard input
-homectl edit appliance "Sonos Bagno"                    # the appliance and what's around it, in $EDITOR
-homectl delete schedule "wake up"                       # delete a resource nothing refers to
-homectl delete appliance "Sonos Bagno" --cascade        # and what needs it; lists it and asks first
-```
-
-### Building around an appliance
-
-```shell
+homectl events forced.On                            # every sender and receiver of an event
+homectl graph appliance "Sonos Bagno" -o mermaid    # the same, as a graph
+homectl describe type light.presence                # an appliance type, with no configuration
+homectl validate --strict                           # what is wrong, as file:line: level: message
+homectl lint --duplication                          # where the wiring repeats itself
 homectl create appliance "luce cucina" --type light --collection Lights
-homectl add performer "luce cucina" "comando luce cucina"      # remove performer to delete it
-homectl create group "luci" [--description D]
-homectl join "comando luce cucina" "luci"                      # leave: the performer's in groups
-homectl create schedule "sera" --type cron --group "luci" --set "hour=20"
-homectl publish|unpublish "sera" "luci"                        # the schedule's for groups
-homectl target|untarget "sera" "comando luce cucina"           # the schedule's for performers
-homectl explain knx_plugin.trigger.dpt_switch.On               # its fields; explain knx_plugin lists them all
 homectl add trigger "pulsante luce cucina" --message knx_plugin.trigger.dpt_switch.On \
     --address knx.luce_cucina --event forced.Event.On
-homectl add command "comando luce cucina" --message knx_plugin.command.dpt_switch.OnOff --address knx.luce_cucina
-homectl remove trigger "pulsante luce cucina" --event forced.Event.On
+homectl apply -f wake-up.yaml --dry-run             # what would change, as a diff per file
+homectl contract check                              # does the wiring fit the installed automate-home
+homectl --ini configuration.ini status              # the revision each node runs
+homectl get appliances -o json | jq '.[].name'      # -o table, yaml, json or names
 ```
+<!-- homectl-end -->
 
-Each adds one resource, one name to a list, or one protocol trigger or
-command, where `apply` would write it, and lands the same way: checked
-first, `--dry-run` to see the diff. A warning the change adds is shown.
-On a terminal they ask for what is missing (`homectl add trigger "pulsante
-luce cucina"` offers the plugins' triggers, the addresses and the events the
-appliance accepts); in a script they fail and name the missing option.
-
-`apply` creates or updates resources by kind and name, and writes only what
-changed: a resource that exists is rewritten where it is, field by field,
-so the other fields and their comments stay as they are. A new resource
-goes next to what it is for (a performer in its appliance's file, a
-schedule in its performer's or group's), or to `--into`. Nothing is written
-if the change adds an error that `validate` would report, and `apply` never
-runs git: review the diff and commit it yourself.
-
-`edit` opens what `get appliance NAME --related -o yaml` shows and writes
-back what changed, as `apply` does. `delete` refuses a resource something
-refers to; with `--cascade` it also deletes what needs it, takes its name
-out of the lists naming it, and deletes the schedules and groups left
-empty. Both check and land their changes as `apply` does.
-
-### Filtering
-
-```shell
-homectl get appliances --type light                 # a type and its subtypes
-homectl get appliances --collection Lights          # one collection of the web UI
-homectl get schedules --collection Lights -o yaml   # the schedules sending to a collection
-homectl get schedules --type protocol               # protocol.Trigger, protocol.delay…
-homectl get performers --collection "Sound Players"
-```
-
-### Types and events
-
-These come from the installed automate-home and need no configuration.
-
-```shell
-homectl get types                                   # every appliance type, with its summary
-homectl get types --type light                      # the light types
-homectl get type sound.player -o yaml               # its states, events and transitions
-homectl graph type sound.player -o mermaid          # its states as a diagram, as in APPLIANCES.md
-homectl get events                                  # every event, with its values
-homectl get event sound.player.event.volume.Event   # a valued event: int, float or str
-homectl get events -o names | grep volume           # the tag to write in a configuration
-```
-
-Event names are the YAML tags, as you write them in a configuration
-(`!home.appliance.light.event.forced.Event.On`, `!sound.player.event.volume.Event`).
-
-### Scripting
-
-```shell
-homectl get appliances -o names                     # one name per line
-homectl get appliances --type light -o names | wc -l
-homectl get performers --appliance "Sonos Bagno" -o json | jq '.[].name'
-homectl get type light.presence -o json | jq '.[0].transitions[]'
-```
-
-With `-o json` and `-o names` the `source:` line goes to the standard error,
-so the standard output can be piped. An unknown kind, a missing resource or
-a filter a kind doesn't support exit with status 1.
-
-### Options
-
-Kinds are `appliances`, `performers`, `groups`, `schedules`, `types` and
-`events` (singular or plural); `-o` is `table` (the default), `yaml`, `json`
-or `names`, and `-o json` is always a list. The configuration directory is
-`--config` (before or after the command), else
-`$HOMECTL_CONFIG`, else the `project_dir` of `configuration.ini` (`--ini`, or
-the one in the current directory), else the current directory. Every output
-starts with what it reads, e.g. `source: my-home (revision bc860677b149)`;
-when the configuration has problems (a performer for an appliance that
-doesn't exist, a group nobody declares…), a warning on the standard error
-says how many, and the first one. See the
-[homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html)
-for more.
+The [homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html) has every command, with examples, and
+each command's options.
 
 ## Contributing
 

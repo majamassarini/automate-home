@@ -50,6 +50,7 @@ extensions = [
     "sphinxcontrib.mermaid",
     "myst_parser",
     "appliance_states",
+    "homectl_reference",
 ]
 # GitHub-style #anchors, as the Markdown files use them.
 myst_heading_anchors = 3
