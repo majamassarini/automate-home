@@ -328,8 +328,9 @@ adds devices and wiring for you, checked before they are written.
 
 It works on the configuration files and the appliance types, **without
 running the home**: no brain, no Redis, no devices are needed, so it runs on
-a laptop or in CI. Every answer points to the file and the line it comes
-from, so the next step is an edit, not a search.
+a laptop or in CI. Only `homectl status` and `homectl diff` ask the running
+home, through its Redis, what each node runs. Every answer points to the
+file and the line it comes from, so the next step is an edit, not a search.
 
 ```shell
 pip install automate-home
