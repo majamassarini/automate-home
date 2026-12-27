@@ -117,7 +117,7 @@ benefits of automate-home.
 **Example.** Someone switches the hall light on from the wall button,
 because they are coming back in a minute. The light goes to Forced On, and
 stays on while the presence sensor sees people come and go. The web UI can
-force an appliance too, but nobody needs it.
+force an appliance too, but nobody has to use it.
 
 **Disabling an event, from the web UI.** Any event any appliance reacts to
 can be disabled, and enabled again, from its page in the web UI. A disabled
