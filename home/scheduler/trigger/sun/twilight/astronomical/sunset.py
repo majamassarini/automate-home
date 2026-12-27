@@ -14,7 +14,8 @@ class Trigger(sunset.Trigger):
     Delivers ``notify more events``, then ``sun.phase.Event.Sunset`` and
     ``sun.twilight.astronomical.Event.Sunset``, when the evening astronomical
     twilight ends at the given ``latitude``, ``longitude`` and ``elevation``
-    (in metres).
+    (in metres). The ``sun.phase`` event is a bug
+    (majamassarini/homino#229).
 
     Example::
 

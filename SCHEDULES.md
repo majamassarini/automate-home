@@ -155,7 +155,8 @@ position: !Position
 `home.scheduler.trigger.sun.sunleft.Trigger`
 
 Delivers `notify more events`, then `sun.hit.Event.Sunhit` and
-`sun.hit.Event.Sunleft` (the last one wins), when the sun leaves the part
+`sun.hit.Event.Sunleft` (the last one wins; the `Sunhit` is a bug,
+majamassarini/homino#174), when the sun leaves the part
 of the sky given by `position`, as for `sun.sunhit`.
 
 ```yaml
@@ -224,7 +225,8 @@ elevation: 280
 Delivers `notify more events`, then `sun.phase.Event.Sunrise` and
 `sun.twilight.astronomical.Event.Sunrise`, when the morning astronomical
 twilight starts at the given `latitude`, `longitude` and `elevation`
-(in metres).
+(in metres). The `sun.phase` event is a bug
+(majamassarini/homino#229).
 
 ```yaml
 kind: schedule
@@ -246,7 +248,8 @@ elevation: 280
 Delivers `notify more events`, then `sun.phase.Event.Sunset` and
 `sun.twilight.astronomical.Event.Sunset`, when the evening astronomical
 twilight ends at the given `latitude`, `longitude` and `elevation`
-(in metres).
+(in metres). The `sun.phase` event is a bug
+(majamassarini/homino#229).
 
 ```yaml
 kind: schedule
@@ -268,7 +271,8 @@ elevation: 280
 Delivers `notify more events`, then `sun.phase.Event.Sunrise` and
 `sun.twilight.civil.Event.Sunrise`, when the morning civil twilight
 starts at the given `latitude`, `longitude` and `elevation` (in
-metres).
+metres). The `sun.phase` event is a bug
+(majamassarini/homino#229).
 
 ```yaml
 kind: schedule
@@ -289,7 +293,8 @@ elevation: 280
 
 Delivers `notify more events`, then `sun.phase.Event.Sunset` and
 `sun.twilight.civil.Event.Sunset`, when the evening civil twilight ends
-at the given `latitude`, `longitude` and `elevation` (in metres).
+at the given `latitude`, `longitude` and `elevation` (in metres). The `sun.phase` event is a bug
+(majamassarini/homino#229).
 
 ```yaml
 kind: schedule
@@ -686,8 +691,10 @@ when appliance state became: "Fade In"
 
 `home.scheduler.trigger.state.entering.enable_events.Trigger`
 
-Enables `enable events` on the appliance as soon as it enters the state
-`when appliance state became`.
+Meant to enable `enable events` on the appliance as soon as it enters
+the state `when appliance state became`; today it **notifies** them
+instead (majamassarini/homino#174). To lift an echo filter, use
+`state.entering.delay.enable_events`, which enables them.
 
 ```yaml
 kind: schedule

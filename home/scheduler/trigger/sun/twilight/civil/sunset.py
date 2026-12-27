@@ -21,7 +21,8 @@ class Trigger(sunset.Trigger):
     """
     Delivers ``notify more events``, then ``sun.phase.Event.Sunset`` and
     ``sun.twilight.civil.Event.Sunset``, when the evening civil twilight ends
-    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres).
+    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres). The ``sun.phase`` event is a bug
+    (majamassarini/homino#229).
 
     Example::
 
