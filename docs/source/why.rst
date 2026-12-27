@@ -1,13 +1,7 @@
 Why automate-home
 =================
 
-automate-home is built to create **automations**. That is its whole goal.
-Home Assistant is something else: a large gateway and interface over many
-protocols and devices, with a polished UI, apps, dashboards and voice. The
-two work well together: with the `Home Assistant plugin
-<https://github.com/majamassarini/automate-home-assistant-plugin>`_, Home
-Assistant talks to the devices and automate-home runs the behaviour.
-
+automate-home is built to create **automations**: that is its whole goal.
 The project started for a simple reason: everyone living in an automated
 home should understand what it does. When a curtain went up, nobody could
 say why. Was it the wind? Was the light getting low? The answer was buried
@@ -45,13 +39,6 @@ turns that into answers:
 moved it from Closed to Opened: ``wind.Strong``, sent by the wind sensor,
 and not the light getting low. Its page shows what would close it again:
 weak wind, while the bright sun hits the window.
-
-**In Home Assistant**,
-`traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
-show each automation run in detail, and the activity log names the
-automation that changed an entity. When several automations act on the same
-curtain, finding which one moved it, and what would move it next, means
-reading each of them.
 
 A place to share and find automations
 -------------------------------------
@@ -92,19 +79,6 @@ for free.
 
 That is why contributing pays off: a new state, type or trigger, written
 and tested once, is there for every home.
-
-**In Home Assistant** automations are scattered across blueprints, custom
-integrations, community posts and packages, each written in its own way.
-A `blueprint <https://www.home-assistant.io/docs/blueprint/>`_ is "a
-script, automation, or template entity configuration where some parts have
-been left blank": behaviour and wiring come mixed together, and each copy
-lives on its own. Helpers such as
-`Statistics <https://www.home-assistant.io/integrations/statistics/>`_,
-`Threshold <https://www.home-assistant.io/integrations/threshold/>`_ or
-`Group <https://www.home-assistant.io/integrations/group/>`_ cover part of
-what protocol triggers do, as separate entities that each automation
-connects to the devices. What can't be understood can't be shared, nor
-customised properly.
 
 Easy to read, for people and for AI
 -----------------------------------
@@ -148,10 +122,6 @@ event: the curtain behaves as if the wind were calm, and your choice holds
 until you enable the event again. The type's logic didn't change; you
 chose which of its inputs to trust.
 
-**In Home Assistant** changing a behaviour for a while means editing the
-automation, turning the whole automation off, or having planned for it with
-a helper (an ``input_boolean``) that the automation checks.
-
 The wiring stays yours
 ----------------------
 
@@ -179,12 +149,6 @@ checks it against the types before it runs:
 ``homectl describe appliance NAME`` shows, for each state, the events it
 reacts to, who sends them, and those that nothing sends.
 
-**In Home Assistant** the wiring is inside each automation: its triggers
-name the entities, its actions call their services. A blueprint leaves the
-entities blank, but the services it calls are fixed: a device that lacks
-one, or offers one more worth using, means editing a copy of the
-blueprint, and then the behaviour is no longer shared.
-
 Devices that build one behaviour together
 -----------------------------------------
 
@@ -206,12 +170,6 @@ open, so closing the curtain is left to a person: the wall switch still
 reports both up and down, and the appliance keeps track of either, but the
 automation only ever opens it. Nothing in the type had to change.
 
-**In Home Assistant** the unit is the entity, usually one per device and
-integration. A `light group <https://www.home-assistant.io/integrations/group/>`_
-controls several lights as a whole; splitting one job across devices
-(power from one, colour from another), or letting the automation do only
-part of it, is written into each automation.
-
 The same UI and dashboards for every behaviour
 ----------------------------------------------
 
@@ -228,22 +186,6 @@ There is nothing to design per appliance, and once you have learnt to read
 one page or one board, you can read them all: every behaviour is shown
 the same way.
 
-**In Home Assistant** dashboards are designed by hand, card by card,
-separately from the automations that act on the entities.
-
-Where Home Assistant is better
-------------------------------
-
-- **Devices:** thousands of integrations. automate-home talks to KNX,
-  Sonos, LIFX, and Home Assistant itself.
-- **No code needed:** UI editors for everything, mobile apps, voice, an
-  energy dashboard, users. In automate-home the wiring is YAML, and a new
-  behaviour is Python: a new state or type.
-- **Community:** a large community and its documentation. automate-home has
-  one maintainer and no installer.
-- **Editing in the UI:** the automate-home web UI doesn't edit the
-  configuration yet, and schedules can't be changed from it.
-
 Who it is for
 -------------
 
@@ -256,5 +198,88 @@ Who it is for
 - Maintainers: each behaviour lives in one type, with its scenarios, its
   diagram and its contract; a change is tested once, and ``homectl
   contract check`` tells every home what it changes for them.
-- Home Assistant users whose automations got tangled: keep Home Assistant
-  for the devices, and move the behaviour.
+
+automate-home and Home Assistant
+--------------------------------
+
+A natural question is: *why not just do all of this in Home Assistant?*
+
+Home Assistant is a large gateway and interface over many protocols and
+devices, with a polished UI, apps, dashboards and voice. automate-home is
+built for automations only. The two work well together: with the `Home
+Assistant plugin
+<https://github.com/majamassarini/automate-home-assistant-plugin>`_, Home
+Assistant talks to the devices and automate-home runs the behaviour. If
+your Home Assistant automations got tangled, keep Home Assistant for the
+devices, and move the behaviour.
+
+Here is how Home Assistant handles what the sections above describe.
+
+Understanding what happened
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Home Assistant's
+`traces <https://www.home-assistant.io/docs/automation/troubleshooting/>`_
+show each automation run in detail, and the activity log names the
+automation that changed an entity. When several automations act on the same
+curtain, finding which one moved it, and what would move it next, means
+reading each of them.
+
+Sharing and finding automations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Home Assistant automations are scattered across blueprints, custom
+integrations, community posts and packages, each written in its own way.
+A `blueprint <https://www.home-assistant.io/docs/blueprint/>`_ is "a
+script, automation, or template entity configuration where some parts have
+been left blank": behaviour and wiring come mixed together, and each copy
+lives on its own. Helpers such as
+`Statistics <https://www.home-assistant.io/integrations/statistics/>`_,
+`Threshold <https://www.home-assistant.io/integrations/threshold/>`_ or
+`Group <https://www.home-assistant.io/integrations/group/>`_ cover part of
+what protocol triggers do, as separate entities that each automation
+connects to the devices. What can't be understood can't be shared, nor
+customised properly.
+
+Changing a behaviour for a while
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+To change what an automation does for a few days, you edit it, turn
+the whole automation off, or plan for it in advance with a helper (an ``input_boolean``) that the automation checks.
+
+The wiring
+^^^^^^^^^^
+
+In Home Assistant the wiring is inside each automation: its triggers
+name the entities, its actions call their services. A blueprint leaves the
+entities blank, but the services it calls are fixed: a device that lacks
+one, or offers one more worth using, means editing a copy of the
+blueprint, and then the behaviour is no longer shared.
+
+Several devices, one behaviour
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In Home Assistant the unit is the entity, usually one per device and
+integration. A `light group <https://www.home-assistant.io/integrations/group/>`_
+controls several lights as a whole; splitting one job across devices
+(power from one, colour from another), or letting the automation do only
+part of it, is written into each automation.
+
+UI and dashboards
+^^^^^^^^^^^^^^^^^
+
+Home Assistant dashboards are designed by hand, card by card,
+separately from the automations that act on the entities.
+
+Where Home Assistant is better
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- **Devices:** thousands of integrations. automate-home talks to KNX,
+  Sonos, LIFX, and Home Assistant itself.
+- **No code needed:** UI editors for everything, mobile apps, voice, an
+  energy dashboard, users. In automate-home the wiring is YAML, and a new
+  behaviour is Python: a new state or type.
+- **Community:** a large community and its documentation. automate-home has
+  one maintainer and no installer.
+- **Editing in the UI:** the automate-home web UI doesn't edit the
+  configuration yet, and schedules can't be changed from it.
