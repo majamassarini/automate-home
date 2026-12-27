@@ -2,114 +2,63 @@ Web UI
 ======
 
 The web UI, `automate-ws <https://github.com/majamassarini/automate-ws>`_,
-shows the home as the brain runs it. Its pages are built from the
-appliances' state machines, the configuration and the brain's records, so
-none of them has to be designed: a new appliance has them all as soon as
-it is in the configuration. Each page answers a question.
+is where everyone at home can see what the house is doing, and why. Nobody
+has to design it: as soon as an appliance is in the configuration, it has
+its pages. Each page answers a question anyone in the house might ask.
 
-What changed in the house?
---------------------------
+What happened in the house?
+---------------------------
 
-**Changes** is the home page. Each row is a state change: the appliance,
-the old state and the new one, when, the cause in a line, and how long the
-old state lasted. A value the current state drives, such as a dimmer's
-brightness while it is On, is a lighter row. Sensors with a single state,
-such as a thermometer or a light sensor, have one row each, updated in
-place with the current value.
+The home page, **Changes**, tells the story of the day: the light in the
+kitchen switched on at 19:02, the bedroom curtain closed at 21:30, the
+sprinkler stopped after twenty minutes. Each line says what changed, when,
+and in a few words why. Sensors, such as a thermometer, keep a single
+line with their latest reading, so they don't flood the page.
 
-You can filter by collection or appliance, and show state changes only.
-New rows arrive live; **Load older** pages back in time.
+When something should have happened and didn't, **Events** shows
+everything the house received, even what changed nothing: the button press
+that arrived but was ignored, the schedule that ran but found the curtain
+already closed. You can pause it while you read.
 
-Did it arrive? Why didn't it react?
------------------------------------
+Why did it do that?
+-------------------
 
-**Events** shows every delivery, not only the changes: the time, the
-source (a protocol trigger, a schedule, the web UI), the appliance, and
-each event in order with what it did:
-
-- **changed** the state, from which state to which;
-- **stored** a value;
-- **unchanged**: the appliance reacted, and stayed in its state;
-- **ignored**: the state doesn't react to that event;
-- **disabled**: someone disabled the event on that appliance.
-
-You can filter by appliance, collection, source and outcome, choose the
-last 15 minutes, the last hour, today or a range of your own, and search.
-A schedule or a scene sending to many appliances at once is one row that
-expands. **Pause** stops the live rows while you read.
-
-Why did this happen?
---------------------
-
-**Why** opens from a row of Changes or Events, or from an appliance's
-history. It shows:
-
-- **the causes**, back to where it started: a motion sensor, a button, a
-  schedule;
-- **the events delivered**, in order, with the transition each one took;
-- **the commands sent**, by performer;
-- **the timers** it armed, when they are due, and those it cancelled;
-- **what it caused**: the changes it led to, on any appliance.
-
-Every appliance, performer and schedule it names is a link.
+Click on any change and the **Why** page answers: the curtain closed
+because the sun was hitting the window, and the sun sensor said so at
+14:10. It follows the causes back to where it all started, and shows what
+the change led to in turn: another appliance switching off, a timer
+starting.
 
 What is going to happen?
 ------------------------
 
-**What's next** lists the timers armed and the next runs of the time and
-sun schedules: when, which schedule, the appliances it reaches and what it
-will deliver. A timer also shows what armed it and what would cancel it.
-You can filter by collection or appliance. What already ran is on the
-Events page, filtered by source.
+**What's next** lists what the house is about to do: the curtains that
+will open at sunrise, the speaker that will switch off in ten minutes, the
+sprinkler that will start tonight.
 
-What is this appliance doing, and what can it do?
--------------------------------------------------
+What does this appliance do?
+----------------------------
 
-An appliance's page is organised around its state machine:
+Every appliance has its own page. It shows where it is now and why, what
+could make it change, and who decides it, a button, a sensor or a
+schedule, with when it is next due. A diagram draws all the situations it
+can be in and how it moves between them, and its history shows how it got
+here.
 
-- **Now:** its state, since when, why, and the values the state drives;
-- **What can happen next:** each way out of the current state, with who
-  sends the event and when it is next due;
-- **The state machine:** its diagram, with the current state highlighted;
-  for each state, what it reacts to and its transitions with their
-  senders; the events nothing sends are marked;
-- **All the attributes**, whatever the state: a volume in Off, another in
-  Sleepy Forced On;
-- **Inputs:** the events it receives, each with its senders, protocol
-  triggers with their addresses and schedules with their timing;
-- **Outputs:** its commands, by performer, with what each sends;
-- **History** of its states, each with its Why;
-- **Events:** each event it reacts to, which you can disable and enable
-  again (see :doc:`concepts/turning_off`).
+From the same page you can turn off one of its reasons to move, for
+example stop the bedroom curtain from opening in the morning while you are
+on holiday, and turn it back on when you return (see
+:doc:`concepts/turning_off`).
 
-Who sends what, to whom?
-------------------------
+The buttons, sensors and schedules named on any page are links: each has a
+page that says what it does and which appliances it reaches.
 
-Performers, groups, schedules and events have a page each, and every page
-that names one links to it:
+Taking control
+--------------
 
-- a **performer**: its appliance, its protocol triggers and commands, its
-  groups, the schedules that reach it, and its recent activity;
-- a **group**: its members, and the schedules that send through it;
-- a **schedule**: what it does, in words ("300 s after entering Fade In,
-  unless it leaves Fade In first"), what it delivers and what that would
-  do now to each appliance it reaches, its next runs and pending timers,
-  and its recent runs;
-- an **event**: who sends it, and what it does in each appliance that
-  receives it, state by state.
+**Collections** groups the appliances as you like, by room or by kind. From
+there you can switch a light on, change a volume or close a curtain, for one
+appliance or for all of its collection at once.
 
-Controlling the home
---------------------
-
-**Collections** groups the appliances as the configuration's
-``collection`` says. From an appliance's card or page you can send it an
-event, for example force it on, set a value, or send the same event to the
-other appliances of its collection.
-
-Who can do what
----------------
-
-- **Anyone** can see every page.
-- A **user** who logs in can also send events, and disable and enable them.
-- An **admin** can also open **Logs**, the brain's logs in Grafana Loki,
-  when automate-ws is configured with Loki's address.
+Anyone who can reach the web UI can look at every page. To change
+something, you log in.
