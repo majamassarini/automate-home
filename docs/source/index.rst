@@ -25,5 +25,6 @@ The other projects:
    concepts
    appliances
    homectl
+   web_ui
    reference
    api

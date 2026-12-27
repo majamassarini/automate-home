@@ -220,10 +220,13 @@ nothing more to set up:
   time each spent in each state;
 - **forcing and disabling events** (see [Customising on the fly](#customising-on-the-fly)).
 
-The pages come from the web UI, [automate-ws](https://github.com/majamassarini/automate-ws), and the metrics from
-[automate-prometheus-exporter](https://github.com/majamassarini/automate-prometheus-exporter). There is
-nothing to design per appliance, and once you have learnt to read one page,
-you can read them all: every behaviour is shown the same way.
+The pages come from the web UI,
+[automate-ws](https://github.com/majamassarini/automate-ws), described
+[page by page](https://automate-home.readthedocs.io/en/latest/web_ui.html),
+and the metrics from
+[automate-prometheus-exporter](https://github.com/majamassarini/automate-prometheus-exporter).
+There is nothing to design per appliance, and once you have learnt to read
+one page, you can read them all: every behaviour is shown the same way.
 
 ### automate-home and Home Assistant
 
