@@ -76,11 +76,10 @@ its states and its diagram; to understand exactly what it does, read its
 scenarios; to use it, wire it to your devices.
 
 Appliances are not the only thing that is easy to understand and share.
-Protocol triggers, which turn the messages from the devices into events for
-the appliances, are powerful, tested pieces of code. They aren't tied to
-any protocol or device, so they are simple to reuse. They react to
-patterns in a stream of protocol messages, and send the result straight to
-the appliance, or later:
+Scheduler triggers, which decide when events are sent to the appliances,
+are powerful, tested pieces of code. They aren't tied to any protocol or
+device, so they are simple to reuse. Some react to patterns in a stream of
+device messages, and send the result straight to the appliance, or later:
 
 - `protocol.mean.GreaterThan`, `LesserThan`, `InBetween`: the mean of
   a sensor's readings crossing a threshold, so one noisy reading doesn't
@@ -191,7 +190,7 @@ events it reacts to, who sends them, and those that nothing sends.
 ### Devices that build one behaviour together
 
 An appliance only knows **what** it should be: "the light should be on",
-"the curtain should be opened". Its [performers](https://automate-home.readthedocs.io/en/latest/concepts/performer.html)
+"the curtain should be opened". Its [performers](https://automate-home.readthedocs.io/en/latest/concepts/wiring.html#performers)
 turn that into protocol commands, and protocol messages back into events.
 So one appliance can be built from several devices, even on different
 protocols, each doing the part it can do, and the user sees **one**
@@ -264,7 +263,7 @@ editing a copy, and the copy no longer follows the original. Helpers such
 as [Statistics](https://www.home-assistant.io/integrations/statistics/),
 [Threshold](https://www.home-assistant.io/integrations/threshold/) and
 [Group](https://www.home-assistant.io/integrations/group/) cover part of
-what protocol triggers do, but each is a separate entity that every
+what scheduler triggers do, but each is a separate entity that every
 automation has to connect. In automate-home the behaviour is shared in a
 type, tested by its scenarios, and the wiring stays yours. Logic written
 one way, in one place, is also what an AI assistant follows best, and its

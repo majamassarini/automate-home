@@ -1,54 +1,10 @@
 .. _scheduler-triggers:
 
-Scheduler and Triggers
-======================
+Scheduler triggers
+==================
 
-The system has a **scheduler**.
-
-The system scheduler has just one job: it delivers *Events* gathered from
-a fired *Scheduler Trigger* to the specified *Performers*.
-The *Protocol Commands* inside those *Performers* are executed
-immediately after the *Events* are delivered to their *Appliances*.
-
-.. hint::
-  **Scheduler Triggers are not Protocol Triggers**.
-
-  But, both *Scheduler Triggers* and *Protocol Triggers* have *Events* to be notified.
-
-  *Scheduler Triggers* can use *Protocol Triggers* to define themselves.
-
-Scheduler Trigger vs Protocol Triggers
---------------------------------------
-
-Time based triggers
-^^^^^^^^^^^^^^^^^^^
-
-You need to use a *Scheduler Trigger* instead of a *Protocol Trigger* when the trigger logic is **time based**.
-
-Suppose you need a mean for a lux value and suppose your device is sending lux data every time the lux is changing.
-
-You can calculate a mean using a protocol trigger: this trigger will be highly sensitive to lux changes.
-
-Or you can calculate a **time-based** mean using a scheduler trigger: this trigger will be less sensitive to lux changes.
-
-Reusable triggers
-^^^^^^^^^^^^^^^^^
-
-If you want to define a trigger once and **reuse it with multiple performers** then you need a *Scheduler Trigger*.
-
-A trigger associated with a lux sensor is probably useful for multiple *Appliances*. All the project's
-curtains and lights models may need to know the sun brightness level.
-
-Instead of creating one protocol trigger in a performer for every curtain and light,
-a single scheduler trigger using a performer with just one protocol trigger can be scheduled.
-
-State triggers
-^^^^^^^^^^^^^^
-
-If you need a trigger for the *Appliance* state you need a *Scheduler Trigger*.
-
-If you need to know if the *Appliance* has entered a new state
-or exited an old state, then you need a *scheduler* trigger.
+Every scheduler trigger type, with an example. :doc:`../concepts/wiring`
+explains what scheduler triggers are and when to use them.
 
 Trigger Class
 -------------
