@@ -9,107 +9,64 @@
 
 Yet another home automation (iot) project because a **smart light is more than just on or off**.
 
-## Overview
+## Why automate-home
 
-Home automation projects generally aim at one (or both) of two goals:
+automate-home has one goal: **automations**. It started for a simple reason:
+everyone who lives in an automated home should understand what it does, not
+only the person who wrote the logic. When a curtain went up, nobody could say
+why. Was it the wind? Was the light getting low? Had someone moved it by hand?
+automate-home makes the answer easy to find.
 
-1. let a user interact with their home devices through many interfaces, locally or remotely;
-2. let devices interact with each other and let the system change their state on its own.
+### Who it is for
 
-Most home automation projects nail the first goal. This project focuses on the second one: **automation**.
+- **People who build automations for others**, first of all. Named states, the
+  Why page and what can happen next show the people living in the home how the
+  logic works, so they can easily ask for changes, and when something doesn't
+  work, finding out why is much easier.
+- **Everyone who lives in an automated home**: to understand why the home did
+  something, what it will do next, and to override it with a button.
+- **Anyone who wants to share an automation**, or find one and adapt it,
+  without untangling it from someone else's wiring.
+- **Contributors**: a state, a type or a trigger written once serves every home.
 
-The key difference is in how an *Appliance* — a light, a curtain, a sound player, anything with a state — is modelled.
+### What makes it different
 
-Other projects model a device as a deterministic state machine: a light with on/off physical states has just two model states, on and off.
+- **A home everyone can understand.** Each appliance is a state machine with
+  named states that tell more than the device can: a curtain motor knows up and
+  down, the curtain appliance is Opened, Closed, Forced Opened or Forced
+  Closed. Every event is recorded with its cause, and the web UI shows why a
+  change happened and what can happen next.
+- **Your choice wins, from the house itself.** A wall button, a switch or the
+  device's own app forces an appliance, and the automation steps aside: no web
+  page to open, no special gesture. Any event can also be disabled for a while
+  from the web UI, for example the wake-up on the bedroom curtains during the
+  holidays.
+- **Automations to share and find.** An automation is an appliance type: its
+  states, transitions and events in one place, with behave scenarios that test
+  it, a state diagram generated from it, and a contract each home locks.
+  Protocol triggers (a sensor's mean crossing a threshold, several sensors
+  combined, a delayed event) are written once and reused by any home.
+- **Easy to read and to check, for people and for AI.** Every type is written
+  the same way, and every change, by a person or an AI assistant, is checked by
+  the scenarios and by `homectl` before it reaches the house.
+- **The wiring stays yours.** The behaviour is shared; which device does what,
+  with which commands, is each home's own YAML. One appliance can be built from
+  several devices, even on different protocols, such as a LIFX bulb powered by
+  a KNX actuator.
+- **For free.** Add an appliance to the configuration, and its web UI pages and
+  its metrics come with it, with nothing more to set up.
 
-This project models it as a [non-deterministic state machine](https://en.wikipedia.org/wiki/Nondeterministic_finite_automaton): the same on/off light can have **more model states than physical states** — for example an *alarmed* state in which it blinks, layered on top of its physical on/off.
+### automate-home and Home Assistant
 
-### Behaviour-driven development
+You don't have to choose. With the
+[Home Assistant plugin](https://github.com/majamassarini/automate-home-assistant-plugin),
+Home Assistant keeps talking to the devices, and automate-home runs the logic
+on top of them. Keep Home Assistant for what it does best, the devices, and let
+automate-home handle the logic: your home becomes easier to understand, to
+change and to share, for everyone who lives in it.
 
-Automations are the building blocks of a smart home system, but they are notoriously hard to build, debug and share. Grouping all of an *Appliance*'s logic into one state machine **simplifies both debugging and reuse**.
-
-Every *Appliance* state and transition is covered by [BDD](https://en.wikipedia.org/wiki/Behavior-driven_development) style tests — see [an example](https://automate-home.readthedocs.io/en/latest/features/features.light_presence.feature-file.html) — which make it easy to understand exactly how an *Appliance* behaves in every state, and **shareable** as a behavioural model rather than just a pile of YAML.
-
-## automate-home vs Home Assistant
-
-A natural question is: *why not just do all of this in Home Assistant?*
-
-Home Assistant is unmatched as a **device gateway** — discovering and talking to an
-enormous range of hardware, with a polished UI, mobile app, dashboards and voice
-integration that this project would never match. That's exactly why an
-[automate-home-assistant-plugin](https://github.com/majamassarini/automate-home-assistant-plugin)
-exists: let Home Assistant be the gateway to the device world, and let *Appliances* be
-the **behaviour** on top of it. This project ships its own native plugins for
-[KNX](https://github.com/majamassarini/automate-knx-plugin),
-[Lifx](https://github.com/majamassarini/automate-lifx-plugin) and
-[Sonos](https://github.com/majamassarini/automate-sonos-plugin) — the protocols it talks
-to most directly — and relies on the Home Assistant plugin for everything else.
-
-Where automate-home shines is modelling **genuinely stateful appliance behaviour** —
-reacting to several independent event sources (presence, sleepiness, timers, user-forced
-commands, device echoes) and combining them into a small number of explicit, named
-states. A few things make that tractable here:
-
-- **Reuse through real class hierarchies.** An *Appliance* type is written **once** —
-  its states, transitions and guards — and every physical instance reuses that same,
-  already-debugged logic; only the wiring to the physical device changes. In plain Home
-  Assistant that behaviour ends up copy-pasted per device in YAML, or hand-rolled into a
-  templated blueprint, mixing behaviour and wiring back together.
-
-- **BDD tests as a regression net.** Every *Appliance* state and transition is covered
-  by BDD style tests — hundreds of scenarios that pin down exactly how it reacts to every
-  event in every state, the kind of timing- and ordering-sensitive coverage that's nearly
-  impossible to get from poking a real device and watching what happens.
-
-- **A richer vocabulary for reacting to raw bus data.** *Protocol Triggers* are a
-  first-class, YAML-wireable concept here: you react not just to a single message on the
-  bus, but to *patterns* in a stream of them. For example:
-
-    - `protocol.mean.GreaterThan` / `LesserThan` / `InBetween` — average a sensor's
-      readings over a rolling window and fire only once the *mean* crosses a threshold
-      (e.g. wind speed or outdoor light level as "strong"/"weak"/"in between"), so a
-      single noisy reading doesn't flip an appliance back and forth;
-    - `protocol.multi.Trigger` — combine several independent triggers with
-      positive/negative logic, e.g. turning separate zone sensors into a single "this
-      zone just became occupied/empty" event;
-    - `protocol.enum.Trigger` — step through a small enum of events each time a message
-      arrives, e.g. a wall button cycling through "next/previous user";
-    - `protocol.timer.Trigger` — fire a follow-up event some seconds after the original
-      one, e.g. a scene that, once triggered, schedules itself to be undone later.
-
-  In a pure Home Assistant setup this kind of stream-level reasoning is
-  integration-internal Python that users don't get to wire themselves; here it's an open,
-  composable layer you can build new appliance behaviour on without writing a plugin.
-
-- **One Appliance, several cooperating protocols, one coherent state.** An *Appliance*
-  only knows *what* it should be (e.g. "the light should be on"); the *Performer* layer
-  maps that to actual protocol commands and reads protocol feedback back. So a single
-  *Appliance* can be wired to devices speaking entirely different protocols — say a bulb
-  on one wireless protocol switched by a wall unit on a wired bus — and the end user still
-  sees and interacts with **one** light, with one well-defined state. In a pure Home
-  Assistant setup the unit of modelling is the *entity*, normally one per
-  device/integration; presenting such a pair as a single coherent thing means
-  hand-building a group or templated entity (with its own scripts to reconcile both
-  devices' states) plus an automation to keep them in sync — the same
-  assemble-it-yourself-and-hope-it-stays-in-sync pattern, now applied to *cross-protocol*
-  composition, and just as exercised by the BDD suite as everything else.
-
-- **A UI generated from the same wiring that drives the automation.**
-  [automate-ws](https://github.com/majamassarini/automate-ws) renders, for every
-  *Appliance*, a details page built directly from its live state plus the very same
-  Performer/Trigger configuration that drives it: an **Inputs** section listing every
-  trigger and the protocol address it listens on, an **Outputs** section listing every
-  command and the protocol address it writes to, and a filterable history of the events
-  that led to the current state. There's no separate dashboard to design or keep in sync
-  — the UI **is** the wiring, always up to date, and it answers "why is this appliance in
-  this state?" directly. In Home Assistant, dashboards are a separate artifact from
-  automations: a Lovelace card shows an entity's current state and history, but to see
-  *which automation is watching it and what it would do next* means going to read the
-  automation configuration separately.
-
-In short: reach for Home Assistant (or its plugin here) for **connectivity** — discovering
-and commanding devices, dashboards, notifications, voice. Reach for an *Appliance* when
-the **behaviour** itself is the hard part.
+The [Why automate-home](https://automate-home.readthedocs.io/en/latest/why.html)
+page explains each point, with examples.
 
 ## Documentation
 

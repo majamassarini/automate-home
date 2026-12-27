@@ -165,6 +165,11 @@ differ. It also depends on taste: one home sends a shuffle command when a
 speaker starts its circadian rhythm, and not when it wakes someone up;
 another has speakers that can't shuffle at all.
 
+automate-home keeps the two apart. The behaviour lives in the appliance
+types, shared by every home. The wiring is each home's own YAML, in git,
+for example one file per appliance. Changing the wiring never changes a
+type, and the same type fits homes with very different devices.
+
 You could even wire only part of what a device can do. Take an indoor
 blackout curtain in front of a window that opens inwards: if it came down
 while the window was open, it would hit the open sash, and could damage
@@ -175,11 +180,6 @@ the curtain, and closing it would be left to a person. When the curtain
 should close, its state would become Closed, and someone would close it by
 hand. The wall switch would still report both up and down, and nothing in
 the type would have to change.
-
-automate-home keeps the two apart. The behaviour lives in the appliance
-types, shared by every home. The wiring is each home's own YAML, in git,
-for example one file per appliance. Changing the wiring never changes a
-type, and the same type fits homes with very different devices.
 
 Since the wiring is yours, so are its mistakes, and ``homectl`` catches
 them before they reach the house. It writes and changes the wiring without
