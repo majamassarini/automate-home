@@ -26,6 +26,7 @@ from home.redis.gateway.serialization import (
     state,
     setpoint,
     keep,
+    effect,
 )
 
 
@@ -71,6 +72,12 @@ class Decoder:
                 partially_on.duration.Deserializer(),
                 setpoint.Deserializer(),
                 keep.setpoint.Deserializer(),
+                effect.clear.Deserializer(),
+                effect.fog.Deserializer(),
+                effect.rain.Deserializer(),
+                effect.christmas.Deserializer(),
+                effect.new_year.Deserializer(),
+                effect.epiphany.Deserializer(),
             ]
         }
 
