@@ -53,6 +53,9 @@ extensions = [
 ]
 # GitHub-style #anchors, as the Markdown files use them.
 myst_heading_anchors = 3
+# why.md includes the README's "## Why automate-home" section, so the
+# page starts at H2: the README is the one source of that page.
+suppress_warnings = ["myst.header"]
 autodoc_inherit_docstrings = True
 autodoc_default_options = {
     "member-order": "bysource",
