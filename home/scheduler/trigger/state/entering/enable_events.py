@@ -8,8 +8,10 @@ from home.scheduler.trigger.state.entering import Trigger as Parent
 
 class Trigger(Parent):
     """
-    Enables ``enable events`` on the appliance as soon as it enters the state
-    ``when appliance state became``.
+    Meant to enable ``enable events`` on the appliance as soon as it enters
+    the state ``when appliance state became``; today it **notifies** them
+    instead (majamassarini/homino#174). To lift an echo filter, use
+    ``state.entering.delay.enable_events``, which enables them.
 
     Example::
 

@@ -22,7 +22,8 @@ from home.scheduler.trigger.sun import sunhit
 class Trigger(sunhit.Trigger, BaseTrigger):
     """
     Delivers ``notify more events``, then ``sun.hit.Event.Sunhit`` and
-    ``sun.hit.Event.Sunleft`` (the last one wins), when the sun leaves the part
+    ``sun.hit.Event.Sunleft`` (the last one wins; the ``Sunhit`` is a bug,
+    majamassarini/homino#174), when the sun leaves the part
     of the sky given by ``position``, as for ``sun.sunhit``.
 
     Example::

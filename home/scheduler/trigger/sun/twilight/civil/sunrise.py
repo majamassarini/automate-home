@@ -22,7 +22,8 @@ class Trigger(sunrise.Trigger):
     Delivers ``notify more events``, then ``sun.phase.Event.Sunrise`` and
     ``sun.twilight.civil.Event.Sunrise``, when the morning civil twilight
     starts at the given ``latitude``, ``longitude`` and ``elevation`` (in
-    metres).
+    metres). The ``sun.phase`` event is a bug
+    (majamassarini/homino#229).
 
     Example::
 
