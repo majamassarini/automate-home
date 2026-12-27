@@ -19,10 +19,20 @@ from home.scheduler.trigger.sun import sunset
 
 class Trigger(sunset.Trigger):
     """
-    A *Trigger* triggered when ends the *evening civil twilight*
+    Delivers ``notify more events``, then ``sun.phase.Event.Sunset`` and
+    ``sun.twilight.civil.Event.Sunset``, when the evening civil twilight ends
+    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres).
 
-    When triggered will notify a **home.event.sun.twilight.civil.Event.Sunset** plus
-    other given *events*.
+    Example::
+
+        kind: schedule
+        name: "dusk"
+        type: sun.twilight.civil.sunset
+        for groups: ["curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
     """
 
     def __init__(

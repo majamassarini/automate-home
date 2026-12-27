@@ -5,7 +5,6 @@ Reference
    :maxdepth: 1
 
    reference/configuration_format
-   reference/scheduler_triggers
+   reference/schedules
    reference/redis
    reference/process
-   reference/event_processing

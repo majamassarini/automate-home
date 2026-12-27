@@ -57,18 +57,22 @@ class _EnableEventsDelay(Delay):
 
 class Trigger(Parent):
     """
-    A scheduler trigger that, on entering the specified state, starts a
-    timer and re-enables the given events in the appliance state machine
-    once the timer expires.
+    Enables ``enable events`` on the appliance ``and timeout expires`` seconds
+    after it enters the state ``when appliance state became``: the second half
+    of an echo filter (see ``state.entering.disable_events``). Unlike the other
+    delayed state triggers, leaving the state doesn't cancel the timer, or the
+    events would stay disabled for good.
 
-    A typical use-case is suppressing an event (e.g. ``forced.Off``)
-    immediately on state entry and automatically re-enabling it after a
-    short grace period, so that spurious echoes from the bus are ignored
-    while legitimate commands are still accepted afterwards.
+    Example::
 
-    Unlike the other delayed state triggers, its timer is **not**
-    cancelled when the appliance leaves the state: the events would stay
-    disabled for good.
+        kind: schedule
+        name: "accept stops again after fading in"
+        type: state.entering.delay.enable_events
+        for performers: ["bathroom player triggers"]
+        enable events:
+          - !home.appliance.sound.player.event.forced.Event.Off
+        when appliance state became: "Fade In"
+        and timeout expires: 8
 
     >>> import home
     >>> off = home.appliance.sound.player.state.off.State()

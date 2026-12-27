@@ -18,7 +18,18 @@ from typing import Iterable
 
 class Trigger(Parent, DateTrigger):
     """
-    An extension of the `APScheduler DateTrigger <https://apscheduler.readthedocs.io/en/stable/modules/triggers/date.html>`_.
+    Delivers ``notify events`` once, at ``run_date``: a date, or a date and a
+    time, with an optional ``timezone``.
+
+    Example::
+
+        kind: schedule
+        name: "christmas morning"
+        type: date
+        for groups: ["curtain commands"]
+        notify events:
+          - !home.event.sleepiness.Event.Awake
+        run_date: 2026-12-25 08:00:00
     """
 
     def __init__(

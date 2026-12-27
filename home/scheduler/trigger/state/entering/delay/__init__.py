@@ -16,15 +16,22 @@ from home.scheduler.delivery import When
 
 class Trigger(delay.Trigger):
     """
-    A delayed scheduler trigger that fires *timeout_seconds* after the
-    appliance *enters* the specified state.
+    Delivers ``notify events`` ``and timeout expires`` seconds after the
+    appliance enters the state ``when appliance state became``. Entering it
+    again restarts the timer; leaving it cancels the timer, so nothing is
+    delivered: a volume step of a fade in doesn't happen once the player has
+    been forced off.
 
-    If the appliance enters the same state again before the timer expires,
-    the previous pending trigger is disabled and a new timer is started.
-    If it leaves the state before the timer expires, the timer is
-    cancelled: its events are never delivered, e.g. a group join 5 s
-    after entering *Fade In* doesn't happen once the player has been
-    forced off.
+    Example::
+
+        kind: schedule
+        name: "fade in to volume 5"
+        type: state.entering.delay
+        for performers: ["bathroom player fade"]
+        notify events:
+          - !sound.player.event.fade_in.volume.Event { value: 5 }
+        when appliance state became: "Fade In"
+        and timeout expires: 10
 
     >>> import home
     >>> off = home.appliance.sound.player.state.off.State()

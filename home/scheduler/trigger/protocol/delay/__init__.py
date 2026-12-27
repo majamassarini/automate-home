@@ -138,26 +138,24 @@ class Delay:
 
 class Trigger(Parent, BaseTrigger):
     """
-    A scheduler trigger that fires *timeout_seconds* after its protocol
-    trigger is activated.
+    Like ``protocol``, but delivers ``and timeout expires`` seconds after the
+    protocol trigger fires; firing again restarts the timer. It delivers
+    ``notify more events``, then the protocol trigger's events **again**: use
+    it only when that replay is wanted, as here, where it only postpones a
+    motion sensor's ``courtesy.Event.Off``. When the delayed events undo what
+    the protocol trigger did, a button's ``forced.Event.On`` replayed after a
+    ``forced.Event.Off`` switches the appliance back on: use
+    ``protocol.delay.own_events``.
 
-    The trigger itself carries no events (``events`` is always ``[]``);
-    the actual events are delivered by the forked
-    :py:class:`date.resettable.Trigger` and include both the configured
-    events and those from the protocol trigger.  If the protocol trigger
-    fires again before the timer expires, the old pending trigger is
-    disabled and a new timer is started.
+    Example::
 
-    .. warning::
-        When the timer expires the protocol trigger's events are
-        **replayed**, after this trigger's own events, in the same
-        notification.  A delayed ``forced.Event.Off`` started by a button
-        whose protocol trigger carries ``forced.Event.On`` delivers
-        ``[Off, On]``: the appliance is switched off and immediately on
-        again.  Use this trigger only when the replay is wanted (e.g. the
-        delayed notification must repeat what the button said, or this
-        trigger has no events of its own); otherwise use
-        :py:class:`home.scheduler.trigger.protocol.delay.own_events.Trigger`.
+        kind: schedule
+        name: "courtesy off after 3 minutes"
+        type: protocol.delay
+        for groups: ["corridor light commands"]
+        notify more events: []
+        when triggered performers: "corridor motion off"
+        and timeout expires: 180
     """
 
     def __init__(

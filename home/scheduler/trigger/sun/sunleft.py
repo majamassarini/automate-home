@@ -21,10 +21,25 @@ from home.scheduler.trigger.sun import sunhit
 
 class Trigger(sunhit.Trigger, BaseTrigger):
     """
-    Triggered when an object, with the given *Position*, is no more hit by the sun.
+    Delivers ``notify more events``, then ``sun.hit.Event.Sunhit`` and
+    ``sun.hit.Event.Sunleft`` (the last one wins), when the sun leaves the part
+    of the sky given by ``position``, as for ``sun.sunhit``.
 
-    When triggered will notify a **home.event.sun.hit.Event.Sunleft** plus
-    other given *events*.
+    Example::
+
+        kind: schedule
+        name: "sun off the east window"
+        type: sun.sunleft
+        for groups: ["east curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
+        position: !Position
+          bottom_altitude: 10
+          upper_altitude: 90
+          min_azimuth: 45
+          max_azimuth: 135
     """
 
     def __init__(

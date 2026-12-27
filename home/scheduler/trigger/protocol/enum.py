@@ -27,10 +27,23 @@ class Direction(enum.Enum):
 
 class Trigger(Parent, BaseTrigger):
     """
-    A **Scheduler Trigger** triggered by a **Protocol Trigger**,
-    when triggered will remove selected Event and add the next or previous
-    Event chosen in the given enum Event class.
-    The chosen Event will be added to the list of events to be notified.
+    Steps through the values of an event, one per firing of the protocol
+    triggers of ``when triggered performers``: it delivers ``notify more
+    events``, the protocol trigger's events, then the value after (``or:
+    "next"``) or before (``or: "previous"``) the one it delivered last,
+    starting from ``plus selected event``, going round at the end. Here an
+    up/down button chooses whose playlist a player plays.
+
+    Example::
+
+        kind: schedule
+        name: "choose the next user"
+        type: protocol.enum
+        for performers: ["player commands"]
+        notify more events: []
+        plus selected event: !home.event.user.Event.A
+        or: "next"
+        when triggered performers: "next user button"
     """
 
     def __init__(

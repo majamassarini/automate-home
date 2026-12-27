@@ -175,3 +175,14 @@ The modules behind ``homectl``, for contributors.
 .. automodule:: home.cli.prompt
 
 .. automodule:: home.cli.choices
+
+Scheduler triggers
+------------------
+
+Every schedule type and its fields are in :doc:`reference/schedules`.
+
+.. autoclass:: home.scheduler.Trigger
+   :no-members:
+
+.. automodule:: home.scheduler.delivery
+   :members:

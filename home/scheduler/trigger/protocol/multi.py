@@ -18,10 +18,24 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(Parent, BaseTrigger):
     """
-    A **Scheduler Trigger** triggered when both trigger_positive_a and trigger_positive_b **Protocol Triggers**
-    are triggered.
+    Waits for two conditions, A and B, each set by a protocol trigger and reset
+    by another, all four named by performers: ``when A is triggered by
+    performer``, ``and A is not reset by performer``, ``and B is triggered by
+    performer``, ``and B is not reset by performer``. Once both are set, it
+    delivers the protocol triggers' events and ``notify more events``, and
+    starts over. Each performer must have exactly one protocol trigger.
 
-    When triggered will notify given *events* plus all the *protocol triggers events*.
+    Example::
+
+        kind: schedule
+        name: "door open while the alarm is armed"
+        type: protocol.multi
+        for groups: ["siren commands"]
+        notify more events: []
+        when A is triggered by performer: "alarm armed"
+        and A is not reset by performer: "alarm disarmed"
+        and B is triggered by performer: "door opened"
+        and B is not reset by performer: "door closed"
     """
 
     def __init__(

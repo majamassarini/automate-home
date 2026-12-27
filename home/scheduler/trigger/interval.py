@@ -18,7 +18,20 @@ from typing import Iterable
 
 class Trigger(Parent, IntervalTrigger):
     """
-    An extension of the `APScheduler IntervalTrigger <https://apscheduler.readthedocs.io/en/stable/modules/triggers/interval.html>`_.
+    Delivers ``notify events`` over and over, every ``weeks``, ``days``,
+    ``hours``, ``minutes`` and ``seconds`` (each optional, added together),
+    from ``start_date`` to ``end_date`` if given. With no events, it only runs
+    its performers' commands: a command that always sends, such as a reading
+    request, polls a device.
+
+    Example::
+
+        kind: schedule
+        name: "read the thermostat"
+        type: interval
+        for performers: ["thermostat reading"]
+        notify events: []
+        minutes: 5
     """
 
     def __init__(
