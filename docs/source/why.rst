@@ -21,11 +21,12 @@ curtain appliance is Opened, Closed, Forced Opened or Forced Closed. The
 name of the state already explains a lot: Forced Closed means someone
 closed the curtain by hand, and the automation is leaving it alone.
 
-What an appliance does next depends on its state and on everything it
-knows at that moment. From Opened, the curtain goes to Closed when the
-bright sun hits the window, but only if the wind is weak, and to Forced
-Closed when someone presses its button. Because a manual choice is a state of its own, the system knows
-when people disagree with the automation, and respects their choice.
+What an appliance does next depends on its state and on everything it knows
+at that moment. From Opened, the curtain goes to Closed when the bright sun
+hits the window, but only if the wind is weak, and to Forced Closed when
+someone presses its button. Because a manual choice is a state of its own,
+the system knows when people disagree with the automation, and respects
+their choice.
 
 Every event is recorded: where it came from, what it did to the appliance
 (it changed the state, stored a value, or was ignored or disabled), and
@@ -249,8 +250,9 @@ customised properly.
 Changing a behaviour for a while
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-To change what an automation does for a few days, you edit it, turn
-the whole automation off, or plan for it in advance with a helper (an ``input_boolean``) that the automation checks.
+To change what an automation does for a few days, you edit it, turn the
+whole automation off, or plan for it in advance with a helper (an
+``input_boolean``) that the automation checks.
 
 The wiring
 ^^^^^^^^^^
@@ -265,7 +267,8 @@ Several devices, one behaviour
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 In Home Assistant the unit is the entity, usually one per device and
-integration. A `light group <https://www.home-assistant.io/integrations/group/>`_
+integration. A
+`light group <https://www.home-assistant.io/integrations/group/>`_
 controls several lights as a whole; splitting one job across devices
 (power from one, colour from another), or letting the automation do only
 part of it, is written into each automation.
