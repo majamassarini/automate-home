@@ -12,6 +12,22 @@ automate-home makes it easy to find.
    :local:
    :depth: 1
 
+Who it is for
+-------------
+
+- People who build automations for others, first of all. They get many
+  ways to show the people living in the home how the logic works: named
+  states, the Why page, what can happen next. So those people can easily
+  ask for the changes they want, and when something doesn't work, finding
+  out why is much easier.
+- Everyone who lives in an automated home, not only the person who set it
+  up: to understand why the home did something, what it will do next, and
+  to override it with a button.
+- Anyone who wants to share an automation, or find one and adapt it,
+  without untangling it from someone else's wiring.
+- Contributors: a state, a type or a trigger written once serves every
+  home.
+
 A home everyone can understand and control
 ------------------------------------------
 
@@ -216,22 +232,6 @@ The pages come from the web UI, `automate-ws
 <https://github.com/majamassarini/automate-prometheus-exporter>`_. There is
 nothing to design per appliance, and once you have learnt to read one page,
 you can read them all: every behaviour is shown the same way.
-
-Who it is for
--------------
-
-- People who build automations for others, first of all. They get many
-  ways to show the people living in the home how the logic works: named
-  states, the Why page, what can happen next. So those people can easily
-  ask for the changes they want, and when something doesn't work, finding
-  out why is much easier.
-- Everyone who lives in an automated home, not only the person who set it
-  up: to understand why the home did something, what it will do next, and
-  to override it with a button.
-- Anyone who wants to share an automation, or find one and adapt it,
-  without untangling it from someone else's wiring.
-- Contributors: a state, a type or a trigger written once serves every
-  home.
 
 automate-home and Home Assistant
 --------------------------------
