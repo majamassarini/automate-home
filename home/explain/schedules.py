@@ -161,10 +161,8 @@ class Entry:
           - !home.event.sleepiness.Event.Awake
         run_date: 2026-12-25 08:00:00
         """
-        parts = self._docstring().split("Example::")
-        if len(parts) < 2:
-            return ""
-        return inspect.cleandoc(parts[1].strip("\n"))
+        _, _, example = self._docstring().partition("Example::")
+        return inspect.cleandoc(example.strip("\n"))
 
     def markdown(self) -> str:
         """
@@ -195,6 +193,13 @@ def family(type_name: str) -> str:
 
     >>> family("cron"), family("sun.sunhit"), family("protocol.delay")
     ('time', 'sun', 'protocol')
+
+    A type no family takes is an error, so it can't be left out:
+
+    >>> family("tide.high")
+    Traceback (most recent call last):
+    ...
+    LookupError: tide.high
     """
     for name, _, prefixes in FAMILIES:
         if any(
