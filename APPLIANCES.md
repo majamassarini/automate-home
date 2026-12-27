@@ -26,7 +26,7 @@ Sensors with a single state (`sensor.anemometer`, `sensor.crepuscular`, `sensor.
 ## Contents
 
 - Lights: [light](#light), [light.indoor.dimmerable](#lightindoordimmerable), [light.indoor.hue](#lightindoorhue), [light.presence](#lightpresence), [light.zone](#lightzone), [light.zone.hue](#lightzonehue)
-- Sockets: [socket.energy_guard](#socketenergy_guard), [socket.presence](#socketpresence), [socket.presence.christmas](#socketpresencechristmas)
+- Sockets: [socket.energy_guard](#socketenergy_guard), [socket.presence](#socketpresence), [socket.presence.christmas](#socketpresencechristmas), [socket.presence.christmas.effect](#socketpresencechristmaseffect)
 - Garden: [sprinkler](#sprinkler)
 - Curtains: [curtain.indoor.blackout](#curtainindoorblackout), [curtain.outdoor](#curtainoutdoor), [curtain.outdoor.bedroom](#curtainoutdoorbedroom)
 - Heating: [thermostat.presence](#thermostatpresence)
@@ -471,6 +471,65 @@ stateDiagram-v2
 ```
 
 Its behave scenarios: [socket_presence_christmas.feature](https://automate-home.readthedocs.io/en/latest/features/features.socket_presence_christmas.feature-file.html).
+
+---
+
+## socket.presence.christmas.effect
+
+`home.appliance.socket.presence.christmas.effect.Appliance`
+
+A socket for Christmas lights that play effects, such as a Twinkly. It
+is on and off as a Christmas socket (socket.presence.christmas), and,
+while on, its lights play an effect chosen from the holiday and the
+weather:
+
+- the Christmas effect on Christmas Eve and Day, the New Year effect on
+  New Year's Eve and Day, the Epiphany effect on the Epiphany's Eve and
+  Day;
+- otherwise the rainy days effect while it rains (any rain.Event but
+  No), then the foggy days effect while it is foggy (fog.Event.On);
+- otherwise the clear days effect.
+
+Each effect's name, one the lights know, is set with its event, under
+`socket.presence.christmas.effect.event.effect`: `clear.Event`,
+`fog.Event`, `rain.Event`, `christmas.Event`, `new_year.Event`
+and `epiphany.Event`. The weather comes from `home.event.rain.Event`
+and `home.event.fog.Event`.
+
+On and Forced On play the chosen effect; Off and Forced Off have none.
+The weather and the names never change the state. The contract shows
+the clear days effect, the one chosen with the default events.
+
+Default state: **On**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `holiday.christmas` | `home.event.holiday.christmas.Event` | `Day`, `Eve`, `Time`, `Over` |
+| `holiday.epiphany` | `home.event.holiday.epiphany.Event` | `Day`, `Eve`, `Over` |
+| `holiday.san_silvester` | `home.event.holiday.san_silvester.Event` | `Day`, `Eve`, `Over` |
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
+| `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
+
+<!-- homectl graph type socket.presence.christmas.effect -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "On" as s1
+  state "Off" as s2
+  state "Forced Off" as s3
+  state "Forced On" as s4
+  [*] --> s1
+  s1 --> s2 : holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s1 --> s3 : forced.Off
+  s2 --> s1 : holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.san_silvester.Day, holiday.san_silvester.Eve, presence.On, sun.brightness.DeepDark
+  s2 --> s4 : forced.On
+  s3 --> s1 : forced.Not, forced.On
+  s3 --> s2 : forced.Not, forced.On, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, presence.On, sun.brightness.Bright, sun.brightness.Dark
+  s4 --> s1 : forced.Not, forced.Off, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.epiphany.Over, holiday.san_silvester.Day, holiday.san_silvester.Eve, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
+  s4 --> s2 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [socket_presence_christmas_effect.feature](https://automate-home.readthedocs.io/en/latest/features/features.socket_presence_christmas_effect.feature-file.html).
 
 ---
 
