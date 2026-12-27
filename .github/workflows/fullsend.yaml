@@ -18,15 +18,14 @@
 # stage jobs with -agent- suffix. Roles operate independently (#2452).
 name: fullsend
 
+# Only comments start fullsend: every agent runs on a /fs-… command
+# (/fs-triage, /fs-review, /fs-code, /fs-fix). Issue, pull request and
+# review events are left out, so no runner starts just to find nothing to
+# do. Labels and reviews no longer start agents. Changed by hand: keep it
+# when `fullsend repos install` or a version bump rewrites this file.
 on:
-  issues:
-    types: [opened, edited, labeled]
   issue_comment:
     types: [created]
-  pull_request_target:
-    types: [opened, synchronize, ready_for_review, closed, labeled, unlabeled]
-  pull_request_review:
-    types: [submitted]
 
 permissions: {}
 
