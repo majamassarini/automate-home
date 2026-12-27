@@ -1,4 +1,4 @@
-# Automate home
+# automate-home
 
 [![Tests](https://github.com/majamassarini/automate-home/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/majamassarini/automate-home/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/majamassarini/automate-home/branch/main/graph/badge.svg)](https://codecov.io/gh/majamassarini/automate-home)
@@ -286,33 +286,36 @@ automate-home handle the logic: your home becomes easier to understand, to
 change and to share, for everyone who lives in it.
 <!-- why-end -->
 
-## Documentation
-
-For a deep dive into this project see the [documentation](https://automate-home.readthedocs.io/en/latest/?badge=latest).
-
-For a minute guide to this project see the [landing page](https://majamassarini.github.io/automate-home).
-
-For every schedule type, what it delivers and when, with an example, see the [schedule reference](SCHEDULES.md).
-
-For a detailed description of the runtime event loop and how protocol events, scheduler timers, and Redis broadcasts are routed through the appliance state machines, see [The Process Module](PROCESS.md).
-
 ## Installation
 
-Install the Python packages with pip:
+automate-home needs Python 3.12 or later. Install it with the plugins of
+your devices, and the web UI:
 
 ```shell
-pip install automate-ws automate-graphite-feeder  # graphite_feeder is optional, for event graphs in the UI
-
-python -m home --configuration-file configuration.ini             # the automation engine
-python -m ws --configuration-file configuration.ini               # the web UI
-python -m graphite_feeder --configuration-file configuration.ini  # optional: feeds event graphs to the UI
+pip install automate-home automate-ws
+pip install automate-knx-plugin automate-sonos-plugin  # the plugins you need
 ```
 
-Each process reads the same `configuration.ini`; its `[project] project_dir` points at
-the directory holding your YAML *Appliances*, *Performers* and *Scheduler Triggers*.
-[`home/example.ini`](home/example.ini) is a good starting template — see the
-[documentation](https://automate-home.readthedocs.io/en/latest/?badge=latest) for the
-full configuration file layout.
+| Plugin | Devices |
+|---|---|
+| [automate-knx-plugin](https://github.com/majamassarini/automate-knx-plugin) | KNX, through USB or KNXnet/IP |
+| [automate-lifx-plugin](https://github.com/majamassarini/automate-lifx-plugin) | LIFX bulbs |
+| [automate-sonos-plugin](https://github.com/majamassarini/automate-sonos-plugin) | Sonos players |
+| [automate-home-assistant-plugin](https://github.com/majamassarini/automate-home-assistant-plugin) | whatever Home Assistant reaches |
+
+Then run the brain, the web UI and, for Grafana, the
+[exporter](https://github.com/majamassarini/automate-prometheus-exporter),
+all with the same `configuration.ini`:
+
+```shell
+python -m home --configuration-file configuration.ini   # the brain
+python -m ws --configuration-file configuration.ini     # the web UI
+```
+
+They share a Redis. [`home/example.ini`](home/example.ini) is a starting
+`configuration.ini`: its `[project]` section names the directory of your
+configuration, and Redis's address; each plugin and the web UI have a
+section of their own.
 
 ## homectl
 
@@ -391,6 +394,21 @@ homectl get appliances -o json | jq '.[].name'      # -o table, yaml, json or na
 
 The [homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html) has every command, with examples, and
 each command's options.
+
+## Documentation
+
+The [documentation](https://automate-home.readthedocs.io/en/latest/) has the concepts, the appliance types, homectl,
+the web UI and how to use Home Assistant. In this repository:
+
+- [APPLIANCES.md](APPLIANCES.md): every appliance type, its events and its
+  states, generated from the types;
+- [SCHEDULES.md](SCHEDULES.md): every schedule type, what it delivers and
+  when, generated from the types;
+- [CONFIGURATION_FORMAT.md](CONFIGURATION_FORMAT.md): the configuration's
+  files and resources;
+- [PROCESS.md](PROCESS.md): how the brain routes protocol messages,
+  timers and Redis messages through the appliances;
+- [REDIS.md](REDIS.md): what automate-home keeps in Redis.
 
 ## Contributing
 
