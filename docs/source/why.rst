@@ -1,12 +1,12 @@
 Why automate-home
 =================
 
-automate-home is built to create **automations**: that is its whole goal.
-The project started for a simple reason: everyone living in an automated
-home should understand what it does, even those who didn't write the
-logic. When a curtain went up, nobody could say why. Was it the wind? Was
-the light getting low? Had someone forced it? The answer was buried in
-rules and logs. automate-home makes that answer easy to find.
+automate-home has one goal: **automations**. It started for a simple
+reason: everyone who lives in an automated home should understand what it
+does, not only the person who wrote the logic. When a curtain went up,
+nobody could say why. Was it the wind? Was the light getting low? Had
+someone moved it by hand? The answer was buried in rules and logs.
+automate-home makes it easy to find.
 
 .. contents::
    :local:
@@ -15,29 +15,28 @@ rules and logs. automate-home makes that answer easy to find.
 A home everyone can understand and control
 ------------------------------------------
 
-In automate-home each appliance is a state machine with **named states**.
-These states don't just mirror the device's: they are richer, and say
-much more about the automation. A curtain can be Opened, Closed, Forced
-Opened or Forced Closed, even though the motor knows nothing about forced
-states. What an appliance does next depends on the state it is in, and on
-everything it knows at that moment: from Opened, the curtain goes to
-Closed when the bright sun hits the window, and to Forced Closed when
-someone presses its button.
+Each appliance is a state machine with **named states**, and these states
+tell more than the device can. A curtain motor only knows up and down; the
+curtain appliance is Opened, Closed, Forced Opened or Forced Closed. The
+name of the state already explains a lot: Forced Closed means someone
+closed the curtain by hand, and the automation is leaving it alone.
 
-The state alone already says a lot: Forced Closed means someone closed the
-curtain, and the system is leaving it alone. When people disagree with the
-automation, the system knows it, and respects their choice.
+What an appliance does next depends on its state and on everything it
+knows at that moment. From Opened, the curtain goes to Closed when the
+bright sun hits the window, and to Forced Closed when someone presses its
+button. Because a manual choice is a state of its own, the system knows
+when people disagree with the automation, and respects their choice.
 
-The system records every event it delivers: where it came from, what
-it did to the appliance (it changed the state, stored a value, was ignored
-or disabled), and what caused it, across appliances and timers. The web
-UI, built automatically from the appliances' state machines, turns that
+Every event is recorded: where it came from, what it did to the appliance
+(it changed the state, stored a value, or was ignored or disabled), and
+what caused it, across appliances and timers. The web UI, built
+automatically from the appliances' state machines, turns these records
 into answers (see :ref:`for-free`).
 
 **Example.** The outdoor curtain went up. Its Why page shows the event that
 moved it from Closed to Opened: ``wind.Strong``, sent by the wind sensor,
-and not the light getting low. Its page shows what would close it again:
-weak wind, while the bright sun hits the window.
+and not the light getting low. Its appliance page shows what would close
+it again: weak wind, while the bright sun hits the window.
 
 A place to share and find automations
 -------------------------------------
