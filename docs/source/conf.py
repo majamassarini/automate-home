@@ -53,6 +53,8 @@ extensions = [
 ]
 # GitHub-style #anchors, as the Markdown files use them.
 myst_heading_anchors = 3
+# APPLIANCES.md's diagrams are mermaid code blocks, which GitHub draws.
+myst_fence_as_directive = ["mermaid"]
 # why.md includes the README's "## Why automate-home" section, so the
 # page starts at H2: the README is the one source of that page.
 suppress_warnings = ["myst.header"]

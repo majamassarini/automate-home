@@ -62,6 +62,7 @@ import home.cli.output
 import home.cli.target
 import home.cli.flow
 import home.explain.appliance
+import home.explain.catalogue
 import home.explain.contracts
 import home.explain.events
 import home.explain.flow
@@ -243,6 +244,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.target))
     tests.addTests(doctest.DocTestSuite(home.cli.flow))
     tests.addTests(doctest.DocTestSuite(home.explain.appliance))
+    tests.addTests(doctest.DocTestSuite(home.explain.catalogue))
     tests.addTests(doctest.DocTestSuite(home.explain.contracts))
     tests.addTests(doctest.DocTestSuite(home.explain.events))
     tests.addTests(doctest.DocTestSuite(home.explain.flow))
