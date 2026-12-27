@@ -81,15 +81,20 @@ the appliance, or later:
 That is why contributing pays off: a new state, type or trigger, written
 and tested once, is there for every home, ready to reuse.
 
-Easy to read, for people and for AI
------------------------------------
+Easy to read and to check, for people and for AI
+------------------------------------------------
 
 Writing an appliance type is harder than writing an automation in a UI.
 But every type is written the same way: Python classes for its states,
 events and transitions, with their scenarios next to them, in one
-repository. An AI assistant can read that code, explain a behaviour and
-help write a new state or type far more easily than it can follow logic
-spread over many projects, each implemented differently.
+repository. Read one type, and you know how they are all built.
+
+This makes the code easy for an AI assistant too: it can explain a
+behaviour, and help write a new state or type. And its work can be
+checked: the scenarios test the type, ``homectl validate`` and
+``homectl contract check`` test the wiring, before anything reaches the
+house. Some behaviours are subtle; the tests are what make them safe to
+change.
 
 Customising on the fly
 ----------------------
@@ -247,7 +252,9 @@ lives on its own. Helpers such as
 `Group <https://www.home-assistant.io/integrations/group/>`_ cover part of
 what protocol triggers do, as separate entities that each automation
 connects to the devices. What can't be understood can't be shared, nor
-customised properly.
+customised properly. The same goes for an AI assistant: logic spread over
+many projects, each implemented differently, is harder for it to follow,
+and nothing tells it whether a change is right.
 
 Changing a behaviour for a while
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
