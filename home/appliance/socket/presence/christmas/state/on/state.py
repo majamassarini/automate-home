@@ -14,21 +14,15 @@ from home.appliance.socket.presence.christmas.state.on import (
 class Mixin(object):
     def init_callables(self):
         callables = {
-            type(home.event.presence.Event.On): on_callable.Presence(
+            type(home.event.holiday.season.Event.Over): on_callable.Natural(
                 off=self.off
             ),
-            type(
-                home.event.holiday.christmas.Event.Over
-            ): on_callable.Christmas(off=self.off),
-            type(
-                home.event.holiday.san_silvester.Event.Over
-            ): on_callable.SanSilvester(off=self.off),
-            type(home.event.holiday.epiphany.Event.Over): on_callable.Epiphany(
+            type(home.event.presence.Event.On): on_callable.Natural(
                 off=self.off
             ),
-            type(
-                home.event.sun.brightness.Event.Bright
-            ): on_callable.SunBrightness(off=self.off),
+            type(home.event.sun.brightness.Event.Bright): on_callable.Natural(
+                off=self.off
+            ),
             self.forced_enum: on_callable.Forced(
                 forced_off=self.forced_off, forced_on=self.forced_on
             ),

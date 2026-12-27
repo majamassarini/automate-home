@@ -107,6 +107,8 @@ def load_tests(loader, tests, ignore):
         home.appliance.socket.presence.christmas.effect.event.effect.new_year,
         home.appliance.socket.presence.christmas.effect.event.effect.epiphany,
         home.event.fog,
+        home.event.holiday.season,
+        home.appliance.socket.presence.christmas.state,
     ):
         tests.addTests(doctest.DocTestSuite(module))
     tests.addTests(doctest.DocTestSuite(home.appliance.light))

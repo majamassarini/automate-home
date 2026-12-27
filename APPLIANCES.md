@@ -429,25 +429,29 @@ Its behave scenarios: [socket_presence.feature](https://automate-home.readthedoc
 
 `home.appliance.socket.presence.christmas.Appliance`
 
-A socket for Christmas lights. It is on during the holidays (Christmas,
-New Year's Eve, Epiphany) and, in the Christmas season, in the dark
-evenings when someone is at home. It turns off when the holidays are
-over, in daylight, or when the house is empty outside a holiday.
+A socket for Christmas lights, driven by the day of the Christmas season
+(holiday.season), presence and darkness. Its state depends only on their
+current values, never on the order they came in:
 
-- On during a holiday's Eve or Day; in the Christmas season
-  (`holiday.christmas.Time`) also when someone is at home and it is very
-  dark.
-- Off, outside a holiday's Eve and Day, when nobody is at home or it isn't
-  very dark, and when every holiday is `Over`.
-- Both forced states unlock on most events once the natural state agrees.
+- **On** all day on a festive Eve or Day (Christmas, NewYear, Epiphany);
+- in the season (Time), **On** when someone is at home and it is very
+  dark (sun.brightness DeepDark), otherwise Off;
+- outside the season (Over), **On** when someone is at home, like a
+  presence socket.
+
+Presence is whatever says the lights are wanted: an alarm zone for a
+socket indoors, or, for lights outdoors, a schedule that sends
+presence On when the season starts and Off when it ends.
+
+Forced On and Forced Off, from the socket's own switch, hold until the
+natural state agrees with them; Forced On also ends when presence goes
+Off.
 
 Default state: **On**.
 
 | Event | Tag | Values |
 |---|---|---|
-| `holiday.christmas` | `home.event.holiday.christmas.Event` | `Day`, `Eve`, `Time`, `Over` |
-| `holiday.epiphany` | `home.event.holiday.epiphany.Event` | `Day`, `Eve`, `Over` |
-| `holiday.san_silvester` | `home.event.holiday.san_silvester.Event` | `Day`, `Eve`, `Over` |
+| `holiday.season` | `home.event.holiday.season.Event` | `Time`, `Christmas`, `NewYear`, `Epiphany`, `Over` |
 | `presence` | `home.event.presence.Event` | `On`, `Off` |
 | `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
 | `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
@@ -460,13 +464,13 @@ stateDiagram-v2
   state "Forced Off" as s3
   state "Forced On" as s4
   [*] --> s1
-  s1 --> s2 : holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s1 --> s2 : holiday.season.Over, holiday.season.Time, presence.Off, sun.brightness.Bright, sun.brightness.Dark
   s1 --> s3 : forced.Off
-  s2 --> s1 : holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.san_silvester.Day, holiday.san_silvester.Eve, presence.On, sun.brightness.DeepDark
+  s2 --> s1 : holiday.season.Christmas, holiday.season.Epiphany, holiday.season.NewYear, holiday.season.Over, presence.On, sun.brightness.DeepDark
   s2 --> s4 : forced.On
   s3 --> s1 : forced.Not, forced.On
-  s3 --> s2 : forced.Not, forced.On, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, presence.On, sun.brightness.Bright, sun.brightness.Dark
-  s4 --> s1 : forced.Not, forced.Off, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.epiphany.Over, holiday.san_silvester.Day, holiday.san_silvester.Eve, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
+  s3 --> s2 : holiday.season.Over, holiday.season.Time, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s4 --> s1 : forced.Not, forced.Off, holiday.season.Christmas, holiday.season.Epiphany, holiday.season.NewYear, holiday.season.Over, holiday.season.Time, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
   s4 --> s2 : forced.Not, forced.Off, presence.Off
 ```
 
@@ -480,12 +484,11 @@ Its behave scenarios: [socket_presence_christmas.feature](https://automate-home.
 
 A socket for Christmas lights that play effects, such as a Twinkly. It
 is on and off as a Christmas socket (socket.presence.christmas), and,
-while on, its lights play an effect chosen from the holiday and the
-weather:
+while on, its lights play an effect chosen from the day of the season
+and the weather:
 
-- the Christmas effect on Christmas Eve and Day, the New Year effect on
-  New Year's Eve and Day, the Epiphany effect on the Epiphany's Eve and
-  Day;
+- the Christmas, New Year or Epiphany effect on that festive Eve and Day
+  (holiday.season Christmas, NewYear, Epiphany);
 - otherwise the rainy days effect while it rains (any rain.Event but
   No), then the foggy days effect while it is foggy (fog.Event.On);
 - otherwise the clear days effect.
@@ -504,9 +507,7 @@ Default state: **On**.
 
 | Event | Tag | Values |
 |---|---|---|
-| `holiday.christmas` | `home.event.holiday.christmas.Event` | `Day`, `Eve`, `Time`, `Over` |
-| `holiday.epiphany` | `home.event.holiday.epiphany.Event` | `Day`, `Eve`, `Over` |
-| `holiday.san_silvester` | `home.event.holiday.san_silvester.Event` | `Day`, `Eve`, `Over` |
+| `holiday.season` | `home.event.holiday.season.Event` | `Time`, `Christmas`, `NewYear`, `Epiphany`, `Over` |
 | `presence` | `home.event.presence.Event` | `On`, `Off` |
 | `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
 | `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
@@ -519,13 +520,13 @@ stateDiagram-v2
   state "Forced Off" as s3
   state "Forced On" as s4
   [*] --> s1
-  s1 --> s2 : holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s1 --> s2 : holiday.season.Over, holiday.season.Time, presence.Off, sun.brightness.Bright, sun.brightness.Dark
   s1 --> s3 : forced.Off
-  s2 --> s1 : holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.san_silvester.Day, holiday.san_silvester.Eve, presence.On, sun.brightness.DeepDark
+  s2 --> s1 : holiday.season.Christmas, holiday.season.Epiphany, holiday.season.NewYear, holiday.season.Over, presence.On, sun.brightness.DeepDark
   s2 --> s4 : forced.On
   s3 --> s1 : forced.Not, forced.On
-  s3 --> s2 : forced.Not, forced.On, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, presence.On, sun.brightness.Bright, sun.brightness.Dark
-  s4 --> s1 : forced.Not, forced.Off, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.epiphany.Over, holiday.san_silvester.Day, holiday.san_silvester.Eve, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
+  s3 --> s2 : holiday.season.Over, holiday.season.Time, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s4 --> s1 : forced.Not, forced.Off, holiday.season.Christmas, holiday.season.Epiphany, holiday.season.NewYear, holiday.season.Over, holiday.season.Time, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
   s4 --> s2 : forced.Not, forced.Off, presence.Off
 ```
 

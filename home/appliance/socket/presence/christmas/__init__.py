@@ -9,30 +9,42 @@ from home.appliance.socket.presence.christmas import state
 
 class Appliance(Parent):
     """
-    A socket for Christmas lights. It is on during the holidays (Christmas,
-    New Year's Eve, Epiphany) and, in the Christmas season, in the dark
-    evenings when someone is at home. It turns off when the holidays are
-    over, in daylight, or when the house is empty outside a holiday.
+    A socket for Christmas lights, driven by the day of the Christmas season
+    (holiday.season), presence and darkness. Its state depends only on their
+    current values, never on the order they came in:
 
-    - On during a holiday's Eve or Day; in the Christmas season
-      (``holiday.christmas.Time``) also when someone is at home and it is very
-      dark.
-    - Off, outside a holiday's Eve and Day, when nobody is at home or it isn't
-      very dark, and when every holiday is ``Over``.
-    - Both forced states unlock on most events once the natural state agrees.
+    - **On** all day on a festive Eve or Day (Christmas, NewYear, Epiphany);
+    - in the season (Time), **On** when someone is at home and it is very
+      dark (sun.brightness DeepDark), otherwise Off;
+    - outside the season (Over), **On** when someone is at home, like a
+      presence socket.
+
+    Presence is whatever says the lights are wanted: an alarm zone for a
+    socket indoors, or, for lights outdoors, a schedule that sends
+    presence On when the season starts and Off when it ends.
+
+    Forced On and Forced Off, from the socket's own switch, hold until the
+    natural state agrees with them; Forced On also ends when presence goes
+    Off.
 
     Default state: **On**.
 
     >>> import home
+    >>> season = home.event.holiday.season.Event
     >>> p = home.appliance.socket.presence.christmas.Appliance("a presence Christmas socket", [])
-    >>> _, new = p.notify(home.event.holiday.christmas.Event.Time)
+    >>> _, new = p.notify(season.Time)
+    >>> new.compute()
+    'Off'
     >>> _, new = p.notify(home.event.sun.brightness.Event.DeepDark)
     >>> new.compute()
     'On'
     >>> _, new = p.notify(home.event.presence.Event.Off)
     >>> new.compute()
     'Off'
-    >>> _, new = p.notify(home.event.holiday.christmas.Event.Over)
+    >>> _, new = p.notify(season.Christmas)
+    >>> new.compute()
+    'On'
+    >>> _, new = p.notify(season.Over)
     >>> new.compute()
     'Off'
     """

@@ -7,10 +7,10 @@ from home import event
 from home.appliance.socket.presence.christmas.effect.event import effect
 from home.appliance.socket.presence.christmas.state import State as Parent
 
-HOLIDAY_EFFECTS = (
-    (event.holiday.christmas.Event, effect.christmas.Event),
-    (event.holiday.san_silvester.Event, effect.new_year.Event),
-    (event.holiday.epiphany.Event, effect.epiphany.Event),
+FESTIVE_EFFECTS = (
+    (event.holiday.season.Event.Christmas, effect.christmas.Event),
+    (event.holiday.season.Event.NewYear, effect.new_year.Event),
+    (event.holiday.season.Event.Epiphany, effect.epiphany.Event),
 )
 
 
@@ -19,8 +19,9 @@ class State(Parent):
     A Christmas socket state that also keeps the weather and the names of
     the effects its lights play.
 
-    The effect is chosen from the events the state holds: a holiday's Eve
-    or Day first, then rain, then fog, otherwise the clear days effect.
+    The effect is chosen from the events the state holds: the festive day's
+    first (holiday.season Christmas, NewYear, Epiphany), then rain, then fog,
+    otherwise the clear days effect.
 
     The weather and the effects' names have no callable: their types are in
     DEFAULTS, so every state keeps them, and they never change the state. A
@@ -33,7 +34,7 @@ class State(Parent):
     >>> state = state.next(home.event.fog.Event.On)
     >>> state.compute(), state.effect
     ('On', 'rain')
-    >>> state = state.next(home.event.holiday.christmas.Event.Eve)
+    >>> state = state.next(home.event.holiday.season.Event.Christmas)
     >>> state.compute(), state.effect
     ('On', 'christmas')
     """
@@ -64,13 +65,13 @@ class State(Parent):
         >>> state = state.next(home.event.rain.Event.Mist)
         >>> state.EFFECT_EVENT.__module__.split(".")[-1]
         'rain'
-        >>> state = state.next(home.event.holiday.epiphany.Event.Day)
+        >>> state = state.next(home.event.holiday.season.Event.Epiphany)
         >>> state.EFFECT_EVENT.__module__.split(".")[-1]
         'epiphany'
         """
-        for holiday, holiday_effect in HOLIDAY_EFFECTS:
-            if holiday.Eve in self or holiday.Day in self:
-                return holiday_effect
+        for festive, festive_effect in FESTIVE_EFFECTS:
+            if festive in self:
+                return festive_effect
         if event.rain.Event.No not in self:
             return effect.rain.Event
         if event.fog.Event.On in self:
