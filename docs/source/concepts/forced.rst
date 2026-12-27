@@ -40,10 +40,16 @@ A forced state lasts until one of these happens, depending on the type:
 
 - **someone releases it.** ``forced.Event.Not``, for example from the
   switch going off, gives the appliance back to the automation;
-- **the automation agrees again.** A forced curtain unlocks when its
-  natural state becomes the same as the forced one. Forced Closed, the
-  bright sun hits the window: the automation would close it too, so the
-  curtain moves to Closed, and from then on follows the automation again;
+- **the automation comes to the same decision.** When some events
+  arrive, a forced curtain works out what the automation would do right
+  now. If the answer is what the person chose, there is nothing left to
+  disagree about: the curtain drops the forced state and follows the
+  automation again. Someone closed the curtain by hand; later the bright
+  sun hits the window, and the automation would close it too, so the
+  curtain goes from Forced Closed to Closed. Not every event starts this
+  check: the wind, the twilight and the sun hitting or leaving the window
+  do, while changes in brightness, which come very often, never end a
+  forced state;
 - **a stronger reason.** A type can let one event end a forced state. A
   ``light.zone`` forced on turns off in full daylight.
 
