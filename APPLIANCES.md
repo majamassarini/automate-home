@@ -1,60 +1,61 @@
 # Appliance reference
 
-Every appliance type: what it is for, the events it reacts to, and its
-states.
+Every appliance type: what it is for, the events that change its state,
+and its states. This file is generated from the types themselves
+(`python -m home.explain.catalogue > APPLIANCES.md`): don't edit it by
+hand, change the type's docstring instead.
 
-The events tables and the state diagrams are generated from each type's
-contract (`homectl describe type TYPE`, `homectl graph type TYPE -o
-mermaid`), and a test checks that the diagrams match the code. Events are
-named as for that type: `forced.On` is the type's own forced event. An
-arrow means that the event **can** lead from one state to the other;
-whether it does depends on the other events the appliance keeps, which the
-notes under each diagram explain. The events between two states share one
-arrow.
+Events are named as for that type: `forced.On` is the type's own forced
+event. In a diagram, an arrow means that the event **can** lead from one
+state to the other; whether it does depends on the other events the
+appliance keeps, which the notes of each type explain. The events between
+two states share one arrow.
 
 Two mechanisms explain most of the arrows leaving a forced state:
 
 - **Unforcing**: `forced.Not`, or the forced event that undoes the state
   (`forced.Off` in Forced On), recomputes the natural state from the
   events the appliance keeps, so it can land in any unforced state.
-- **Auto-unlock**: in some forced states, an event that makes the natural
-  state agree with the forced one releases it: the appliance moves to the
-  natural state, and automation takes over again.
+- **Auto-unlock**: in some forced states, some events make the appliance
+  work out what the automation would do; if that is the forced state's
+  own decision, the appliance moves to the unforced state, and automation
+  takes over again.
 
-Sensors with a single state (`sensor.anemometer`, `sensor.crepuscular`,
-`sensor.luxmeter`, `sensor.powermeter`, `sensor.thermometer`) only keep
-their last value, and aren't described here.
+Sensors with a single state (`sensor.anemometer`, `sensor.crepuscular`, `sensor.luxmeter`, `sensor.powermeter`, `sensor.thermometer`) only keep their last value, and aren't described here.
 
 ## Contents
 
-- Lights: [Light](#light), [Light — Zone](#light--zone), [Light — Zone Hue](#light--zone-hue), [Light — Indoor Dimmerable](#light--indoor-dimmerable), [Light — Indoor Hue](#light--indoor-hue), [Light — Presence](#light--presence)
-- Sockets: [Socket — Presence](#socket--presence), [Socket — Presence Christmas](#socket--presence-christmas), [Socket — Energy Guard](#socket--energy-guard)
-- Garden: [Sprinkler](#sprinkler)
-- Curtains: [Curtain — Indoor Blackout](#curtain--indoor-blackout), [Curtain — Outdoor](#curtain--outdoor), [Curtain — Outdoor Bedroom](#curtain--outdoor-bedroom)
-- Heating: [Thermostat — Presence](#thermostat--presence)
-- Sound: [Sound Player](#sound-player)
-- Sensors: [Sensor — Motion](#sensor--motion), [Sensor — Alarm](#sensor--alarm), [Sensor — Rainmeter](#sensor--rainmeter), [Sensor — Scene](#sensor--scene)
+- Lights: [light](#light), [light.indoor.dimmerable](#lightindoordimmerable), [light.indoor.hue](#lightindoorhue), [light.presence](#lightpresence), [light.zone](#lightzone), [light.zone.hue](#lightzonehue)
+- Sockets: [socket.energy_guard](#socketenergy_guard), [socket.presence](#socketpresence), [socket.presence.christmas](#socketpresencechristmas)
+- Garden: [sprinkler](#sprinkler)
+- Curtains: [curtain.indoor.blackout](#curtainindoorblackout), [curtain.outdoor](#curtainoutdoor), [curtain.outdoor.bedroom](#curtainoutdoorbedroom)
+- Heating: [thermostat.presence](#thermostatpresence)
+- Sound: [sound.player](#soundplayer)
+- Sensors: [sensor.alarm](#sensoralarm), [sensor.motion](#sensormotion), [sensor.rainmeter](#sensorrainmeter), [sensor.scene](#sensorscene)
 
 ---
 
-## Light
+## light
 
-**Type:** `light` (`home.appliance.light.Appliance`)
+`home.appliance.light.Appliance`
 
 A courtesy light that follows the sun. It turns on when someone needs
 courtesy light and the room is very dark, and off when courtesy ends or
-the room gets bright. A forced event overrides the automation in either
+the room gets bright; a forced event overrides the automation in either
 direction.
 
-### Events
+- Off → On needs both `courtesy.On` and `sun.brightness.DeepDark`, in
+  any order.
+- Forced Off unlocks on a brightness change once the natural state is
+  Off.
+
+Default state: **Off**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `courtesy` | `home.event.courtesy.Event` | `On`, `Off` |
 | `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
 | `forced` | `home.appliance.light.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
 
 <!-- homectl graph type light -o mermaid -->
 ```mermaid
@@ -74,23 +75,161 @@ stateDiagram-v2
   s4 --> s3 : forced.Not, forced.On
 ```
 
-- Off → On needs both `courtesy.On` and `sun.brightness.DeepDark`, in any
-  order.
-- Forced Off unlocks on a brightness change once the natural state is Off.
+Its behave scenarios: [light.feature](https://automate-home.readthedocs.io/en/latest/features/features.light.feature-file.html).
 
 ---
 
-## Light — Zone
+## light.indoor.dimmerable
 
-**Type:** `light.zone` (`home.appliance.light.zone.Appliance`)
+`home.appliance.light.indoor.dimmerable.Appliance`
+
+A dimmable light that only the user turns on: it has no automatic On.
+Each forced event picks a mode, and `forced.Not` or `forced.Off` turns
+it off, as does `presence.Off` when everybody leaves. The brightness
+each mode uses:
+
+- Forced On: `brightness`, the user's;
+- Forced Circadian Rhythm: `circadian_rhythm.brightness`, which a
+  schedule changes during the day;
+- Forced Lux Balancing: `lux_balancing.brightness`, which a schedule
+  sends from a light sensor: the darker the room, the brighter the light;
+- Forced Show: a show from `show.starting_brightness` to
+  `show.ending_brightness`, lasting `show.period`, repeated
+  `show.cycles` times, shaped by `waveform`.
+
+Default state: **Off**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `forced` | `home.appliance.light.indoor.dimmerable.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `LuxBalance`, `Show`, `Not` |
+
+<!-- homectl graph type light.indoor.dimmerable -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "Off" as s1
+  state "Forced On" as s2
+  state "Forced Circadian Rhythm" as s3
+  state "Forced Lux Balancing" as s4
+  state "Forced Show" as s5
+  [*] --> s1
+  s1 --> s2 : forced.On
+  s1 --> s3 : forced.CircadianRhythm
+  s1 --> s4 : forced.LuxBalance
+  s1 --> s5 : forced.Show
+  s2 --> s1 : forced.Not, forced.Off, presence.Off
+  s3 --> s1 : forced.Not, forced.Off, presence.Off
+  s4 --> s1 : forced.Not, forced.Off, presence.Off
+  s5 --> s1 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [light_indoor_dimmerable.feature](https://automate-home.readthedocs.io/en/latest/features/features.light_indoor_dimmerable.feature-file.html).
+
+---
+
+## light.indoor.hue
+
+`home.appliance.light.indoor.hue.Appliance`
+
+A dimmable light for a bulb whose hue, saturation and colour temperature
+can be set too, such as a Philips Hue. It has the same states and
+transitions as [light.indoor.dimmerable](#lightindoordimmerable). The values
+each mode uses:
+
+- Forced On: `brightness`, `hue`, `saturation` and `temperature`,
+  the user's;
+- Forced Circadian Rhythm: `circadian_rhythm.brightness`, `.hue`,
+  `.saturation` and `.temperature`, which a schedule changes during
+  the day;
+- Forced Lux Balancing: `lux_balancing.brightness`, and the user's
+  colour;
+- Forced Show: a show from `show.starting_brightness`,
+  `starting_hue` and `starting_saturation` to the `show.ending_*`
+  ones, lasting `show.period`, repeated `show.cycles` times, shaped
+  by `waveform`.
+
+Default state: **Off**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `forced` | `home.appliance.light.indoor.dimmerable.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `LuxBalance`, `Show`, `Not` |
+
+<!-- homectl graph type light.indoor.hue -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "Off" as s1
+  state "Forced On" as s2
+  state "Forced Circadian Rhythm" as s3
+  state "Forced Lux Balancing" as s4
+  state "Forced Show" as s5
+  [*] --> s1
+  s1 --> s2 : forced.On
+  s1 --> s3 : forced.CircadianRhythm
+  s1 --> s4 : forced.LuxBalance
+  s1 --> s5 : forced.Show
+  s2 --> s1 : forced.Not, forced.Off, presence.Off
+  s3 --> s1 : forced.Not, forced.Off, presence.Off
+  s4 --> s1 : forced.Not, forced.Off, presence.Off
+  s5 --> s1 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [light_indoor_hue.feature](https://automate-home.readthedocs.io/en/latest/features/features.light_indoor_hue.feature-file.html).
+
+---
+
+## light.presence
+
+`home.appliance.light.presence.Appliance`
+
+A light that only the user turns on, and that turns itself off when
+everybody leaves.
+
+Default state: **Off**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `forced` | `home.appliance.light.event.forced.Event` | `On`, `Off`, `Not` |
+
+<!-- homectl graph type light.presence -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "Off" as s1
+  state "Forced On" as s2
+  [*] --> s1
+  s1 --> s2 : forced.On
+  s2 --> s1 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [light_presence.feature](https://automate-home.readthedocs.io/en/latest/features/features.light_presence.feature-file.html).
+
+---
+
+## light.zone
+
+`home.appliance.light.zone.Appliance`
 
 A light for a zone, such as a corridor or a staircase, that also takes
 part in the alarm system. It turns on when someone is in the zone
-(`presence` or `courtesy`) and it is very dark. While the alarm is armed,
-someone in the zone moves it to an alarmed state instead, where `toggle`
-switches it between Alarmed On and Alarmed Off, e.g. to make it blink.
+(`presence` or `courtesy`) and it is very dark. While the alarm is
+armed, someone in the zone moves it to an alarmed state instead, where
+`toggle` switches it between Alarmed On and Alarmed Off, e.g. to make it
+blink.
 
-### Events
+- Off → On on `presence.On` or `courtesy.On` while it is very dark and
+  the alarm is unarmed, or on `sun.brightness.DeepDark` while someone is
+  there.
+- Off or On → Alarmed On or Alarmed Off on `presence.On` or
+  `courtesy.On` while the alarm is armed: the kept `toggle` picks
+  which.
+- On → Off when both presence and courtesy are Off, or when it gets bright.
+- Alarmed On or Alarmed Off → On or Off on `alarm.armed.Off`: On if
+  someone is still there and it isn't bright.
+- Forced On unlocks on `sun.brightness.Bright` or `alarm.armed.On`;
+  Forced Off unlocks on any event once the natural state is Off.
+
+Default state: **Off**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -100,8 +239,6 @@ switches it between Alarmed On and Alarmed Off, e.g. to make it blink.
 | `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
 | `toggle` | `home.event.toggle.Event` | `On`, `Off` |
 | `forced` | `home.appliance.light.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
 
 <!-- homectl graph type light.zone -o mermaid -->
 ```mermaid
@@ -133,41 +270,35 @@ stateDiagram-v2
   s6 --> s4 : toggle.On
 ```
 
-- Off → On on `presence.On` or `courtesy.On` while it is very dark and the
-  alarm is unarmed, or on `sun.brightness.DeepDark` while someone is there.
-- Off or On → Alarmed On or Alarmed Off on `presence.On` or `courtesy.On`
-  while the alarm is armed: the kept `toggle` picks which.
-- On → Off when both presence and courtesy are Off, or when it gets bright.
-- Alarmed On or Alarmed Off → On or Off on `alarm.armed.Off`: On if someone
-  is still there and it isn't bright.
-- Forced On unlocks on `sun.brightness.Bright` or `alarm.armed.On`; Forced
-  Off unlocks on any event once the natural state is Off.
+Its behave scenarios: [light_zone.feature](https://automate-home.readthedocs.io/en/latest/features/features.light_zone.feature-file.html).
 
 ---
 
-## Light — Zone Hue
+## light.zone.hue
 
-**Type:** `light.zone.hue` (`home.appliance.light.zone.hue.Appliance`)
+`home.appliance.light.zone.hue.Appliance`
 
-A zone light (see [Light — Zone](#light--zone)) for a bulb whose
-brightness, hue, saturation and colour temperature can be set, such as a
-Philips Hue. It has the same states and transitions. Each state reads its
-values from its own events. As for every light, a saturation of 0 means
-white at the colour temperature, and any other saturation the colour of
-the hue.
+A zone light for a bulb whose brightness, hue, saturation and colour
+temperature can be set, such as a Philips Hue. It has the same states and
+transitions as [light.zone](#lightzone). As for every
+light, a saturation of 0 means white at the colour temperature, and any
+other saturation the colour of the hue.
 
-| State | Brightness, hue, saturation and temperature from |
-|---|---|
-| On | `circadian_rhythm.*`: the circadian rhythm, scheduled during the day |
-| Alarmed On | `alarm.brightness`, `alarm.hue`, `alarm.saturation` (red by default: 100%, 0°, 100%), and `temperature` |
-| Forced On, and the off states | `brightness`, `hue`, `saturation`, `temperature`: the user's values |
+Each state reads its values from its own events:
 
-Unlike the zone light, its forced events are
-`home.appliance.light.indoor.dimmerable.event.forced`, the ones the Home
-Assistant and KNX triggers of hue lights send. Only `On`, `Off` and `Not`
-move it: `CircadianRhythm`, `LuxBalance` and `Show` leave it as it is.
+- On: `circadian_rhythm.brightness`, `.hue`, `.saturation` and
+  `.temperature`, scheduled during the day;
+- Alarmed On: `alarm.brightness`, `alarm.hue` and `alarm.saturation`
+  (red by default: 100%, 0°, 100%), and `temperature`;
+- Forced On and the off states: `brightness`, `hue`, `saturation` and
+  `temperature`, the user's values.
 
-### Events
+Its forced events are `home.appliance.light.indoor.dimmerable.event.forced`,
+the ones the Home Assistant and KNX triggers of hue lights send. Only
+`On`, `Off` and `Not` move it: `CircadianRhythm`, `LuxBalance`
+and `Show` leave it as it is.
+
+Default state: **Off**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -177,8 +308,6 @@ move it: `CircadianRhythm`, `LuxBalance` and `Show` leave it as it is.
 | `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
 | `toggle` | `home.event.toggle.Event` | `On`, `Off` |
 | `forced` | `home.appliance.light.indoor.dimmerable.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `LuxBalance`, `Show`, `Not` |
-
-### States
 
 <!-- homectl graph type light.zone.hue -o mermaid -->
 ```mermaid
@@ -210,210 +339,27 @@ stateDiagram-v2
   s6 --> s4 : toggle.On
 ```
 
-The notes of [Light — Zone](#light--zone) apply.
+Its behave scenarios: [light_zone_hue.feature](https://automate-home.readthedocs.io/en/latest/features/features.light_zone_hue.feature-file.html).
 
 ---
 
-## Light — Indoor Dimmerable
+## socket.energy_guard
 
-**Type:** `light.indoor.dimmerable` (`home.appliance.light.indoor.dimmerable.Appliance`)
-
-A dimmable light that only the user turns on: it has no automatic On.
-Each forced event picks a mode: On, Circadian Rhythm (the brightness
-follows the time of day), Lux Balancing (it keeps a target light level)
-or Show. `forced.Not` or `forced.Off` turns it off, and so does
-`presence.Off`, when everybody leaves.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `presence` | `home.event.presence.Event` | `On`, `Off` |
-| `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
-| `forced` | `home.appliance.light.indoor.dimmerable.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `LuxBalance`, `Show`, `Not` |
-
-### States
-
-<!-- homectl graph type light.indoor.dimmerable -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "Off" as s1
-  state "Forced On" as s2
-  state "Forced Circadian Rhythm" as s3
-  state "Forced Lux Balancing" as s4
-  state "Forced Show" as s5
-  [*] --> s1
-  s1 --> s2 : forced.On
-  s1 --> s3 : forced.CircadianRhythm
-  s1 --> s4 : forced.LuxBalance
-  s1 --> s5 : forced.Show
-  s2 --> s1 : forced.Not, forced.Off, presence.Off
-  s3 --> s1 : forced.Not, forced.Off, presence.Off
-  s4 --> s1 : forced.Not, forced.Off, presence.Off
-  s5 --> s1 : forced.Not, forced.Off, presence.Off
-```
-
----
-
-## Light — Indoor Hue
-
-**Type:** `light.indoor.hue` (`home.appliance.light.indoor.hue.Appliance`)
-
-A dimmable light (see [Light — Indoor
-Dimmerable](#light--indoor-dimmerable)) for a bulb whose hue, saturation
-and colour temperature can be set too, such as a Philips Hue. It has the
-same states and transitions. Forced Circadian Rhythm reads all its values
-from `circadian_rhythm.*`, Forced Lux Balancing its brightness from
-`lux_balancing.brightness`; the other states read the user's values.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `presence` | `home.event.presence.Event` | `On`, `Off` |
-| `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
-| `forced` | `home.appliance.light.indoor.dimmerable.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `LuxBalance`, `Show`, `Not` |
-
-### States
-
-<!-- homectl graph type light.indoor.hue -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "Off" as s1
-  state "Forced On" as s2
-  state "Forced Circadian Rhythm" as s3
-  state "Forced Lux Balancing" as s4
-  state "Forced Show" as s5
-  [*] --> s1
-  s1 --> s2 : forced.On
-  s1 --> s3 : forced.CircadianRhythm
-  s1 --> s4 : forced.LuxBalance
-  s1 --> s5 : forced.Show
-  s2 --> s1 : forced.Not, forced.Off, presence.Off
-  s3 --> s1 : forced.Not, forced.Off, presence.Off
-  s4 --> s1 : forced.Not, forced.Off, presence.Off
-  s5 --> s1 : forced.Not, forced.Off, presence.Off
-```
-
----
-
-## Light — Presence
-
-**Type:** `light.presence` (`home.appliance.light.presence.Appliance`)
-
-A light that only the user turns on, and that turns itself off when
-everybody leaves.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `presence` | `home.event.presence.Event` | `On`, `Off` |
-| `forced` | `home.appliance.light.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
-
-<!-- homectl graph type light.presence -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "Off" as s1
-  state "Forced On" as s2
-  [*] --> s1
-  s1 --> s2 : forced.On
-  s2 --> s1 : forced.Not, forced.Off, presence.Off
-```
-
----
-
-## Socket — Presence
-
-**Type:** `socket.presence` (`home.appliance.socket.presence.Appliance`)
-
-A socket that only the user switches on, and that cuts the power when
-everybody leaves, so nothing runs in an empty house.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `presence` | `home.event.presence.Event` | `On`, `Off` |
-| `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
-
-<!-- homectl graph type socket.presence -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "Off" as s1
-  state "Forced On" as s2
-  [*] --> s1
-  s1 --> s2 : forced.On
-  s2 --> s1 : forced.Not, forced.Off, presence.Off
-```
-
----
-
-## Socket — Presence Christmas
-
-**Type:** `socket.presence.christmas` (`home.appliance.socket.presence.christmas.Appliance`)
-
-A socket for Christmas lights. It is on during the holidays (Christmas,
-New Year's Eve, Epiphany) and, in the Christmas season, in the dark
-evenings when someone is at home. It turns off when the holidays are
-over, in daylight, or when the house is empty outside a holiday. It
-starts On.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `holiday.christmas` | `home.event.holiday.christmas.Event` | `Day`, `Eve`, `Time`, `Over` |
-| `holiday.epiphany` | `home.event.holiday.epiphany.Event` | `Day`, `Eve`, `Over` |
-| `holiday.san_silvester` | `home.event.holiday.san_silvester.Event` | `Day`, `Eve`, `Over` |
-| `presence` | `home.event.presence.Event` | `On`, `Off` |
-| `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
-| `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
-
-<!-- homectl graph type socket.presence.christmas -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "On" as s1
-  state "Off" as s2
-  state "Forced Off" as s3
-  state "Forced On" as s4
-  [*] --> s1
-  s1 --> s2 : holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark
-  s1 --> s3 : forced.Off
-  s2 --> s1 : holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.san_silvester.Day, holiday.san_silvester.Eve, presence.On, sun.brightness.DeepDark
-  s2 --> s4 : forced.On
-  s3 --> s1 : forced.Not, forced.On
-  s3 --> s2 : forced.Not, forced.On, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, presence.On, sun.brightness.Bright, sun.brightness.Dark
-  s4 --> s1 : forced.Not, forced.Off, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.epiphany.Over, holiday.san_silvester.Day, holiday.san_silvester.Eve, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
-  s4 --> s2 : forced.Not, forced.Off, presence.Off
-```
-
-- On during a holiday's Eve or Day; in the Christmas season
-  (`holiday.christmas.Time`) also when someone is at home and it is very
-  dark.
-- Off, outside a holiday's Eve and Day, when nobody is at home or it isn't
-  very dark, and when every holiday is `Over`.
-- Both forced states unlock on most events once the natural state agrees.
-
----
-
-## Socket — Energy Guard
-
-**Type:** `socket.energy_guard` (`home.appliance.socket.energy_guard.Appliance`)
+`home.appliance.socket.energy_guard.Appliance`
 
 A socket for a power-hungry appliance, such as a washing machine or a
-dishwasher, that can be switched off to shed load. It starts On. When the
-house's consumption is high and the guard is enabled, it becomes
-Detachable; if the consumption stays high for long, it switches Off, and
-back On once the consumption is low again.
+dishwasher, that can be switched off to shed load. When the house's
+consumption is high and the guard is enabled, it becomes Detachable; if
+the consumption stays high for long, it switches Off, and back On once the
+consumption is low again.
 
-### Events
+- On → Detachable needs both `enable.On` and `power.consumption.High`.
+- Detachable → On when the consumption drops (`Low`, `No`) or the
+  guard is disabled (`enable.Off`); → Off on
+  `power.consumption.duration.Long`.
+- Forced On also unlocks on `enable`.
+
+Default state: **On**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -421,8 +367,6 @@ back On once the consumption is low again.
 | `power.consumption` | `home.event.power.consumption.Event` | `No`, `Low`, `High` |
 | `power.consumption.duration` | `home.event.power.consumption.duration.Event` | `Short`, `Long` |
 | `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
-
-### States
 
 <!-- homectl graph type socket.energy_guard -o mermaid -->
 ```mermaid
@@ -449,23 +393,106 @@ stateDiagram-v2
   s5 --> s4 : forced.Not, forced.Off
 ```
 
-- On → Detachable needs both `enable.On` and `power.consumption.High`.
-- Detachable → On when the consumption drops (`Low`, `No`) or the guard is
-  disabled (`enable.Off`); → Off on `power.consumption.duration.Long`.
-- Forced On also unlocks on `enable`.
+Its behave scenarios: [socket_energy_guard.feature](https://automate-home.readthedocs.io/en/latest/features/features.socket_energy_guard.feature-file.html).
 
 ---
 
-## Sprinkler
+## socket.presence
 
-**Type:** `sprinkler` (`home.appliance.sprinkler.Appliance`)
+`home.appliance.socket.presence.Appliance`
+
+A socket that only the user switches on, and that cuts the power when
+everybody leaves, so nothing runs in an empty house.
+
+Default state: **Off**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
+
+<!-- homectl graph type socket.presence -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "Off" as s1
+  state "Forced On" as s2
+  [*] --> s1
+  s1 --> s2 : forced.On
+  s2 --> s1 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [socket_presence.feature](https://automate-home.readthedocs.io/en/latest/features/features.socket_presence.feature-file.html).
+
+---
+
+## socket.presence.christmas
+
+`home.appliance.socket.presence.christmas.Appliance`
+
+A socket for Christmas lights. It is on during the holidays (Christmas,
+New Year's Eve, Epiphany) and, in the Christmas season, in the dark
+evenings when someone is at home. It turns off when the holidays are
+over, in daylight, or when the house is empty outside a holiday.
+
+- On during a holiday's Eve or Day; in the Christmas season
+  (`holiday.christmas.Time`) also when someone is at home and it is very
+  dark.
+- Off, outside a holiday's Eve and Day, when nobody is at home or it isn't
+  very dark, and when every holiday is `Over`.
+- Both forced states unlock on most events once the natural state agrees.
+
+Default state: **On**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `holiday.christmas` | `home.event.holiday.christmas.Event` | `Day`, `Eve`, `Time`, `Over` |
+| `holiday.epiphany` | `home.event.holiday.epiphany.Event` | `Day`, `Eve`, `Over` |
+| `holiday.san_silvester` | `home.event.holiday.san_silvester.Event` | `Day`, `Eve`, `Over` |
+| `presence` | `home.event.presence.Event` | `On`, `Off` |
+| `sun.brightness` | `home.event.sun.brightness.Event` | `Bright`, `Dark`, `DeepDark` |
+| `forced` | `home.appliance.socket.event.forced.Event` | `On`, `Off`, `Not` |
+
+<!-- homectl graph type socket.presence.christmas -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "On" as s1
+  state "Off" as s2
+  state "Forced Off" as s3
+  state "Forced On" as s4
+  [*] --> s1
+  s1 --> s2 : holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark
+  s1 --> s3 : forced.Off
+  s2 --> s1 : holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.san_silvester.Day, holiday.san_silvester.Eve, presence.On, sun.brightness.DeepDark
+  s2 --> s4 : forced.On
+  s3 --> s1 : forced.Not, forced.On
+  s3 --> s2 : forced.Not, forced.On, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Over, holiday.san_silvester.Over, presence.Off, presence.On, sun.brightness.Bright, sun.brightness.Dark
+  s4 --> s1 : forced.Not, forced.Off, holiday.christmas.Day, holiday.christmas.Eve, holiday.christmas.Over, holiday.christmas.Time, holiday.epiphany.Day, holiday.epiphany.Eve, holiday.epiphany.Over, holiday.san_silvester.Day, holiday.san_silvester.Eve, holiday.san_silvester.Over, presence.Off, sun.brightness.Bright, sun.brightness.Dark, sun.brightness.DeepDark
+  s4 --> s2 : forced.Not, forced.Off, presence.Off
+```
+
+Its behave scenarios: [socket_presence_christmas.feature](https://automate-home.readthedocs.io/en/latest/features/features.socket_presence_christmas.feature-file.html).
+
+---
+
+## sprinkler
+
+`home.appliance.sprinkler.Appliance`
 
 A garden sprinkler that waters from sunset to sunrise, when enabled. It
 waters less (Partially On) when it has rained recently or rain is
 forecast, and it stops when it rains. The user can force either mode, or
 force it off.
 
-### Events
+- Off → On or Partially On at `sun.phase.Sunset`, if it is enabled and
+  not raining: Partially On if `rain.in_the_past.On` or
+  `rain.forecast.On`.
+- On and Partially On → Off at sunrise, on `enable.Off`, or when it rains
+  (`rain.Gentle`).
+- Every forced state ends at sunrise.
+- On and Forced On water for `duration`, Partially On and Forced
+  Partially On for `partially_on.duration`.
+
+Default state: **Off**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -475,8 +502,6 @@ force it off.
 | `rain.in_the_past` | `home.event.rain.in_the_past.Event` | `On`, `Off` |
 | `sun.phase` | `home.event.sun.phase.Event` | `Sunset`, `Sunrise` |
 | `forced` | `home.appliance.sprinkler.event.forced.Event` | `On`, `PartiallyOn`, `Off`, `Not` |
-
-### States
 
 <!-- homectl graph type sprinkler -o mermaid -->
 ```mermaid
@@ -512,31 +537,30 @@ stateDiagram-v2
   s6 --> s5 : forced.Not, forced.Off
 ```
 
-- Off → On or Partially On at `sun.phase.Sunset`, if it is enabled and not
-  raining: Partially On if `rain.in_the_past.On` or `rain.forecast.On`.
-- On and Partially On → Off at sunrise, on `enable.Off`, or when it rains
-  (`rain.Gentle`).
-- Every forced state ends at sunrise.
+Its behave scenarios: [sprinkler.feature](https://automate-home.readthedocs.io/en/latest/features/features.sprinkler.feature-file.html).
 
 ---
 
-## Curtain — Indoor Blackout
+## curtain.indoor.blackout
 
-**Type:** `curtain.indoor.blackout` (`home.appliance.curtain.indoor.blackout.Appliance`)
+`home.appliance.curtain.indoor.blackout.Appliance`
 
 A blackout curtain for a bedroom. It closes at civil sunset or when the
 occupant falls asleep, and opens at civil sunrise once the occupant is
 awake or sleepy.
 
-### Events
+- Closed → Opened at `sun.twilight.civil.Sunrise` unless the occupant is
+  asleep, or on `sleepiness.Awake` or `Sleepy` after sunrise.
+- The forced states unlock when the natural state agrees: Forced Opened at
+  sunrise or on waking up, Forced Closed at sunset or on falling asleep.
+
+Default state: **Opened**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `sleepiness` | `home.event.sleepiness.Event` | `Asleep`, `Awake`, `Sleepy` |
 | `sun.twilight.civil` | `home.event.sun.twilight.civil.Event` | `Sunset`, `Sunrise` |
 | `forced` | `home.appliance.curtain.event.forced.Event` | `Opened`, `Closed`, `Not` |
-
-### States
 
 <!-- homectl graph type curtain.indoor.blackout -o mermaid -->
 ```mermaid
@@ -556,23 +580,27 @@ stateDiagram-v2
   s4 --> s2 : forced.Closed, forced.Not
 ```
 
-- Closed → Opened at `sun.twilight.civil.Sunrise` unless the occupant is
-  asleep, or on `sleepiness.Awake` or `Sleepy` after sunrise.
-- The forced states unlock when the natural state agrees: Forced Opened at
-  sunrise or on waking up, Forced Closed at sunset or on falling asleep.
+Its behave scenarios: [curtain_indoor_blackout.feature](https://automate-home.readthedocs.io/en/latest/features/features.curtain_indoor_blackout.feature-file.html).
 
 ---
 
-## Curtain — Outdoor
+## curtain.outdoor
 
-**Type:** `curtain.outdoor` (`home.appliance.curtain.outdoor.Appliance`)
+`home.appliance.curtain.outdoor.Appliance`
 
 An outdoor curtain that shades a window and protects itself from the
 wind. It closes when the bright sun hits the window, and at civil sunset.
 It opens at civil sunrise, when the sun leaves the window, when it gets
 dark, and always when the wind is strong.
 
-### Events
+- Bright sun closes it only while the sun hits the window
+  (`sun.hit.Sunhit`), and the other way round.
+- It closes only while the wind is weak: `wind.Weak` closes it if a
+  reason to close is already there.
+- Darkness and `sun.hit.Sunleft` open it only before civil sunset.
+- Both forced states unlock on most events once the natural state agrees.
+
+Default state: **Opened**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -581,8 +609,6 @@ dark, and always when the wind is strong.
 | `sun.twilight.civil` | `home.event.sun.twilight.civil.Event` | `Sunset`, `Sunrise` |
 | `wind` | `home.event.wind.Event` | `Strong`, `Weak` |
 | `forced` | `home.appliance.curtain.event.forced.Event` | `Opened`, `Closed`, `Not` |
-
-### States
 
 <!-- homectl graph type curtain.outdoor -o mermaid -->
 ```mermaid
@@ -602,24 +628,27 @@ stateDiagram-v2
   s4 --> s2 : forced.Closed, forced.Not
 ```
 
-- Bright sun closes it only while the sun hits the window
-  (`sun.hit.Sunhit`), and the other way round.
-- It closes only while the wind is weak: `wind.Weak` closes it if a reason
-  to close is already there.
-- Darkness and `sun.hit.Sunleft` open it only before civil sunset.
-- Both forced states unlock on most events once the natural state agrees.
+Its behave scenarios: [curtain_outdoor.feature](https://automate-home.readthedocs.io/en/latest/features/features.curtain_outdoor.feature-file.html).
 
 ---
 
-## Curtain — Outdoor Bedroom
+## curtain.outdoor.bedroom
 
-**Type:** `curtain.outdoor.bedroom` (`home.appliance.curtain.outdoor.bedroom.Appliance`)
+`home.appliance.curtain.outdoor.bedroom.Appliance`
 
 An outdoor curtain for a bedroom window. It behaves as the outdoor
-curtain, and it also closes when the occupant falls asleep and opens when
-they wake up. Strong wind always opens it.
+curtain ([curtain.outdoor](#curtainoutdoor)), and it also
+closes when the occupant falls asleep and opens when they wake up. Strong
+wind always opens it.
 
-### Events
+- `sleepiness.Awake` opens it, unless it is after sunset or the bright
+  sun hits the window.
+- While the occupant is asleep, darkness and `sun.hit.Sunleft` don't open
+  it.
+- Both forced states unlock on most events, sleepiness included, once the
+  natural state agrees.
+
+Default state: **Opened**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -629,8 +658,6 @@ they wake up. Strong wind always opens it.
 | `sun.twilight.civil` | `home.event.sun.twilight.civil.Event` | `Sunset`, `Sunrise` |
 | `wind` | `home.event.wind.Event` | `Strong`, `Weak` |
 | `forced` | `home.appliance.curtain.event.forced.Event` | `Opened`, `Closed`, `Not` |
-
-### States
 
 <!-- homectl graph type curtain.outdoor.bedroom -o mermaid -->
 ```mermaid
@@ -650,33 +677,30 @@ stateDiagram-v2
   s4 --> s2 : forced.Closed, forced.Not
 ```
 
-- `sleepiness.Awake` opens it, unless it is after sunset or the bright sun
-  hits the window.
-- While the occupant is asleep, darkness and `sun.hit.Sunleft` don't open
-  it.
-- Both forced states unlock on most events, sleepiness included, once the
-  natural state agrees.
+Its behave scenarios: [curtain_outdoor_bedroom.feature](https://automate-home.readthedocs.io/en/latest/features/features.curtain_outdoor_bedroom.feature-file.html).
 
 ---
 
-## Thermostat — Presence
+## thermostat.presence
 
-**Type:** `thermostat.presence` (`home.appliance.thermostat.presence.Appliance`)
+`home.appliance.thermostat.presence.Appliance`
 
-A thermostat driven by a command and by presence. It starts Keeping: it
-holds the keep setpoint, e.g. as a frost guard. `clima.command` chooses
-Off, Keeping or On, and On applies only while someone is at home. The
-user can force On, Off or Keeping.
+A thermostat driven by a command and by presence. `clima.command`
+chooses Off, Keeping or On, and On applies only while someone is at home.
+The user can force On, Off or Keeping.
 
-### Events
+- On needs both `clima.command.On` and `presence.On`; with the command
+  On and nobody at home, it is Keeping.
+- Keeping and Forced Keeping hold `keep.setpoint` (e.g. a frost guard),
+  the other states `setpoint`.
+
+Default state: **Keeping**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `clima.command` | `home.event.clima.command.Event` | `On`, `Off`, `Keep` |
 | `presence` | `home.event.presence.Event` | `On`, `Off` |
 | `forced` | `home.appliance.thermostat.presence.event.forced.Event` | `Off`, `On`, `Keep`, `Not` |
-
-### States
 
 <!-- homectl graph type thermostat.presence -o mermaid -->
 ```mermaid
@@ -717,34 +741,61 @@ stateDiagram-v2
   s6 --> s5 : forced.Not
 ```
 
-- On needs both `clima.command.On` and `presence.On`; with the command On
-  and nobody at home, it is Keeping.
+Its behave scenarios: [thermostat_presence.feature](https://automate-home.readthedocs.io/en/latest/features/features.thermostat_presence.feature-file.html).
 
 ---
 
-## Sound Player
+## sound.player
 
-**Type:** `sound.player` (`home.appliance.sound.player.Appliance`)
+`home.appliance.sound.player.Appliance`
 
 A music player that follows the household's sleep. When the occupant
-wakes up (`sleepiness.Awake`) it fades in, and when they fall asleep while
-it plays, it fades out; `elapsed.On` ends each fade. Each fade plays a
-percentage (`volume_scale`) of its own volume, so a fade's steps are
-percentages and its full volume is set once per player. The user can
+wakes up (`sleepiness.Awake`) it fades in, and when they fall asleep
+while it plays, it fades out; `elapsed.On` ends each fade. The user can
 force a playlist at a fixed volume (Forced On), a playlist that follows
 the time of day (Forced Circadian Rhythm), or silence (Forced Off, which
-also skips the morning's fade in). Forced on while the occupant is sleepy,
-it plays at the sleepy volume instead (Sleepy Forced On).
+also skips the morning's fade in). Forced on while the occupant is
+sleepy, it plays at the sleepy volume instead (Sleepy Forced On).
 
 A player can instead **greet** whoever gets up. While `greeting.On` (set
-per player and per morning by the configuration), `Awake` doesn't start a
-fade in: the player enters Greeting once someone is up (`presence.On`) and
-it hasn't played yet (`elapsed.Off`), whichever arrives last. Greeting
-plays the regular playlist, from `fade_in.volume` up to `volume`. It has
-no end of its own: `greeting.Off`, `forced.Off` or `presence.Off` ends
-it.
+per player and per morning by the configuration), `Awake` doesn't start
+a fade in: the player enters Greeting once someone is up (`presence.On`)
+and it hasn't played yet (`elapsed.Off`), whichever arrives last.
+Greeting has no end of its own: `greeting.Off`, `forced.Off` or
+`presence.Off` ends it.
 
-### Events
+- Off → Fade In on `sleepiness.Awake` only if the fade hasn't run yet
+  (`elapsed.Off`) and `greeting.Off`.
+- `forced.On` goes to Sleepy Forced On if the occupant is sleepy, to
+  Forced On otherwise; `sleepiness.Awake` and `sleepiness.Sleepy` move
+  between the two.
+- Falling asleep (`sleepiness.Asleep`) while it plays starts a Fade Out
+  if someone is at home.
+- Unforcing Forced On, Sleepy Forced On or Forced Circadian Rhythm lands in
+  Off without replaying the kept events, so an `Awake` kept from the
+  morning doesn't restart the fade in. Unforcing Forced Off recomputes the
+  natural state: Off, Fade In or Greeting.
+- Fade In and Greeting ignore `forced.On` and `forced.CircadianRhythm`,
+  because the device echoes its own play as a forced On.
+
+The playlist and the volume each state plays:
+
+- Forced On, Greeting: `playlist` and `volume`; Greeting ramps from
+  `fade_in.volume` to `volume` as `fade_in.volume_scale` goes from 0
+  to 100;
+- Sleepy Forced On: `playlist` and `sleepy_volume`, played at
+  `volume_scale` percent (default 100), to fade it out without losing
+  the sleepy volume;
+- Forced Circadian Rhythm: `volume`, and the playlist of the current
+  `user` (A, B or C) among `forced.circadian_rhythm.playlist_a`,
+  `_b` and `_c`, which a schedule changes during the day;
+- Fade In: `fade_in.playlist` and `fade_in.volume`, played at
+  `fade_in.volume_scale` percent: increasing percentages step the fade
+  up;
+- Fade Out: `fade_out.playlist` and `fade_out.volume`, played at
+  `fade_out.volume_scale` percent: decreasing percentages step it down.
+
+Default state: **Off**.
 
 | Event | Tag | Values |
 |---|---|---|
@@ -753,8 +804,6 @@ it.
 | `presence` | `home.event.presence.Event` | `On`, `Off` |
 | `sleepiness` | `home.event.sleepiness.Event` | `Asleep`, `Awake`, `Sleepy` |
 | `forced` | `home.appliance.sound.player.event.forced.Event` | `On`, `Off`, `CircadianRhythm`, `Not` |
-
-### States
 
 <!-- homectl graph type sound.player -o mermaid -->
 ```mermaid
@@ -796,64 +845,25 @@ stateDiagram-v2
   s8 --> s1 : elapsed.On, presence.Off
 ```
 
-- Off → Fade In on `sleepiness.Awake` only if the fade hasn't run yet
-  (`elapsed.Off`) and `greeting.Off`.
-- `forced.On` goes to Sleepy Forced On if the occupant is sleepy, to Forced
-  On otherwise; `sleepiness.Awake` and `sleepiness.Sleepy` move between the
-  two.
-- Falling asleep (`sleepiness.Asleep`) while it plays starts a Fade Out if
-  someone is at home.
-- Unforcing Forced On, Sleepy Forced On or Forced Circadian Rhythm lands in
-  Off without replaying the kept events, so an `Awake` kept from the
-  morning doesn't restart the fade in. Unforcing Forced Off recomputes the
-  natural state: Off, Fade In or Greeting.
-- Fade In and Greeting ignore `forced.On` and `forced.CircadianRhythm`,
-  because the device echoes its own play as a forced On.
+Its behave scenarios: [sound_player.feature](https://automate-home.readthedocs.io/en/latest/features/features.sound_player.feature-file.html).
 
 ---
 
-## Sensor — Motion
+## sensor.alarm
 
-**Type:** `sensor.motion` (`home.appliance.sensor.motion.Appliance`)
-
-Follows a motion detector: Spotted or Missed.
-
-### Events
-
-| Event | Tag | Values |
-|---|---|---|
-| `motion` | `home.event.motion.Event` | `Spotted`, `Missed` |
-
-### States
-
-<!-- homectl graph type sensor.motion -o mermaid -->
-```mermaid
-stateDiagram-v2
-  state "Missed" as s1
-  state "Spotted" as s2
-  [*] --> s1
-  s1 --> s2 : motion.Spotted
-  s2 --> s1 : motion.Missed
-```
-
----
-
-## Sensor — Alarm
-
-**Type:** `sensor.alarm` (`home.appliance.sensor.alarm.Appliance`)
+`home.appliance.sensor.alarm.Appliance`
 
 Follows an alarm zone: Armed when it is armed, Triggered when a sensor
 fires while it is armed. When the sensor stops, it goes back to Armed, or
-to Unarmed if the alarm was unarmed in the meantime.
+to Unarmed if the alarm was unarmed in the meantime. Arming while a sensor
+is already firing goes straight to Triggered.
 
-### Events
+Default state: **Unarmed**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `alarm.armed` | `home.event.alarm.armed.Event` | `On`, `Off` |
 | `alarm.triggered` | `home.event.alarm.triggered.Event` | `On`, `Off` |
-
-### States
 
 <!-- homectl graph type sensor.alarm -o mermaid -->
 ```mermaid
@@ -870,24 +880,46 @@ stateDiagram-v2
   s3 --> s2 : alarm.triggered.Off
 ```
 
-- Arming while a sensor is already firing goes straight to Triggered.
+Its behave scenarios: [sensor_alarm.feature](https://automate-home.readthedocs.io/en/latest/features/features.sensor_alarm.feature-file.html).
 
 ---
 
-## Sensor — Rainmeter
+## sensor.motion
 
-**Type:** `sensor.rainmeter` (`home.appliance.sensor.rainmeter.Appliance`)
+`home.appliance.sensor.motion.Appliance`
 
-Whether it is raining now. The sprinklers react to the same `rain`
-event.
+Follows a motion detector: Spotted or Missed.
 
-### Events
+Default state: **Missed**.
+
+| Event | Tag | Values |
+|---|---|---|
+| `motion` | `home.event.motion.Event` | `Spotted`, `Missed` |
+
+<!-- homectl graph type sensor.motion -o mermaid -->
+```mermaid
+stateDiagram-v2
+  state "Missed" as s1
+  state "Spotted" as s2
+  [*] --> s1
+  s1 --> s2 : motion.Spotted
+  s2 --> s1 : motion.Missed
+```
+
+---
+
+## sensor.rainmeter
+
+`home.appliance.sensor.rainmeter.Appliance`
+
+Whether it is raining now: Gentle raining or Not raining. The sprinklers
+react to the same `rain` event.
+
+Default state: **Not raining**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `rain` | `home.event.rain.Event` | `No`, `Mist`, `Gentle`, `Heavy`, `Storm` |
-
-### States
 
 <!-- homectl graph type sensor.rainmeter -o mermaid -->
 ```mermaid
@@ -901,20 +933,19 @@ stateDiagram-v2
 
 ---
 
-## Sensor — Scene
+## sensor.scene
 
-**Type:** `sensor.scene` (`home.appliance.sensor.scene.Appliance`)
+`home.appliance.sensor.scene.Appliance`
 
-Follows a scene: Triggered when it is activated, Untriggered when it is
-deactivated.
+A scene button: Triggered when it is pressed, Untriggered a few seconds
+later or when the scene ends. A scene usually starts on the change from
+Untriggered to Triggered.
 
-### Events
+Default state: **Untriggered**.
 
 | Event | Tag | Values |
 |---|---|---|
 | `scene` | `home.event.scene.Event` | `Triggered`, `Untriggered` |
-
-### States
 
 <!-- homectl graph type sensor.scene -o mermaid -->
 ```mermaid

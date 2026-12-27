@@ -385,10 +385,10 @@ the same edge twice is drawn once, with every value.
 
 ``graph type NAME`` draws an appliance type's states instead, from its
 contract: the transitions observed between them, the events between two
-states on one arrow. It reads no configuration. The appliance pages of
-this documentation draw them when it is built (the ``appliance-states``
-directive, ``docs/source/_ext``); ``APPLIANCES.md`` holds a copy, and a
-test checks that it matches the code:
+states on one arrow. It reads no configuration. The same diagrams are in
+the appliance catalogue, ``APPLIANCES.md``, generated from the types
+(``python -m home.explain.catalogue > APPLIANCES.md``), which the
+:doc:`appliances` page shows:
 
 .. code-block:: text
 
