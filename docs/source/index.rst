@@ -26,5 +26,6 @@ The other projects:
    appliances
    homectl
    web_ui
+   home_assistant
    reference
    api
