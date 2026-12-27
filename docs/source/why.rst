@@ -101,8 +101,8 @@ Customising on the fly
 
 A behaviour written by someone else rarely fits every day of every home.
 automate-home gives two ways to bend it, from the web UI, without touching
-the configuration. Both come for free: they are part of every appliance
-type, so wiring an appliance is all it takes to have them.
+the configuration. Both come for free: they are built into the appliance
+types, so wiring an appliance is all it takes to have them.
 
 **Forcing.** Every appliance that drives a device (lights, sockets,
 curtains, speakers, sprinklers, thermostats) has forced states. A button
