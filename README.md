@@ -320,10 +320,16 @@ section of their own.
 ## homectl
 
 <!-- homectl-start -->
-`homectl` reads a home's configuration and the appliance types **without
-running the home**: no brain, no Redis, no devices. It runs on a laptop or
-in CI, and every answer points to the file and the line it comes from, so
-the next step is an edit, not a search.
+`homectl` is automate-home's command-line tool for the people who write a
+home's configuration. It answers questions about your automations: which
+appliances there are and how they are wired, what an event will do, why an
+appliance did or didn't react, whether the configuration is right. It also
+adds devices and wiring for you, checked before they are written.
+
+It works on the configuration files and the appliance types, **without
+running the home**: no brain, no Redis, no devices are needed, so it runs on
+a laptop or in CI. Every answer points to the file and the line it comes
+from, so the next step is an edit, not a search.
 
 ```shell
 pip install automate-home
