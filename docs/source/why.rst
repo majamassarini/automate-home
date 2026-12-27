@@ -149,6 +149,13 @@ differ. It also depends on taste: one home sends a shuffle command when a
 speaker starts its circadian rhythm, and not when it wakes someone up;
 another has speakers that can't shuffle at all.
 
+Some homes wire only part of what a device can do. The bedroom blackout
+curtains have no sensor that says whether the window is open, so only the
+**up** command is wired to the motor: the automation opens them, and
+closing is left to a person. When the curtain should close, its state
+becomes Closed, and someone closes it by hand. The wall switch still
+reports both up and down, and nothing in the type had to change.
+
 automate-home keeps the two apart. The behaviour lives in the appliance
 types, shared by every home. The wiring is each home's own YAML, in git,
 for example one file per appliance. Changing the wiring never changes a
@@ -166,22 +173,17 @@ Devices that build one behaviour together
 -----------------------------------------
 
 An appliance only knows **what** it should be: "the light should be on",
-"the curtain should be opened". Its performers turn that into protocol
-commands, and protocol messages back into events. So one appliance can be
-built from several devices, even on different protocols, each doing the
-part it can do, and the user sees **one** appliance with one state.
+"the curtain should be opened". Its :doc:`performers <concepts/performer>`
+turn that into protocol commands, and protocol messages back into events.
+So one appliance can be built from several devices, even on different
+protocols, each doing the part it can do, and the user sees **one**
+appliance with one state.
 
-**Example: one light, two protocols.** A LIFX bulb is switched by a KNX
-wall switch. The switch starts the light's circadian rhythm; LIFX commands
-set the bulb's brightness and colour through the day. It is one
-``light.indoor.hue`` appliance.
-
-**Example: a half-automated curtain.** The bedroom blackout curtains follow
-the full ``curtain.indoor.blackout`` behaviour, but only the **up** command
-is wired to the motor. There is no sensor that says whether the window is
-open, so closing the curtain is left to a person: the wall switch still
-reports both up and down, and the appliance keeps track of either, but the
-automation only ever opens it. Nothing in the type had to change.
+**Example: one light, two protocols.** A LIFX bulb is powered by a KNX
+switch actuator. KNX switches it on and off, from the wall switch or from
+the automation; LIFX sets its brightness and colour through the day,
+following the circadian rhythm. It is one ``light.indoor.hue`` appliance,
+with one state.
 
 .. _for-free:
 
