@@ -25,15 +25,7 @@ leaving it alone.
 The brain also records every event it delivers: where it came from, what
 it did to the appliance (it changed the state, stored a value, was ignored
 or disabled), and what caused it, across appliances and timers. The web UI
-turns that into answers:
-
-- **Why:** the chain of causes behind a change, and everything the change
-  caused in turn;
-- **the appliance page:** what can happen next from the current state, who
-  sends each event and when it's due, and which events nothing sends; its
-  **Inputs** and **Outputs** list every protocol trigger and command, with
-  their addresses, straight from the configuration that drives it;
-- **What's next:** the timers armed and the scheduled runs, live.
+turns that into answers (see :ref:`for-free`).
 
 **Example.** The outdoor curtain went up. Its Why page shows the event that
 moved it from Closed to Opened: ``wind.Strong``, sent by the wind sensor,
@@ -170,21 +162,28 @@ open, so closing the curtain is left to a person: the wall switch still
 reports both up and down, and the appliance keeps track of either, but the
 automation only ever opens it. Nothing in the type had to change.
 
-The same UI and dashboards for every behaviour
-----------------------------------------------
+.. _for-free:
 
-The web UI and the Grafana boards come from the wiring, with no effort:
+What you get for free
+---------------------
 
-- each appliance gets its page in the web UI, built from its live state
-  and its configuration: its states, what can happen next, its inputs and
-  outputs, its history;
-- each appliance's state is exported to Prometheus by name, so the Grafana
-  boards show every appliance of a type, and the time it spent in each
-  state, as soon as it's in the configuration.
+Once an appliance is in the configuration, all of this comes with it, with
+no configuration of its own:
+
+- **Why:** the chain of causes behind a change, and everything the change
+  caused in turn;
+- **the appliance page:** what can happen next from the current state, who
+  sends each event and when it's due, and which events nothing sends; its
+  **Inputs** and **Outputs** list every protocol trigger and command, with
+  their addresses, straight from the configuration that drives it;
+- **What's next:** the timers armed and the scheduled runs, live.
+- **Grafana:** each appliance's state is exported to Prometheus by name,
+  so the boards show every appliance of a type, and the time it spent in
+  each state.
 
 There is nothing to design per appliance, and once you have learnt to read
-one page or one board, you can read them all: every behaviour is shown
-the same way.
+one page or one board, you can read them all: every behaviour is shown the
+same way.
 
 Who it is for
 -------------
