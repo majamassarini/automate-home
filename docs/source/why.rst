@@ -100,23 +100,30 @@ Customising on the fly
 ----------------------
 
 A behaviour written by someone else rarely fits every day of every home.
-automate-home gives two ways to bend it, from the web UI, without touching
-the configuration. Both come for free: they are built into the appliance
+automate-home gives two ways to bend it, without touching the
+configuration. Both come for free: they are built into the appliance
 types, so wiring an appliance is all it takes to have them.
 
-**Forcing.** Every appliance that drives a device (lights, sockets,
-curtains, speakers, sprinklers, thermostats) has forced states. A button
-press, or a tap in the web UI, moves it to Forced On or Forced Off (Forced
-Opened or Forced Closed for a curtain), and sensors and schedules leave it
-there, unless its type says otherwise. Someone switches the hall light on
-from the wall button because they are coming back in a minute: the light
-goes to Forced On, and stays on while the presence sensor sees people come
-and go.
+**Forcing, from the house itself.** Every appliance that drives a device
+(lights, sockets, curtains, speakers, sprinklers, thermostats) has forced
+states, and you reach them by simply using the house: a wall button, a
+switch, the device's own app. Pressing stop on a speaker, or in its app,
+moves it to Forced Off; a curtain's switch moves it to Forced Opened or
+Forced Closed. Sensors and schedules leave it there, unless its type says
+otherwise. No web page to open, no special gesture: people just do what
+they always did, and the automation steps aside. This is one of the biggest
+benefits of automate-home.
 
-**Disabling an event.** Any event any appliance reacts to can be disabled,
-and enabled again, from its page in the web UI. A disabled event still
-arrives and is recorded, but the appliance ignores it. The appliance keeps
-the last value it had, and that value can be set from the web UI too.
+**Example.** Someone switches the hall light on from the wall button,
+because they are coming back in a minute. The light goes to Forced On, and
+stays on while the presence sensor sees people come and go. The web UI can
+force an appliance too, but nobody needs it.
+
+**Disabling an event, from the web UI.** Any event any appliance reacts to
+can be disabled, and enabled again, from its page in the web UI. A disabled
+event still arrives and is recorded, but the appliance ignores it. The
+appliance keeps the last value it had, and that value can be set from the
+web UI too.
 
 **Example: holidays.** The bedroom blackout curtains open when the
 occupant wakes up (``sleepiness.Awake``), sent by the wake-up schedules.
