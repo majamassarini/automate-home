@@ -6,6 +6,14 @@
 
 Yet another home automation (iot) project because a **smart light is more than just on or off**.
 
+**[Documentation](https://automate-home.readthedocs.io/en/latest/)** ·
+**[Installation](#installation)** · **[homectl](#homectl)** ·
+**[License](#license)**: AGPL-3.0, or a commercial license
+
+```shell
+pip install automate-home automate-ws
+```
+
 <!-- why-start -->
 ## Why automate-home
 <!-- why-title-end -->
