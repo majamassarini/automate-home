@@ -4,7 +4,8 @@
 [![codecov](https://codecov.io/gh/majamassarini/automate-home/branch/main/graph/badge.svg)](https://codecov.io/gh/majamassarini/automate-home)
 [![Documentation Status](https://readthedocs.org/projects/automate-home/badge/?version=latest)](https://automate-home.readthedocs.io/en/latest/?badge=latest)
 
-Yet another home automation (iot) project because a **smart light is more than just on or off**.
+Home automations that everyone in the house can understand, because a
+**smart light is more than just on or off**.
 
 **[Documentation](https://automate-home.readthedocs.io/en/latest/)** ·
 **[Installation](#installation)** · **[homectl](#homectl)** ·
@@ -220,8 +221,8 @@ nothing more to set up:
   straight from the configuration that drives it;
 - **What's next:** the timers armed and the scheduled runs, live;
 - **metrics:** each appliance's state is exported to Prometheus by name,
-  ready for a Grafana board that shows every appliance of a type, and the
-  time each spent in each state;
+  and its readings as values, so a Grafana board can show every appliance
+  of a type, and how long each spent in each state;
 - **forcing and disabling events** (see [Customising on the fly](#customising-on-the-fly)).
 
 The pages come from the web UI,
@@ -307,19 +308,28 @@ pip install automate-knx-plugin automate-sonos-plugin  # the plugins you need
 | [automate-sonos-plugin](https://github.com/majamassarini/automate-sonos-plugin) | Sonos players |
 | [automate-home-assistant-plugin](https://github.com/majamassarini/automate-home-assistant-plugin) | whatever Home Assistant reaches |
 
-Then run the brain, the web UI and, for Grafana, the
+The brain and the web UI talk through a [Redis](https://redis.io) server,
+so start one first. Then run them, and for Grafana the
 [exporter](https://github.com/majamassarini/automate-prometheus-exporter),
 all with the same `configuration.ini`:
 
 ```shell
-python -m home --configuration-file configuration.ini   # the brain
-python -m ws --configuration-file configuration.ini     # the web UI
+python -m home --configuration-file configuration.ini                 # the brain
+python -m ws --configuration-file configuration.ini                   # the web UI
+python -m prometheus_exporter --configuration-file configuration.ini  # optional
 ```
 
-They share a Redis. [`home/example.ini`](home/example.ini) is a starting
-`configuration.ini`: its `[project]` section names the directory of your
-configuration, and Redis's address; each plugin and the web UI have a
-section of their own.
+[`home/example.ini`](home/example.ini) is a starting `configuration.ini`.
+Its `[project]` section says where your configuration is and where Redis
+is; each plugin, the web UI and the exporter have a section of their own,
+and a plugin is used only when its section is there.
+
+Your configuration describes your appliances and how they are wired to
+your devices. To write it, start from the
+[concepts](https://automate-home.readthedocs.io/en/latest/concepts.html) and
+[CONFIGURATION_FORMAT.md](CONFIGURATION_FORMAT.md); `homectl` can create
+appliances and their wiring for you. A starter project to copy is on its way
+([homino#214](https://github.com/majamassarini/homino/issues/214)).
 
 ## homectl
 
@@ -403,14 +413,14 @@ homectl get appliances -o json | jq '.[].name'      # -o table, yaml, json or na
 ```
 <!-- homectl-end -->
 
-The [homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html) has every command, with examples, and
-each command's options.
+The [homectl documentation](https://automate-home.readthedocs.io/en/latest/homectl.html)
+has every command, with examples, and each command's options.
 
 ## Documentation
 
-Start with the [documentation](https://automate-home.readthedocs.io/en/latest/). It explains the ideas behind
-automate-home, describes every appliance type, and shows how to use
-homectl, the web UI and Home Assistant.
+Start with the [documentation](https://automate-home.readthedocs.io/en/latest/).
+It explains the ideas behind automate-home, describes every appliance
+type, and shows how to use homectl, the web UI and Home Assistant.
 
 Some references live next to the code, so they change with it:
 
@@ -441,17 +451,3 @@ source code.
 It is also available under a **commercial license**, for those who can't
 meet the AGPL's terms: contact the maintainer, Maja Massarini, through a
 GitHub issue.
-
-The project follows the [REUSE](https://reuse.software) specification: every
-source file starts with
-
-```python
-# SPDX-FileCopyrightText: 2026 Maja Massarini
-# SPDX-License-Identifier: AGPL-3.0-only
-#
-# automate-home: a python3 library to automate (home) devices
-```
-
-where the year is the one the file was created in. `REUSE.toml` covers the
-files that can't carry a header (images, generated docs). `reuse lint`, and a
-check that new files carry the year they were added, run in pre-commit and CI.
