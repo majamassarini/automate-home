@@ -19,10 +19,21 @@ from home.scheduler.trigger.sun import sunrise
 
 class Trigger(sunrise.Trigger):
     """
-    A *Trigger* triggered when starts the *morning civil twilight*
+    Delivers ``notify more events``, then ``sun.phase.Event.Sunrise`` and
+    ``sun.twilight.civil.Event.Sunrise``, when the morning civil twilight
+    starts at the given ``latitude``, ``longitude`` and ``elevation`` (in
+    metres).
 
-    When triggered will notify a **home.event.sun.twilight.civil.Event.Sunrise** plus
-    other given *events*.
+    Example::
+
+        kind: schedule
+        name: "dawn"
+        type: sun.twilight.civil.sunrise
+        for groups: ["curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
     """
 
     def __init__(

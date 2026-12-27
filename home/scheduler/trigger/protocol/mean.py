@@ -96,8 +96,24 @@ class Comparison(Trigger):
 
 class GreaterThan(Comparison):
     """
-    A **Scheduler Trigger** triggered when collected **Protocol Trigger**
-    values in a time base are greater than given hit value.
+    Keeps the mean of the last ``num of samples`` values read by the protocol
+    triggers of ``when triggered performers``. While the mean is greater than
+    ``hit value``, it delivers ``notify more events`` at each new reading, and
+    every ``timeout seconds`` even when the sensor is silent. A mean of many
+    samples keeps a passing cloud or a gust from moving the curtains.
+
+    Example::
+
+        kind: schedule
+        name: "bright sun (slowly changing)"
+        type: protocol.mean.GreaterThan
+        for groups: ["curtain commands"]
+        notify more events:
+          - !home.event.sun.brightness.Event.Bright
+        when triggered performers: "luxmeter"
+        num of samples: 250
+        hit value: 40000
+        timeout seconds: 60
 
     >>> import sys
     >>> import home
@@ -159,8 +175,24 @@ class GreaterThan(Comparison):
 
 class LesserThan(Comparison):
     """
-    A **Scheduler Trigger** triggered when collected **Protocol Trigger**
-    values in a time base are lesser than given hit value.
+    Keeps the mean of the last ``num of samples`` values read by the protocol
+    triggers of ``when triggered performers``. While the mean is lesser than
+    ``hit value``, it delivers ``notify more events`` at each new reading, and
+    every ``timeout seconds`` even when the sensor is silent. A mean of many
+    samples keeps a passing cloud or a gust from moving the curtains.
+
+    Example::
+
+        kind: schedule
+        name: "weak wind (slowly changing)"
+        type: protocol.mean.LesserThan
+        for groups: ["curtain commands"]
+        notify more events:
+          - !home.event.wind.Event.Weak
+        when triggered performers: "anemometer"
+        num of samples: 250
+        hit value: 1
+        timeout seconds: 60
 
     >>> import sys
     >>> import home
@@ -222,8 +254,26 @@ class LesserThan(Comparison):
 
 class InBetween(Trigger):
     """
-    A **Scheduler Trigger** triggered when collected **Protocol Trigger**
-    values in a time base are lesser than max value and greater than min value.
+    Keeps the mean of the last ``num of samples`` values read by the protocol
+    triggers of ``when triggered performers``. While the mean is between ``min
+    value`` and ``max value``, it delivers ``notify more events`` at each new
+    reading, and every ``timeout seconds`` even when the sensor is silent. A
+    mean of many samples keeps a passing cloud or a gust from moving the
+    curtains.
+
+    Example::
+
+        kind: schedule
+        name: "dark (slowly changing)"
+        type: protocol.mean.InBetween
+        for groups: ["curtain commands"]
+        notify more events:
+          - !home.event.sun.brightness.Event.Dark
+        when triggered performers: "luxmeter"
+        num of samples: 250
+        min value: 10000
+        max value: 20000
+        timeout seconds: 60
 
     >>> import sys
     >>> import home

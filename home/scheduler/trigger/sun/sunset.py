@@ -21,10 +21,19 @@ from home.scheduler.trigger.sun import follow
 
 class Trigger(follow.Trigger, BaseTrigger):
     """
-    A *Trigger* triggered by the **sunset**.
+    Delivers ``notify more events``, then ``sun.phase.Event.Sunset``, at sunset
+    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres).
 
-    When triggered will notify a **home.event.sun.phase.Event.Sunset** plus
-    other given *events*.
+    Example::
+
+        kind: schedule
+        name: "sunset"
+        type: sun.sunset
+        for groups: ["curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
     """
 
     def __init__(

@@ -11,6 +11,22 @@ from home.scheduler.trigger.sun import sunrise
 
 class Trigger(sunrise.Trigger):
     """
+    Delivers ``notify more events``, then ``sun.phase.Event.Sunrise`` and
+    ``sun.twilight.astronomical.Event.Sunrise``, when the morning astronomical
+    twilight starts at the given ``latitude``, ``longitude`` and ``elevation``
+    (in metres).
+
+    Example::
+
+        kind: schedule
+        name: "first light"
+        type: sun.twilight.astronomical.sunrise
+        for groups: ["curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
+
     >>> import datetime
     >>> import pytz
     >>> s = Trigger("sunrise", [], 46.201685, 13.209001, 280)

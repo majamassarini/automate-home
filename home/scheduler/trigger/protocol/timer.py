@@ -14,9 +14,27 @@ from typing import List
 
 class Trigger(Parent, BaseTrigger):
     """
-    Notify protocol trigger events and other events (events) when protocol trigger is triggered.
-    Start another trigger which will be triggered (timeouts_seconds) later
-    with new events (stop_timer_events) to be notified to performers (stop_timer_performers)
+    When one of the protocol triggers of ``when triggered performers`` fires,
+    delivers ``notify more events`` and the protocol trigger's events at once,
+    and arms a timer: ``wait for seconds`` later it delivers ``and notify new
+    events`` to ``to performers``. The timer can't be reset: every firing arms
+    another one. Here a scene button closes a curtain and, three seconds later,
+    ends the scene.
+
+    Example::
+
+        kind: schedule
+        name: "study mood for the curtain"
+        type: protocol.timer
+        for groups: ["study curtain commands"]
+        notify more events:
+          - !home.appliance.curtain.event.forced.Event.Closed
+        when triggered performers: "study mood button"
+        wait for seconds: 3
+        and notify new events:
+          - !home.event.scene.Event.Untriggered
+        to performers: "study mood button"
+
     >>> import home
     >>> class PT(home.protocol.Trigger):
     ...     def is_triggered(self):

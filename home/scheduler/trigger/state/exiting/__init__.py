@@ -16,9 +16,19 @@ from home.scheduler.delivery import When
 
 class Trigger(Parent):
     """
-    A scheduler trigger that fires when the appliance *exits* the
-    specified state (i.e. the state changes and the old state matched
-    the configured state value).
+    Delivers ``notify events`` when the appliance it reaches leaves the state
+    ``when appliance state is no more``. Here a player that stops greeting, for
+    whatever reason, records that the greeting is over.
+
+    Example::
+
+        kind: schedule
+        name: "greeting over"
+        type: state.exiting
+        for groups: ["greeting players"]
+        notify events:
+          - !home.event.elapsed.Event.On
+        when appliance state is no more: "Greeting"
     """
 
     WHEN = When.EXITING

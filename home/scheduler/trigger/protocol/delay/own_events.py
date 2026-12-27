@@ -16,19 +16,22 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(Parent):
     """
-    A scheduler trigger that fires *timeout_seconds* after its protocol
-    trigger is activated and delivers **only its own events**.
+    Delivers ``notify events``, and only those, ``and timeout expires`` seconds
+    after one of the protocol triggers of ``when triggered performers`` fires;
+    firing again restarts the timer. Use it for a delayed action that changes
+    what the protocol trigger did, such as switching off, one hour later, a
+    player a button forced on.
 
-    It works like :py:class:`home.scheduler.trigger.protocol.delay.Trigger`
-    (a resettable timer per performer, restarted every time the protocol
-    trigger fires again) except that the forked
-    :py:class:`date.resettable.Trigger` does not replay the protocol
-    trigger's events.
+    Example::
 
-    Use it for a delayed action that must not repeat what started the
-    timer, e.g. switching off, one hour later, a player that a button
-    switched on: the parent trigger would deliver ``[Off, On]``, leaving
-    the player on.
+        kind: schedule
+        name: "player off after 1 hour"
+        type: protocol.delay.own_events
+        for groups: ["player commands"]
+        notify events:
+          - !home.appliance.sound.player.event.forced.Event.Off
+        when triggered performers: "force on player"
+        and timeout expires: 3600
 
     >>> import home
     >>> class PT(home.protocol.Trigger):

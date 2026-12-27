@@ -20,11 +20,19 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(Parent, BaseTrigger):
     """
-    A scheduler trigger that fires whenever its associated protocol
-    trigger is activated by an incoming bus message.
+    Delivers ``notify more events``, then the events of the protocol trigger
+    that fired, every time one of the protocol triggers of ``when triggered
+    performers`` (a performer or a group) fires. One device's message reaches
+    many appliances: here a KNX anemometer's strong wind reaches every curtain.
 
-    When fired, it delivers the union of its own *events* and the events
-    carried by the protocol trigger to the associated performers.
+    Example::
+
+        kind: schedule
+        name: "strong wind to the curtains"
+        type: protocol
+        for groups: ["curtain commands"]
+        notify more events: []
+        when triggered performers: "strong wind performer"
     """
 
     type = "PROTOCOL EVENT"

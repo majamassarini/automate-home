@@ -22,10 +22,28 @@ from home.scheduler.trigger.sun import follow
 
 class Trigger(follow.Trigger, BaseTrigger):
     """
-    Triggered when an object, with the given *Position*, is hit by the sun.
+    Delivers ``notify more events``, then ``sun.hit.Event.Sunhit``, when the
+    sun enters the part of the sky a window faces: ``position`` gives its
+    lowest and highest altitude and its azimuths, in degrees, at the given
+    ``latitude``, ``longitude`` and ``elevation``. Without a light sensor on
+    the window, it tells when the sun shines in. Pair it with a ``sun.sunleft``
+    for the same position.
 
-    When triggered will notify a **home.event.sun.hit.Event.Sunhit** plus
-    other given *events*.
+    Example::
+
+        kind: schedule
+        name: "sun on the east window"
+        type: sun.sunhit
+        for groups: ["east curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
+        position: !Position
+          bottom_altitude: 10
+          upper_altitude: 90
+          min_azimuth: 45
+          max_azimuth: 135
     """
 
     TIMEDELTA = 60

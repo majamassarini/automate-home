@@ -20,25 +20,20 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(Parent):
     """
-    A scheduler trigger that fires *timeout_seconds* after the appliance
-    is in the specified state.
+    Delivers ``notify events`` ``and timeout expires`` seconds after an event
+    leaves the appliance in the state ``when appliance is``, unchanged. Each
+    such event restarts the timer; leaving the state cancels it.
 
-    This trigger itself carries no events (``events`` is always ``[]``);
-    when the appliance state matches, :py:meth:`fork` is called to create
-    a one-shot :py:class:`date.resettable.Trigger` that fires after the
-    configured delay and delivers the actual events.  If the state is
-    matched again before the timer expires, the old pending trigger is
-    disabled and a fresh timer is started.
+    Example::
 
-    A pending timer belongs to the visit of the state that started it:
-    when the appliance leaves the state before the timeout, the timer is
-    cancelled and its events are never delivered (:py:meth:`ends`,
-    :py:meth:`cancel`; :py:class:`home.Process` does it on every state
-    change).
-
-    Subclasses (:py:class:`entering.delay.Trigger`,
-    :py:class:`exiting.delay.Trigger`) further restrict the match to
-    state *entry* or *exit* transitions respectively.
+        kind: schedule
+        name: "unforce after an hour on"
+        type: state.delay
+        for performers: ["cellar light commands"]
+        notify events:
+          - !home.appliance.light.event.forced.Event.Not
+        when appliance is: "Forced On"
+        and timeout expires: 3600
 
     >>> import home
     >>> player = home.appliance.sound.player.Appliance("a player", [])

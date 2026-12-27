@@ -150,5 +150,5 @@ fires:
 A scheduler trigger is the way to react to time, to an appliance's state,
 or to one sensor for many appliances: a single ``protocol.mean`` on the
 outdoor light sensor can send ``sun.brightness`` to every curtain and
-light. :doc:`../reference/scheduler_triggers` describes every type, with an
+light. :doc:`../reference/schedules` describes every type, with an
 example.

@@ -18,16 +18,20 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(delay.Trigger):
     """
-    A delayed entering trigger whose timeout is read from the new state's
-    ``duration`` attribute at the moment the transition is detected.
+    Like ``state.entering.delay``, with the timeout read from the state's own
+    ``duration`` when the appliance enters ``when appliance state became (and
+    appliance state duration elapsed)``: a sprinkler runs as long as its
+    configuration says.
 
-    This is useful for appliances (e.g. sprinklers) whose active-state
-    duration is part of their configuration rather than a fixed constant.
-    If the appliance enters the same state again before the timer expires,
-    the previous pending trigger is disabled and a new timer is started
-    with the duration of the new state. If it leaves the state before
-    the timer expires, the timer is cancelled: a sprinkler forced off and
-    forced on again isn't stopped by the timer of its first run.
+    Example::
+
+        kind: schedule
+        name: "sprinkler done"
+        type: state.entering.delay.duration
+        for performers: ["sprinkler commands"]
+        notify events:
+          - !home.event.enable.Event.Off
+        when appliance state became (and appliance state duration elapsed): "On"
     """
 
     def __init__(self, name: str, events: Iterable[home.Event], state: str):

@@ -10,6 +10,25 @@ from home.scheduler.trigger.crawler.osmer_fvg.will_rain.on import (
 
 
 class Trigger(Parent):
+    """
+    Every day at 14:00, reads the weather forecast of `OSMER FVG
+    <https://www.meteo.fvg.it>`_ at ``url`` for ``zone`` (from 1, the whole
+    region, to 14) and, when the probability of rain is no more than
+    ``probability`` per cent, delivers ``notify more events``, then
+    ``rain.forecast.Event.Off``. A sprinkler can skip a day that rain will
+    water anyway.
+
+    Example::
+
+        kind: schedule
+        name: "rain not expected"
+        type: crawler.osmer_fvg.will_rain.off
+        for performers: ["sprinkler commands"]
+        notify more events: []
+        url: "https://dev.meteo.fvg.it/xml/previsioni/"
+        zone: 7
+        probability: 60
+    """
 
     EVENT = event.rain.forecast.Event.Off
 

@@ -11,6 +11,22 @@ from home.scheduler.trigger.sun import sunset
 
 class Trigger(sunset.Trigger):
     """
+    Delivers ``notify more events``, then ``sun.phase.Event.Sunset`` and
+    ``sun.twilight.astronomical.Event.Sunset``, when the evening astronomical
+    twilight ends at the given ``latitude``, ``longitude`` and ``elevation``
+    (in metres).
+
+    Example::
+
+        kind: schedule
+        name: "full night"
+        type: sun.twilight.astronomical.sunset
+        for groups: ["curtain commands"]
+        notify more events: []
+        latitude: 45.65
+        longitude: 13.77
+        elevation: 280
+
     >>> import datetime
     >>> import pytz
     >>> s = Trigger("sunset", [], 46.201685, 13.209001, 280)

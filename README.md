@@ -292,7 +292,7 @@ For a deep dive into this project see the [documentation](https://automate-home.
 
 For a minute guide to this project see the [landing page](https://majamassarini.github.io/automate-home).
 
-For understanding how state machines process events and why some transitions may not work as expected, see [State Machine Event Processing](STATE_MACHINE_EVENT_PROCESSING.md).
+For every schedule type, what it delivers and when, with an example, see the [schedule reference](SCHEDULES.md).
 
 For a detailed description of the runtime event loop and how protocol events, scheduler timers, and Redis broadcasts are routed through the appliance state machines, see [The Process Module](PROCESS.md).
 

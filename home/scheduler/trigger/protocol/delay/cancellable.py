@@ -17,16 +17,22 @@ from home.scheduler.delivery import Delivery
 
 class Trigger(Parent):
     """
-    A :py:class:`home.scheduler.trigger.protocol.delay.own_events.Trigger`
-    whose pending timer can be cancelled by another protocol trigger,
-    through a :py:class:`Canceller`.
+    Like ``protocol.delay.own_events``, and a protocol trigger of ``unless
+    before triggered performers`` cancels the pending timer. A motion sensor
+    sends *off* when it stops seeing someone and *on* when it sees them again:
+    the light goes off 10 seconds after *off*, unless *on* comes first.
 
-    A motion sensor sends *off* when it stops seeing someone and *on*
-    when it sees someone again. The plain delay trigger starts a timer on
-    *off* that nothing stops: if the sensor sends *on* again before the
-    timer expires, the delayed ``presence.Event.Off`` still arrives and
-    switches the light off while someone is there. This trigger lets the
-    sensor's *on* cancel the pending *off*.
+    Example::
+
+        kind: schedule
+        name: "presence off from the entrance"
+        type: protocol.delay.cancellable
+        for groups: ["zone light commands"]
+        notify events:
+          - !home.event.presence.Event.Off
+        when triggered performers: "entrance motion off"
+        and timeout expires: 10
+        unless before triggered performers: "entrance motion on"
 
     >>> import home
     >>> class PT(home.protocol.Trigger):

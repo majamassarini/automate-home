@@ -20,12 +20,31 @@ from home.scheduler.delivery import Delivery, When
 
 class Trigger(Parent, BaseTrigger):
     """
-    A **Scheduler Trigger** triggered every **24*60 minutes / num of events_in_a_day**.
+    Splits the day, from midnight, into as many equal slots as there are events
+    in ``events_in_a_day``, and at the start of each slot delivers ``events``
+    followed by that slot's event. Twelve events mean one every two hours: a
+    light's colour temperature can follow the day.
 
-    Once every **24*60 minutes / num of events_in_a_day** this trigger will notify one event in *events_in_a_day*.
-    Starting from midnight.
+    Example::
 
-    Every time the trigger is triggered it will notify all the events specified in *events*.
+        kind: schedule
+        name: "light temperature through the day"
+        type: circadian_rhythm
+        for performers: ["bedroom light commands"]
+        events: []
+        events_in_a_day:
+          - !light.event.circadian_rhythm.temperature.Event { value: 2700 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 2700 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 3600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 4600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 5600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 6500 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 6500 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 5600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 4600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 3600 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 2700 }
+          - !light.event.circadian_rhythm.temperature.Event { value: 2700 }
     """
 
     def __init__(

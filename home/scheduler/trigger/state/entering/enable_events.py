@@ -8,6 +8,16 @@ from home.scheduler.trigger.state.entering import Trigger as Parent
 
 class Trigger(Parent):
     """
-    A **Scheduler Trigger** that, when entering the specified state,
-    enables the specified events in the Appliance state machine.
+    Enables ``enable events`` on the appliance as soon as it enters the state
+    ``when appliance state became``.
+
+    Example::
+
+        kind: schedule
+        name: "accept stops again when off"
+        type: state.entering.enable_events
+        for performers: ["bathroom player triggers"]
+        enable events:
+          - !home.appliance.sound.player.event.forced.Event.Off
+        when appliance state became: "Off"
     """

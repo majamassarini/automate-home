@@ -16,13 +16,22 @@ from home.scheduler.delivery import When
 
 class Trigger(delay.Trigger):
     """
-    A delayed scheduler trigger that fires *timeout_seconds* after the
-    appliance *exits* the specified state.
+    Delivers ``notify events`` ``and timeout expires`` seconds after the
+    appliance leaves the state ``when appliance state is no more``. Leaving it
+    again restarts the timer; entering it again cancels the timer. Here a
+    player forced on goes back to its usual volume a minute after it stops
+    playing.
 
-    If the appliance exits the same state again before the timer expires,
-    the previous pending trigger is disabled and a new timer is started.
-    If it enters the state again before the timer expires, the timer is
-    cancelled: its events are never delivered.
+    Example::
+
+        kind: schedule
+        name: "usual volume after the party"
+        type: state.exiting.delay
+        for performers: ["lounge player commands"]
+        notify events:
+          - !sound.player.event.volume.Event { value: 10 }
+        when appliance state is no more: "Forced On"
+        and timeout expires: 60
     """
 
     WHEN = When.EXITING
