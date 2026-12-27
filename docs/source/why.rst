@@ -3,29 +3,36 @@ Why automate-home
 
 automate-home is built to create **automations**: that is its whole goal.
 The project started for a simple reason: everyone living in an automated
-home should understand what it does. When a curtain went up, nobody could
-say why. Was it the wind? Was the light getting low? The answer was buried
-in rules and logs. automate-home makes that answer easy to find, and this
-is still the most important thing it does. The second is a place where
-automations can be shared, found and customised.
+home should understand what it does, even those who didn't write the
+logic. When a curtain went up, nobody could say why. Was it the wind? Was
+the light getting low? Had someone forced it? The answer was buried in
+rules and logs. automate-home makes that answer easy to find.
 
 .. contents::
    :local:
    :depth: 1
 
-A home everyone can understand
-------------------------------
+A home everyone can understand and control
+------------------------------------------
 
 In automate-home each appliance is a state machine with **named states**.
-A curtain is Opened, Closed, Forced Opened or Forced Closed; a speaker is
-Off, Fade In, Forced On or Sleepy Forced On. The state alone already says a
-lot: Forced Closed means someone closed the curtain, and the system is
-leaving it alone.
+These states don't just mirror the device's: they are richer, and say
+much more about the automation. A curtain can be Opened, Closed, Forced
+Opened or Forced Closed, even though the motor knows nothing about forced
+states. What an appliance does next depends on the state it is in, and on
+everything it knows at that moment: from Opened, the curtain goes to
+Closed when the bright sun hits the window, and to Forced Closed when
+someone presses its button.
 
-The brain also records every event it delivers: where it came from, what
+The state alone already says a lot: Forced Closed means someone closed the
+curtain, and the system is leaving it alone. When people disagree with the
+automation, the system knows it, and respects their choice.
+
+The system records every event it delivers: where it came from, what
 it did to the appliance (it changed the state, stored a value, was ignored
-or disabled), and what caused it, across appliances and timers. The web UI
-turns that into answers (see :ref:`for-free`).
+or disabled), and what caused it, across appliances and timers. The web
+UI, built automatically from the appliances' state machines, turns that
+into answers (see :ref:`for-free`).
 
 **Example.** The outdoor curtain went up. Its Why page shows the event that
 moved it from Closed to Opened: ``wind.Strong``, sent by the wind sensor,
