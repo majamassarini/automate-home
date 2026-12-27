@@ -101,16 +101,19 @@ Customising on the fly
 
 A behaviour written by someone else rarely fits every day of every home.
 automate-home gives two ways to bend it, from the web UI, without touching
-the configuration.
+the configuration. Both come for free: they are part of every appliance
+type, so wiring an appliance is all it takes to have them.
 
-**Forcing.** Every appliance has forced states. A button press moves it to
-Forced On or Forced Off (Forced Opened or Forced Closed for a curtain), and
-sensors and schedules leave it there, unless its type says otherwise.
-Someone switches the hall light on from the wall button because they are
-coming back in a minute: the light goes to Forced On, and stays on while
-the presence sensor sees people come and go.
+**Forcing.** Every appliance that drives a device (lights, sockets,
+curtains, speakers, sprinklers, thermostats) has forced states. A button
+press, or a tap in the web UI, moves it to Forced On or Forced Off (Forced
+Opened or Forced Closed for a curtain), and sensors and schedules leave it
+there, unless its type says otherwise. Someone switches the hall light on
+from the wall button because they are coming back in a minute: the light
+goes to Forced On, and stays on while the presence sensor sees people come
+and go.
 
-**Disabling an event.** Any event an appliance reacts to can be disabled,
+**Disabling an event.** Any event any appliance reacts to can be disabled,
 and enabled again, from its page in the web UI. A disabled event still
 arrives and is recorded, but the appliance ignores it. The appliance keeps
 the last value it had, and that value can be set from the web UI too.
