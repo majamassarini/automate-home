@@ -39,3 +39,6 @@ class Appliance(Parent):
 
     def _init_state(self):
         return state.on.State()
+
+
+from home.appliance.socket.presence.christmas import effect

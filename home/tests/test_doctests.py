@@ -96,6 +96,19 @@ def load_tests(loader, tests, ignore):
     tests.addTests(
         doctest.DocTestSuite(home.appliance.socket.presence.christmas)
     )
+    # the Christmas socket whose lights play an effect, and its events
+    for module in (
+        home.appliance.socket.presence.christmas.effect,
+        home.appliance.socket.presence.christmas.effect.state,
+        home.appliance.socket.presence.christmas.effect.event.effect.clear,
+        home.appliance.socket.presence.christmas.effect.event.effect.fog,
+        home.appliance.socket.presence.christmas.effect.event.effect.rain,
+        home.appliance.socket.presence.christmas.effect.event.effect.christmas,
+        home.appliance.socket.presence.christmas.effect.event.effect.new_year,
+        home.appliance.socket.presence.christmas.effect.event.effect.epiphany,
+        home.event.fog,
+    ):
+        tests.addTests(doctest.DocTestSuite(module))
     tests.addTests(doctest.DocTestSuite(home.appliance.light))
     tests.addTests(doctest.DocTestSuite(home.appliance.light.event.brightness))
     tests.addTests(doctest.DocTestSuite(home.appliance.light.event.saturation))

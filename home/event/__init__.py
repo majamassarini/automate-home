@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 from home.event import alarm
 from home.event import clima
 from home.event import courtesy
+from home.event import fog
 from home.event import holiday
 from home.event import motion
 from home.event import power

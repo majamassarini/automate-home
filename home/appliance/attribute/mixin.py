@@ -474,6 +474,33 @@ class Playlist:
         self.update_by(event(value))  # type: ignore[attr-defined]
 
 
+class Effect:
+    """
+    The name of the effect the device plays, read from the state's
+    EFFECT_EVENT.
+
+    >>> import home
+    >>> christmas = home.appliance.socket.presence.christmas.effect
+    >>> state = christmas.state.on.State()
+    >>> for default in state.DEFAULTS:
+    ...     state = state.next(default)
+    >>> state.effect
+    'clear'
+    >>> state.effect = "Twinkle"
+    >>> state.effect
+    'Twinkle'
+    """
+
+    @property
+    def effect(self) -> str:
+        return lookup_value(self.EFFECT_EVENT, self._events.items())  # type: ignore[attr-defined]
+
+    @effect.setter
+    def effect(self, value: str):
+        event = lookup(self.EFFECT_EVENT, self._events.items())  # type: ignore[attr-defined]
+        self.update_by(event(value))  # type: ignore[attr-defined]
+
+
 class Duration:
     @property
     def duration(self) -> int:
