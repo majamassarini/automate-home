@@ -3,37 +3,10 @@
 homectl
 =======
 
-``homectl`` reads a configuration **without running it**: no brain, no
-Redis, no devices. It answers questions about the automations themselves,
-and every answer points to the file and the line it comes from, so the next
-step is an edit rather than a search.
-
-It also lists the appliance types and the events of the installed
-automate-home, with what each type does with each event, before you wire
-anything to it.
-
-.. code-block:: shell
-
-    pip install automate-home
-    homectl --help
-
-Commands follow the ``kubectl`` style:
-
-* ``homectl get KIND [NAME]`` lists the resources of a kind, or shows one,
-  where ``KIND`` is one of ``appliances``, ``performers``, ``groups``,
-  ``schedules``, ``types`` and ``events``, in the singular or the plural;
-* ``homectl describe KIND NAME`` shows one thing and everything that works
-  with it: what an appliance does with the events the configuration sends
-  it, a performer's, a group's or a schedule's wiring, an appliance type's
-  states, or what every type does with an event.
-
-.. note::
-  ``homectl`` is read-only for now: the event flow, validation and writing
-  to the configuration come next.
-
-.. raw:: latex
-
-    \clearpage
+.. include:: ../../README.md
+   :parser: myst_parser.sphinx_
+   :start-after: <!-- homectl-start -->
+   :end-before: <!-- homectl-end -->
 
 An example configuration
 ------------------------
@@ -1254,135 +1227,10 @@ Problems in the configuration are warnings, not errors.
 
     \clearpage
 
-Reference
----------
+Command reference
+-----------------
 
-.. automodule:: home.cli
+Every command, with what ``homectl COMMAND --help`` prints. The options
+before the command (``--config``, ``--ini``) work after it too.
 
-.. automodule:: home.cli.get
-
-.. automodule:: home.cli.status
-
-.. automodule:: home.cli.diff
-
-.. automodule:: home.cli.live
-
-.. automodule:: home.builder.listener.resources
-
-.. automodule:: home.builder.listener.brain
-
-.. automodule:: home.redis.memory
-
-.. automodule:: home.cli.describe
-
-.. automodule:: home.cli.events
-
-.. automodule:: home.cli.flow
-
-.. automodule:: home.cli.graph
-
-.. automodule:: home.cli.validate
-
-.. automodule:: home.cli.lint
-
-.. automodule:: home.cli.duplication
-
-.. automodule:: home.cli.duplication.base
-
-.. automodule:: home.cli.duplication.schedule_family
-
-.. automodule:: home.cli.duplication.repeated_address
-
-.. automodule:: home.cli.duplication.identical_commands
-
-.. automodule:: home.cli.duplication.single_link_group
-
-.. automodule:: home.cli.duplication.repeated_wiring
-
-.. automodule:: home.cli.checks
-
-.. automodule:: home.cli.checks.base
-
-.. automodule:: home.cli.checks.always_send
-
-.. automodule:: home.cli.checks.another_states_property
-
-.. automodule:: home.cli.checks.appliance_type
-
-.. automodule:: home.cli.checks.build
-
-.. automodule:: home.cli.checks.configuration
-
-.. automodule:: home.cli.checks.dead_delivery
-
-.. automodule:: home.cli.checks.delay_trigger
-
-.. automodule:: home.cli.checks.empty_group
-
-.. automodule:: home.cli.checks.empty_schedule
-
-.. automodule:: home.cli.checks.plugin
-
-.. automodule:: home.cli.checks.reached_twice
-
-.. automodule:: home.cli.checks.unknown_state
-
-.. automodule:: home.cli.checks.unused_group
-
-.. automodule:: home.cli.built
-
-.. automodule:: home.cli.describe.appliance
-
-.. automodule:: home.cli.describe.resources
-
-.. automodule:: home.cli.describe.automate_home
-
-.. automodule:: home.cli.describe.common
-
-.. automodule:: home.cli.kinds
-
-.. automodule:: home.cli.target
-
-.. automodule:: home.cli.output
-
-.. automodule:: home.configuration.wiring
-
-.. automodule:: home.appliance.contract
-
-.. automodule:: home.appliance.contract_changes
-
-.. automodule:: home.cli.contract
-
-.. automodule:: home.configuration.lock
-
-.. automodule:: home.configuration.writer
-
-.. automodule:: home.configuration.references
-
-.. automodule:: home.configuration.dumper
-
-.. automodule:: home.configuration.published
-
-.. automodule:: home.redis.configuration
-
-.. automodule:: home.cli.landing
-
-.. automodule:: home.cli.apply
-
-.. automodule:: home.cli.edit
-
-.. automodule:: home.cli.delete
-
-.. automodule:: home.cli.create
-
-.. automodule:: home.cli.add
-
-.. automodule:: home.cli.lists
-
-.. automodule:: home.cli.messages
-
-.. automodule:: home.cli.explain
-
-.. automodule:: home.cli.prompt
-
-.. automodule:: home.cli.choices
+.. homectl-reference::
