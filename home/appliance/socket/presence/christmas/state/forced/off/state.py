@@ -14,25 +14,15 @@ from home.appliance.socket.presence.christmas.state import State as Parent
 class Mixin(object):
     def init_callables(self):
         callables = {
-            type(home.event.presence.Event.On): forced_off_callable.Presence(
+            type(
+                home.event.holiday.season.Event.Over
+            ): forced_off_callable.Natural(reset=self.reset, base=self.base),
+            type(home.event.presence.Event.On): forced_off_callable.Natural(
                 reset=self.reset, base=self.base
             ),
-            type(
-                home.event.holiday.christmas.Event.Over
-            ): forced_off_callable.Christmas(reset=self.reset, base=self.base),
-            type(
-                home.event.holiday.san_silvester.Event.Over
-            ): forced_off_callable.SanSilvester(
-                reset=self.reset, base=self.base
-            ),
-            type(
-                home.event.holiday.epiphany.Event.Over
-            ): forced_off_callable.Epiphany(reset=self.reset, base=self.base),
             type(
                 home.event.sun.brightness.Event.Bright
-            ): forced_off_callable.SunBrightness(
-                reset=self.reset, base=self.base
-            ),
+            ): forced_off_callable.Natural(reset=self.reset, base=self.base),
             self.forced_enum: forced_off_callable.Forced(
                 reset=self.reset, base=self.base
             ),

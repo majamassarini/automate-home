@@ -6,24 +6,8 @@
 from home.appliance import callable
 
 
-class Presence(callable.Forced):
-    pass
-
-
-class Christmas(callable.Forced):
-    pass
-
-
-class SanSilvester(callable.Forced):
-    pass
-
-
-class Epiphany(callable.Forced):
-    pass
-
-
-class SunBrightness(callable.Forced):
-    pass
+class Natural(callable.Forced):
+    """Unforced once the season, presence and darkness want it off too."""
 
 
 class Forced(callable.Callable):

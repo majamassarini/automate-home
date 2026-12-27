@@ -12,12 +12,11 @@ class Appliance(Parent):
     """
     A socket for Christmas lights that play effects, such as a Twinkly. It
     is on and off as a Christmas socket (socket.presence.christmas), and,
-    while on, its lights play an effect chosen from the holiday and the
-    weather:
+    while on, its lights play an effect chosen from the day of the season
+    and the weather:
 
-    - the Christmas effect on Christmas Eve and Day, the New Year effect on
-      New Year's Eve and Day, the Epiphany effect on the Epiphany's Eve and
-      Day;
+    - the Christmas, New Year or Epiphany effect on that festive Eve and Day
+      (holiday.season Christmas, NewYear, Epiphany);
     - otherwise the rainy days effect while it rains (any rain.Event but
       No), then the foggy days effect while it is foggy (fog.Event.On);
     - otherwise the clear days effect.
@@ -37,12 +36,12 @@ class Appliance(Parent):
     >>> import home
     >>> christmas = home.appliance.socket.presence.christmas.effect
     >>> p = christmas.Appliance("Christmas lights", [christmas.event.effect.christmas.Event("Stars")])
-    >>> _, new = p.notify(home.event.holiday.christmas.Event.Time)
+    >>> _, new = p.notify(home.event.holiday.season.Event.Time)
     >>> _, new = p.notify(home.event.sun.brightness.Event.DeepDark)
     >>> _, new = p.notify(home.event.fog.Event.On)
     >>> new.compute(), new.effect
     ('On', 'fog')
-    >>> _, new = p.notify(home.event.holiday.christmas.Event.Eve)
+    >>> _, new = p.notify(home.event.holiday.season.Event.Christmas)
     >>> new.compute(), new.effect
     ('On', 'Stars')
     >>> _, new = p.notify(home.appliance.socket.event.forced.Event.Off)
