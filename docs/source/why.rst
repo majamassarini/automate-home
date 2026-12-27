@@ -141,29 +141,26 @@ chose which of its inputs to trust.
 The wiring stays yours
 ----------------------
 
-The part of a home that is hard to make common is the **wiring**: which
-device does what, with which commands. It depends on what the devices can
-do, and even two versions of the same device can differ; it also depends on
-taste. One home sends a shuffle command when a speaker starts its circadian
-rhythm, and not when it wakes someone up; another has speakers that can't
-shuffle at all.
+A home has two parts: the **behaviour**, what an appliance does and when,
+and the **wiring**, which device does what, with which commands. The
+behaviour can be shared; the wiring is hard to make common. It depends on
+what the devices can do, and even two versions of the same device can
+differ. It also depends on taste: one home sends a shuffle command when a
+speaker starts its circadian rhythm, and not when it wakes someone up;
+another has speakers that can't shuffle at all.
 
-automate-home keeps the two apart. The behaviour is shared, in the
-appliance types. The wiring is each home's: one YAML file per appliance, in
-git. Changing it never touches the behaviour, and the same behaviour fits
-homes with very different devices.
+automate-home keeps the two apart. The behaviour lives in the appliance
+types, shared by every home. The wiring is each home's own YAML, in git,
+for example one file per appliance. Changing the wiring never changes a
+type, and the same type fits homes with very different devices.
 
-``homectl`` writes and changes the wiring without editing YAML by hand, and
-checks it against the types before it runs:
-
-.. code-block:: text
-
-    $ homectl validate
-    scenari.yaml:2: error: schedule 'exit home' (…) sends light.forced.Off, scene.Triggered to
-      'luce 27 primo piano cucina' (light.indoor.dimmerable), whose type ignores all of it [dead-delivery]
-
-``homectl describe appliance NAME`` shows, for each state, the events it
-reacts to, who sends them, and those that nothing sends.
+Since the wiring is yours, so are its mistakes, and ``homectl`` catches
+them before they reach the house. It writes and changes the wiring without
+editing YAML by hand, and checks it against the types: an event sent to an
+appliance whose type ignores it, a value sent in a state that takes it
+from another event, a schedule waiting for a state the appliance doesn't
+have. ``homectl describe appliance NAME`` shows, for each state, the
+events it reacts to, who sends them, and those that nothing sends.
 
 Devices that build one behaviour together
 -----------------------------------------
