@@ -194,36 +194,44 @@ with one state.
 What you get for free
 ---------------------
 
-Once an appliance is in the configuration, all of this comes with it, with
-no configuration of its own:
+Add an appliance to the configuration, and all of this comes with it, with
+nothing more to set up:
 
 - **Why:** the chain of causes behind a change, and everything the change
   caused in turn;
 - **the appliance page:** what can happen next from the current state, who
-  sends each event and when it's due, and which events nothing sends; its
-  **Inputs** and **Outputs** list every protocol trigger and command, with
-  their addresses, straight from the configuration that drives it;
-- **What's next:** the timers armed and the scheduled runs, live.
-- **Grafana:** each appliance's state is exported to Prometheus by name,
-  so the boards show every appliance of a type, and the time it spent in
-  each state.
+  sends each event and when it's due, and which events nothing sends; the
+  history of the events that led to the current state; its **Inputs** and
+  **Outputs**, every protocol trigger and command with their addresses,
+  straight from the configuration that drives it;
+- **What's next:** the timers armed and the scheduled runs, live;
+- **metrics:** each appliance's state is exported to Prometheus by name,
+  ready for a Grafana board that shows every appliance of a type, and the
+  time each spent in each state;
+- **forcing and disabling events** (see `Customising on the fly`_).
 
-There is nothing to design per appliance, and once you have learnt to read
-one page or one board, you can read them all: every behaviour is shown the
-same way.
+The pages come from the web UI, `automate-ws
+<https://github.com/majamassarini/automate-ws>`_, and the metrics from
+`automate-prometheus-exporter
+<https://github.com/majamassarini/automate-prometheus-exporter>`_. There is
+nothing to design per appliance, and once you have learnt to read one page,
+you can read them all: every behaviour is shown the same way.
 
 Who it is for
 -------------
 
-- Families who want to understand why their home did something, and what
-  it will do next.
+- People who build automations for others, first of all. They get many
+  ways to show the people living in the home how the logic works: named
+  states, the Why page, what can happen next. So those people can easily
+  ask for the changes they want, and when something doesn't work, finding
+  out why is much easier.
+- Everyone who lives in an automated home, not only the person who set it
+  up: to understand why the home did something, what it will do next, and
+  to override it with a button.
 - Anyone who wants to share an automation, or find one and adapt it,
   without untangling it from someone else's wiring.
 - Contributors: a state, a type or a trigger written once serves every
   home.
-- Maintainers: each behaviour lives in one type, with its scenarios, its
-  diagram and its contract; a change is tested once, and ``homectl
-  contract check`` tells every home what it changes for them.
 
 automate-home and Home Assistant
 --------------------------------
