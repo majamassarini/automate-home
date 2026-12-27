@@ -404,18 +404,22 @@ each command's options.
 
 ## Documentation
 
-The [documentation](https://automate-home.readthedocs.io/en/latest/) has the concepts, the appliance types, homectl,
-the web UI and how to use Home Assistant. In this repository:
+Start with the [documentation](https://automate-home.readthedocs.io/en/latest/). It explains the ideas behind
+automate-home, describes every appliance type, and shows how to use
+homectl, the web UI and Home Assistant.
 
-- [APPLIANCES.md](APPLIANCES.md): every appliance type, its events and its
-  states, generated from the types;
-- [SCHEDULES.md](SCHEDULES.md): every schedule type, what it delivers and
-  when, generated from the types;
-- [CONFIGURATION_FORMAT.md](CONFIGURATION_FORMAT.md): the configuration's
-  files and resources;
-- [PROCESS.md](PROCESS.md): how the brain routes protocol messages,
-  timers and Redis messages through the appliances;
-- [REDIS.md](REDIS.md): what automate-home keeps in Redis.
+Some references live next to the code, so they change with it:
+
+| File | What it tells you |
+|---|---|
+| [APPLIANCES.md](APPLIANCES.md) | every appliance type: its states, and the events that move it between them |
+| [SCHEDULES.md](SCHEDULES.md) | every schedule type: the events it delivers, and when |
+| [CONFIGURATION_FORMAT.md](CONFIGURATION_FORMAT.md) | how a configuration is written: its resources and their fields |
+| [PROCESS.md](PROCESS.md) | how the brain handles a message from a device, a timer or another node |
+| [REDIS.md](REDIS.md) | what the nodes of a home keep in Redis, and share through it |
+
+APPLIANCES.md and SCHEDULES.md are generated from the code, and a test
+fails when they no longer match it.
 
 ## Contributing
 
