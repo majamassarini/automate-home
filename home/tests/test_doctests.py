@@ -108,6 +108,12 @@ def load_tests(loader, tests, ignore):
         home.appliance.socket.presence.christmas.effect.event.effect.epiphany,
         home.event.fog,
         home.event.holiday.season,
+        home.redis.gateway.serialization.effect.clear,
+        home.redis.gateway.serialization.effect.fog,
+        home.redis.gateway.serialization.effect.rain,
+        home.redis.gateway.serialization.effect.christmas,
+        home.redis.gateway.serialization.effect.new_year,
+        home.redis.gateway.serialization.effect.epiphany,
         home.appliance.socket.presence.christmas.state,
     ):
         tests.addTests(doctest.DocTestSuite(module))

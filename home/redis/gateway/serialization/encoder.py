@@ -30,6 +30,7 @@ from home.redis.gateway.serialization import (
     partially_on,
     setpoint,
     keep,
+    effect,
 )
 
 
@@ -39,6 +40,30 @@ class Encoder(json.JSONEncoder):
         self._events_serializers = {
             k: v
             for k, v in (
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.clear.Event,
+                    effect.clear.Serializer(),
+                ),
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.fog.Event,
+                    effect.fog.Serializer(),
+                ),
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.rain.Event,
+                    effect.rain.Serializer(),
+                ),
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.christmas.Event,
+                    effect.christmas.Serializer(),
+                ),
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.new_year.Event,
+                    effect.new_year.Serializer(),
+                ),
+                (
+                    home.appliance.socket.presence.christmas.effect.event.effect.epiphany.Event,
+                    effect.epiphany.Serializer(),
+                ),
                 (
                     home.appliance.light.event.brightness.Event,
                     brightness.Serializer(),
