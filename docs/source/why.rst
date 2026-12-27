@@ -288,8 +288,6 @@ dashboard showing it is designed by hand, card by card. In automate-home
 it is one appliance with one state, and its page and its history come with
 it.
 
-Moving the logic has a cost: the wiring is YAML, a new behaviour is
-Python, and the automate-home web UI doesn't edit the configuration yet.
-Everything else stays in Home Assistant: its integrations, its apps, its
-voice assistants. If your automations got tangled, that is the trade: keep
-Home Assistant for the devices, and move the behaviour.
+Keep Home Assistant for what it does best, the devices, and let
+automate-home handle the logic: your home becomes easier to understand, to
+change and to share, for everyone who lives in it.
