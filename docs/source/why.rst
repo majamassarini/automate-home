@@ -23,8 +23,8 @@ closed the curtain by hand, and the automation is leaving it alone.
 
 What an appliance does next depends on its state and on everything it
 knows at that moment. From Opened, the curtain goes to Closed when the
-bright sun hits the window, and to Forced Closed when someone presses its
-button. Because a manual choice is a state of its own, the system knows
+bright sun hits the window, but only if the wind is weak, and to Forced
+Closed when someone presses its button. Because a manual choice is a state of its own, the system knows
 when people disagree with the automation, and respects their choice.
 
 Every event is recorded: where it came from, what it did to the appliance
