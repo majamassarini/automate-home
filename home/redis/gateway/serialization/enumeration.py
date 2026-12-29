@@ -22,28 +22,48 @@ class Serializer(serializer.Serializer):
 
 
 class Deserializer(deserializer.Deserializer):
+    """
+    Decode an Enum event saved by its full name.
+
+    >>> Deserializer().run({"home.event.Enum": "home.event.presence.Event.On"})
+    <Event.On: 'On'>
+
+    An event that no longer exists (a saved state or a history entry older
+    than its removal) is skipped with a warning: the state deserializer
+    drops it.
+
+    >>> print(Deserializer().run({"home.event.Enum": "home.event.gone.Event.On"}))
+    None
+    >>> print(Deserializer().run({"home.event.Enum": "other.Event.On"}))
+    None
+    """
+
     def check(self, serialization):
         if Serializer.KEY in serialization:
             return True
 
     def run(self, serialization):
-        logger = logging.getLogger(__name__)
         packages = serialization[Serializer.KEY].split(".")
-        if packages[0] == "home":
-            space = home
-            for name in packages[1:]:
-                try:
-                    space = getattr(space, name)
-                except AttributeError:
-                    logger.error(
-                        "home.Enum event package {} is unknown ({})".format(
-                            name, serialization
-                        )
-                    )
-            return space
-        else:
-            raise logger.error(
-                "home.Enum event package {} is unknown ({})".format(
-                    packages[0], serialization
-                )
+        if packages[0] != "home":
+            return self._unknown(packages[0], serialization)
+        space = home
+        for name in packages[1:]:
+            try:
+                space = getattr(space, name)
+            except AttributeError:
+                return self._unknown(name, serialization)
+        return space
+
+    def _unknown(self, name, serialization):
+        """
+        Log an event that can't be decoded, and decode it as nothing.
+
+        >>> print(Deserializer()._unknown("gone", {}))
+        None
+        """
+        logging.getLogger(__name__).warning(
+            "home.Enum event package {} is unknown, skipped ({})".format(
+                name, serialization
             )
+        )
+        return None
