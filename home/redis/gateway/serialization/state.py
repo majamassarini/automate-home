@@ -55,7 +55,16 @@ class Deserializer(deserializer.Deserializer):
                         # events_disabled would set their values too, and
                         # an event disabled to ignore an echo (a player's
                         # stop right after play) is not its type's value.
-                        state = space(serialization[cls]["events"])
+                        # An event that no longer exists is decoded as
+                        # None (enumeration.Deserializer): drop it.
+                        state = space(
+                            [
+                                event
+                                for event in serialization[cls]["events"]
+                                if event is not None
+                            ]
+                        )
                         for event in serialization[cls]["events_disabled"]:
-                            state.disable(event)
+                            if event is not None:
+                                state.disable(event)
                         return state
