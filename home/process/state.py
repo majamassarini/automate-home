@@ -34,12 +34,12 @@ class StateReactions(object):
     >>> from home.configuration import Configuration
     >>> from home.configuration.build import HomeWithoutSecrets
     >>> from home.configuration.resource import (
-    ...     Appliance, Performer, Schedule, Source, Tagged)
+    ...     Appliance, Performer, Role, Schedule, Source, Tagged)
     >>> configuration = Configuration(addresses={})
     >>> configuration.add(Appliance(
     ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
     >>> configuration.add(Performer(
-    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5), None))
+    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5), Role.MAIN))
     >>> configuration.add(Schedule(
     ...     "stop after a minute", "state.entering.delay", [], ["sprinkler commands"],
     ...     {"notify events": [Tagged("home.appliance.sprinkler.event.forced.Event.Not", "")],

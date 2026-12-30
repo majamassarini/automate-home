@@ -37,13 +37,13 @@ class FromBrain(Home):
     >>> import datetime, tempfile
     >>> from home.configuration import Configuration
     >>> from home.configuration.resource import (
-    ...     Appliance, Performer, Schedule, Source, Tagged)
+    ...     Appliance, Performer, Role, Schedule, Source, Tagged)
     >>> configuration = Configuration(addresses={})
     >>> configuration.add(Appliance(
     ...     "luce bagno", "light", "Lights", [], [], Source("luci.yaml", 1)))
     >>> configuration.add(Performer(
     ...     "comando luce bagno", "luce bagno", [], [], [],
-    ...     Source("luci.yaml", 5), None))
+    ...     Source("luci.yaml", 5), Role.MAIN))
     >>> configuration.add(Schedule(
     ...     "alba", "sun.sunrise", [], ["comando luce bagno"],
     ...     {"notify more events": [],

@@ -32,7 +32,7 @@ class RepeatedWiring(Detector):
 
     >>> from home.configuration import Configuration
     >>> from home.configuration.resource import (
-    ...     Appliance, Performer, Source, Tagged)
+    ...     Appliance, Performer, Role, Source, Tagged)
     >>> def light(name, address, event, line):
     ...     home.add(Appliance(name, "light", "Luci", [], [],
     ...         Source("luci.yaml", line)))
@@ -40,7 +40,7 @@ class RepeatedWiring(Detector):
     ...         [Tagged("knx_plugin.trigger.dpt_switch.On", {
     ...             "addresses": [Tagged("address", address)],
     ...             "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
-    ...         [], Source("pulsanti.yaml", line), None))
+    ...         [], Source("pulsanti.yaml", line), Role.INPUT))
     >>> home = Configuration({})
     >>> light("cucina", "knx.cucina", "On", 1)
     >>> light("sala", "knx.sala", "On", 2)

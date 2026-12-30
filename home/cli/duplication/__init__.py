@@ -42,13 +42,13 @@ def run(
     only those about it.
 
     >>> from home.configuration.resource import (
-    ...     Group, Performer, Schedule, Source)
+    ...     Group, Performer, Role, Schedule, Source)
     >>> home = Configuration({})
     >>> for name, appliance in [("cucina", "luce cucina"),
     ...                         ("sala", "luce sala")]:
     ...     home.add(Group(name, None, Source("gruppi.yaml", 1)))
     ...     home.add(Performer("comando " + name, appliance, [name], [], [],
-    ...         Source("luci.yaml", 1), None))
+    ...         Source("luci.yaml", 1), Role.MAIN))
     ...     home.add(Schedule("notte " + name, "cron", [name], [], {},
     ...         Source("orari.yaml", 1)))
     >>> [f.message for f in run(home, None)]  # doctest: +NORMALIZE_WHITESPACE

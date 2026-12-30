@@ -81,9 +81,9 @@ class ProtocolSending:
         """
         The protocol trigger as written: its tag and its addresses.
 
-        >>> from home.configuration.resource import Source
+        >>> from home.configuration.resource import Role, Source
         >>> button = Performer("pulsante", "luce", [], [], [],
-        ...     Source("luci.yaml", 1), None)
+        ...     Source("luci.yaml", 1), Role.INPUT)
         >>> switch = Tagged("knx.Switch", {"addresses": ["1/1/1", "1/1/2"]})
         >>> ProtocolSending(button, None, switch).what()
         'knx.Switch 1/1/1 1/1/2'

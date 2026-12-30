@@ -13,6 +13,7 @@ from home.cli import main, output
 from home.configuration.resource import (
     Appliance,
     Performer,
+    Role,
     Schedule,
     Source,
     Tagged,
@@ -181,7 +182,7 @@ def lonely():
                 ],
                 [],
                 Source("x.yaml", 10),
-                None,
+                Role.INPUT,
             )
         )
     configuration.add(
