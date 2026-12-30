@@ -124,7 +124,7 @@ class TestCheck(Contract):
             [
                 "  affected: attesa.yaml:1: schedule 'dopo la penombra' waits"
                 " for state 'Dimmed'",
-                "  affected: bagno.yaml:37: schedule 'svegli' sends"
+                "  affected: bagno.yaml:39: schedule 'svegli' sends"
                 " home.event.sleepiness.Event.Awake",
             ],
             [line for line in lines if line.startswith("  affected: ")],

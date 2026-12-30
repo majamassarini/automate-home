@@ -135,9 +135,9 @@ group.
 
     $ homectl get performers --appliance "Sonos Bagno"
     source: my-home (revision bc860677b149)
-    NAME                 APPLIANCE    GROUPS                                  TRIGGERS  COMMANDS  SOURCE
-    sonos commands bath  Sonos Bagno  sound players commands for wakeup bath  0         1         sonos/bagno.yaml:4
-    sonos triggers bath  Sonos Bagno                                          1         0         sonos/bagno.yaml:11
+    NAME                 ROLE   APPLIANCE    GROUPS                                  TRIGGERS  COMMANDS  SOURCE
+    sonos commands bath  main   Sonos Bagno  sound players commands for wakeup bath  0         1         sonos/bagno.yaml:4
+    sonos triggers bath  input  Sonos Bagno                                          1         0         sonos/bagno.yaml:11
 
     $ homectl get groups --appliance "Sonos Bagno"
     source: my-home (revision bc860677b149)
@@ -227,9 +227,9 @@ together. For each state, it shows:
         ...
 
     Performers:
-      NAME                 GROUPS                                  TRIGGERS                          COMMANDS                  SOURCE
-      sonos commands bath  sound players commands for wakeup bath                                    soco_plugin.command.Play  sonos/bagno.yaml:4
-      sonos triggers bath                                          knx_plugin.trigger.dpt_switch.On                            sonos/bagno.yaml:11
+      NAME                 ROLE   GROUPS                                  TRIGGERS                          COMMANDS                  SOURCE
+      sonos commands bath  main   sound players commands for wakeup bath                                    soco_plugin.command.Play  sonos/bagno.yaml:4
+      sonos triggers bath  input                                          knx_plugin.trigger.dpt_switch.On                            sonos/bagno.yaml:11
 
     Groups:
       NAME                                    SOURCE
@@ -423,6 +423,7 @@ its protocol triggers start, with whether they pass its events on:
     $ homectl describe performer "sonos commands bath"
     source: my-home (revision bc860677b149)
     Name:       sonos commands bath
+    Role:       main
     Appliance:  Sonos Bagno (sound.player)
     Groups:     sound players commands for wakeup bath
     Source:     sonos/bagno.yaml:4
@@ -723,7 +724,11 @@ command exits with ``1``:
 - ``reached-twice``: a performer one schedule reaches through more than
   one group, whose commands run twice;
 - ``always-send``: a performer without triggers with a command sending
-  even when the state doesn't change, sent on every web UI change.
+  even when the state doesn't change, sent on every web UI change;
+- ``no-role`` (a warning), ``role`` and ``second-main``: a performer
+  without a role, a performer with what its role forbids (commands in an
+  input performer, triggers in a main one), a second main performer of an
+  appliance.
 
 ``-o yaml`` and ``-o json`` give the findings as data, with a count by
 check.
@@ -865,7 +870,7 @@ YAML:
 .. code-block:: text
 
     $ homectl create appliance "luce cucina" --type light --collection Lights
-    $ homectl add performer "luce cucina" "comando luce cucina"
+    $ homectl add performer "luce cucina" "comando luce cucina" --role main
     $ homectl create group "luci" --description "every light"
     $ homectl join "comando luce cucina" "luci"
     $ homectl create schedule "sera" --type cron --group "luci" \
@@ -877,8 +882,10 @@ YAML:
   own fields are given with ``--set FIELD=VALUE``, the value as YAML, tags
   included; its targets with ``--group`` and ``--performer``, both
   repeatable. A name already taken is refused.
-- ``add performer APPLIANCE PERFORMER`` gives the appliance a performer,
-  without triggers or commands yet, in the appliance's file. ``remove
+- ``add performer APPLIANCE PERFORMER --role ROLE`` gives the appliance a
+  performer, with its role (``input``, ``main``, ``scenario`` or
+  ``action``, see ``CONFIGURATION_FORMAT.md``) and without triggers or
+  commands yet, in the appliance's file. ``remove
   performer APPLIANCE PERFORMER`` deletes one of its performers, as
   ``delete performer`` does.
 - ``join|leave PERFORMER GROUP`` change the performer's ``in groups``,

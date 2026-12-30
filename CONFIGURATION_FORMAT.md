@@ -90,6 +90,7 @@ appliance starts from given events.
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | yes | unique performer name |
+| `role` | no, until every performer has one | what it is for: `input`, `main`, `scenario` or `action` |
 | `for appliance` | yes | the appliance it belongs to |
 | `in groups` | no, default `[]` | the groups it receives events from |
 | `triggers` | yes | protocol triggers |
@@ -97,6 +98,19 @@ appliance starts from given events.
 
 **References:** `for appliance` names an `appliance`, and every name in
 `in groups` names a `group`.
+
+**Roles** (majamassarini/homino#91):
+
+| Role | Has | Is for |
+|---|---|---|
+| `input` | triggers only | turning device messages into events |
+| `main` | commands only | the appliance's main, wanted behaviour; one per appliance |
+| `scenario` | triggers and commands | a behaviour designed for a special button, reusing the appliance's logic with its own commands |
+| `action` | commands | what is sent even though nothing changed: a re-send after a device boots, a refresh, a setting the logic doesn't decide |
+
+The role is written, not guessed: a main and an action performer both have
+only commands. A performer without a role is a warning while a
+configuration is migrated.
 
 ### `group`
 
@@ -168,12 +182,15 @@ and line:
   or a group in `in groups` or `for groups` that no `group` resource
   declares. Group names are free text, so this is what catches a typo, which
   would otherwise silently create an empty channel;
-- an unknown `kind` or `type`.
+- an unknown `kind` or `type`;
+- an unknown `role`, commands in an `input` performer, triggers in a `main`
+  performer, or a second `main` performer of an appliance.
 
 **Warnings**
 - a group nobody sends to, or one no performer joins;
 - a schedule with empty `for groups` and `for performers`;
-- a performer reached by the same schedule through more than one link.
+- a performer reached by the same schedule through more than one link;
+- a performer without a `role`.
 
 ## Source, live, revision
 

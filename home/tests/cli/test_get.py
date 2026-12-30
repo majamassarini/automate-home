@@ -117,7 +117,15 @@ class TestGetResources(Command):
         out = self.homectl("get", "performers")[1].splitlines()
         self.assertEqual(
             out[1].split(),
-            ["NAME", "APPLIANCE", "GROUPS", "TRIGGERS", "COMMANDS", "SOURCE"],
+            [
+                "NAME",
+                "ROLE",
+                "APPLIANCE",
+                "GROUPS",
+                "TRIGGERS",
+                "COMMANDS",
+                "SOURCE",
+            ],
         )
         self.assertRegex(
             out[3],

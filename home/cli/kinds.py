@@ -178,6 +178,7 @@ class Performers(_Resources):
     PLURAL = "performers"
     COLUMNS = (
         "NAME",
+        "ROLE",
         "APPLIANCE",
         "GROUPS",
         "TRIGGERS",
@@ -191,6 +192,7 @@ class Performers(_Resources):
     def row(self, item: Performer) -> List[str]:
         return [
             item.name,
+            item.role.value if item.role else "",
             item.for_appliance,
             ", ".join(sorted(item.in_groups)),
             str(len(item.triggers)),

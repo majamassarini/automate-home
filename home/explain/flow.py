@@ -83,7 +83,7 @@ class ProtocolSending:
 
         >>> from home.configuration.resource import Source
         >>> button = Performer("pulsante", "luce", [], [], [],
-        ...     Source("luci.yaml", 1))
+        ...     Source("luci.yaml", 1), None)
         >>> switch = Tagged("knx.Switch", {"addresses": ["1/1/1", "1/1/2"]})
         >>> ProtocolSending(button, None, switch).what()
         'knx.Switch 1/1/1 1/1/2'

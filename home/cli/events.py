@@ -203,8 +203,8 @@ def event_text(description: Dict[str, Any]) -> str:
     >>> print(event_text(of_event(graph, "forced.Off")), end="")
     home.appliance.light.event.forced.Event.Off
       luce bagno (light)
-        bagno.yaml:24  schedule 'sera' (cron, through 'luci'): forced.Off
-        bagno.yaml:30  schedule 'spegni dopo' (protocol.delay.own_events, through 'comando luce bagno', 60 s after 'pulsante bagno' fires): forced.Off
+        bagno.yaml:26  schedule 'sera' (cron, through 'luci'): forced.Off
+        bagno.yaml:32  schedule 'spegni dopo' (protocol.delay.own_events, through 'comando luce bagno', 60 s after 'pulsante bagno' fires): forced.Off
         changes: Forced On -> Off, Forced On -> On, On -> Forced Off
     """
     lines: List[str] = []
@@ -233,7 +233,7 @@ def appliance_text(description: Dict[str, Any]) -> str:
     <BLANKLINE>
     Receives:
       volume
-        sonos.yaml:13  schedule 'volume assonnato' (state.entering, through 'comando sonos', on entering 'Sleepy Forced On'): volume = 8
+        sonos.yaml:14  schedule 'volume assonnato' (state.entering, through 'comando sonos', on entering 'Sleepy Forced On'): volume = 8
           ! in 'Sleepy Forced On' the volume comes from sleepy_volume, not volume
         the volume of: Off, Forced Circadian Rhythm, Forced On, Forced Off, Greeting
     <BLANKLINE>

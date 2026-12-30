@@ -98,6 +98,7 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
     description["performers"] = [
         {
             "name": performer.name,
+            "role": performer.role.value if performer.role else None,
             "groups": sorted(performer.in_groups),
             "triggers": [tag(trigger) for trigger in performer.triggers],
             "commands": [tag(command) for command in performer.commands],
@@ -179,8 +180,8 @@ def text(description: Dict[str, Any]) -> str:
         and 2 changes nothing here sends
     <BLANKLINE>
     Performers:
-      NAME                 GROUPS  TRIGGERS  COMMANDS                              SOURCE
-      luce bagno commands                    knx_plugin.command.dpt_switch.Switch  luci/bagno.yaml:1
+      NAME                 ROLE  GROUPS  TRIGGERS  COMMANDS                              SOURCE
+      luce bagno commands  main                    knx_plugin.command.dpt_switch.Switch  luci/bagno.yaml:1
     <BLANKLINE>
     Groups: -
     <BLANKLINE>
@@ -217,10 +218,11 @@ def text(description: Dict[str, Any]) -> str:
     lines.extend(
         table(
             "Performers",
-            ["NAME", "GROUPS", "TRIGGERS", "COMMANDS", "SOURCE"],
+            ["NAME", "ROLE", "GROUPS", "TRIGGERS", "COMMANDS", "SOURCE"],
             [
                 [
                     p["name"],
+                    p["role"] or "",
                     ", ".join(p["groups"]),
                     ", ".join(p["triggers"]),
                     ", ".join(p["commands"]),

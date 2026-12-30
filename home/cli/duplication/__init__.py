@@ -48,7 +48,7 @@ def run(
     ...                         ("sala", "luce sala")]:
     ...     home.add(Group(name, None, Source("gruppi.yaml", 1)))
     ...     home.add(Performer("comando " + name, appliance, [name], [], [],
-    ...         Source("luci.yaml", 1)))
+    ...         Source("luci.yaml", 1), None))
     ...     home.add(Schedule("notte " + name, "cron", [name], [], {},
     ...         Source("orari.yaml", 1)))
     >>> [f.message for f in run(home, None)]  # doctest: +NORMALIZE_WHITESPACE

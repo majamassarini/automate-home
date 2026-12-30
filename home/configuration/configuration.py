@@ -65,7 +65,7 @@ class Configuration(object):
     ...         ["wakeup players"],
     ...         [],
     ...         [],
-    ...         here,
+    ...         here, None,
     ...     )
     ... )
     >>> configuration.add(

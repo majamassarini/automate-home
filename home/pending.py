@@ -156,7 +156,7 @@ class Pending:
     >>> configuration.add(Appliance(
     ...     "sprinkler", "sprinkler", "Garden", [], [], Source("garden.yaml", 1)))
     >>> configuration.add(Performer(
-    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5)))
+    ...     "sprinkler commands", "sprinkler", [], [], [], Source("garden.yaml", 5), None))
     >>> configuration.add(Schedule(
     ...     "in the evening", "cron", [], ["sprinkler commands"],
     ...     {"notify events": [Tagged("home.appliance.sprinkler.event.forced.Event.On", "")],

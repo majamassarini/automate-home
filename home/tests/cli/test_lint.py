@@ -165,7 +165,7 @@ class TestRepeatedAddress(Lint):
         [found], _ = self.findings()
         lines = found.splitlines()
         self.assertEqual(
-            "bagno.yaml:16: test.switch is a protocol trigger of 2 performers"
+            "bagno.yaml:17: test.switch is a protocol trigger of 2 performers"
             " [repeated-address]",
             lines[0],
         )

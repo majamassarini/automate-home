@@ -59,10 +59,10 @@ class TestTheExample(Validate):
         self.assertEqual("no errors, 2 warnings", summary)
         self.assertEqual(
             [
-                "bagno.yaml:37: warning: schedule 'svegli' (cron, through"
+                "bagno.yaml:39: warning: schedule 'svegli' (cron, through"
                 " 'luci') sends sleepiness.Awake to 'luce bagno' (light),"
                 " whose type ignores all of it [ignored-event]",
-                "sonos.yaml:13: warning: schedule 'volume assonnato'"
+                "sonos.yaml:14: warning: schedule 'volume assonnato'"
                 " (state.entering, through 'comando sonos', on entering"
                 " 'Sleepy Forced On') sends volume = 8 to 'Sonos Bagno': in"
                 " 'Sleepy Forced On' the volume comes from sleepy_volume, not"
@@ -82,7 +82,7 @@ class TestTheExample(Validate):
             {"ignored-event": 1, "another-states-property": 1}, data["counts"]
         )
         self.assertEqual(
-            {"path": "bagno.yaml", "line": 37, "level": "warning"},
+            {"path": "bagno.yaml", "line": 39, "level": "warning"},
             {k: data["findings"][0][k] for k in ("path", "line", "level")},
         )
         _, out, err = self.homectl("validate", "-o", "json")
@@ -347,6 +347,94 @@ class TestAlwaysSending(Validate):
             " triggers, and its command {}.AlwaysSending sends even when the"
             " state doesn't change: it is sent on every web UI change of"
             " 'Sonos Bagno' [always-send]".format(__name__),
+            found,
+        )
+
+
+class TestRoles(Validate):
+    FILES = adding(
+        "ruoli.yaml",
+        """\
+        - kind: performer
+          name: senza ruolo
+          for appliance: luce bagno
+          triggers: []
+          commands: []
+        - kind: performer
+          name: pulsante che comanda
+          role: input
+          for appliance: luce bagno
+          triggers: []
+          commands:
+            - !{module}.Command
+              addresses: [ !address test.switch ]
+        - kind: performer
+          name: comando con pulsante
+          role: main
+          for appliance: Sonos Bagno
+          triggers:
+            - !{module}.Trigger
+              addresses: [ !address test.sensor ]
+              events: []
+          commands: []
+        """.format(module=MODULE),
+    )
+
+    def test_a_performer_without_a_role_is_a_warning(self):
+        status, found, _, _ = self.findings()
+        self.assertIn(
+            "ruoli.yaml:1: warning: performer 'senza ruolo' has no role:"
+            " input, main, scenario or action [no-role]",
+            found,
+        )
+
+    def test_commands_in_an_input_performer_are_an_error(self):
+        status, found, _, _ = self.findings()
+        self.assertEqual(1, status)
+        self.assertIn(
+            "ruoli.yaml:6: error: performer 'pulsante che comanda': an input"
+            " performer has no commands [role]",
+            found,
+        )
+
+    def test_triggers_in_a_main_performer_are_an_error(self):
+        status, found, _, _ = self.findings()
+        self.assertIn(
+            "ruoli.yaml:14: error: performer 'comando con pulsante': a main"
+            " performer has no triggers: it runs on every change of its"
+            " appliance [role]",
+            found,
+        )
+
+    def test_a_second_main_performer_of_an_appliance_is_an_error(self):
+        status, found, _, _ = self.findings()
+        self.assertIn(
+            "sonos.yaml:6: error: performer 'comando sonos' is a second main"
+            " performer of 'Sonos Bagno', after 'comando con pulsante'"
+            " (ruoli.yaml:14): put its commands in one [second-main]",
+            found,
+        )
+
+
+class TestUnknownRole(Validate):
+    FILES = adding(
+        "ruoli.yaml",
+        """\
+        - kind: performer
+          name: x
+          role: state
+          for appliance: luce bagno
+          triggers: []
+          commands: []
+        """,
+    )
+
+    def test_an_unknown_role_is_an_error(self):
+        status, found, _, _ = self.findings()
+        self.assertEqual(1, status)
+        self.assertIn(
+            "ruoli.yaml:1: error: 'x' has an unknown role 'state': input,"
+            " main, scenario or action [configuration]",
             found,
         )
 
