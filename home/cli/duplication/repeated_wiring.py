@@ -40,7 +40,7 @@ class RepeatedWiring(Detector):
     ...         [Tagged("knx_plugin.trigger.dpt_switch.On", {
     ...             "addresses": [Tagged("address", address)],
     ...             "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
-    ...         [], Source("pulsanti.yaml", line)))
+    ...         [], Source("pulsanti.yaml", line), None))
     >>> home = Configuration({})
     >>> light("cucina", "knx.cucina", "On", 1)
     >>> light("sala", "knx.sala", "On", 2)

@@ -29,6 +29,7 @@ FILES = {
           name: luci
         - kind: performer
           name: comando luce bagno
+          role: main
           for appliance: luce bagno
           in groups: [luci]
           triggers: []
@@ -37,6 +38,7 @@ FILES = {
               addresses: [ !address test.switch ]
         - kind: performer
           name: pulsante bagno
+          role: input
           for appliance: luce bagno
           triggers:
             - !{module}.Trigger
@@ -73,6 +75,7 @@ FILES = {
           events: []
         - kind: performer
           name: sensore
+          role: input
           for appliance: sensore bagno
           triggers:
             - !{module}.Trigger
@@ -96,6 +99,7 @@ FILES = {
           events: []
         - kind: performer
           name: comando sonos
+          role: main
           for appliance: Sonos Bagno
           triggers: []
           commands:
@@ -238,6 +242,7 @@ MORE = {
     "timer.yaml": """\
         - kind: performer
           name: pulsante scena
+          role: input
           for appliance: luce bagno
           triggers:
             - !{module}.Trigger

@@ -11,6 +11,7 @@ trigger, a command, an ``!address``) stay :class:`Tagged`, so reading a
 configuration needs no plugin and creates no device object.
 """
 
+import enum
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Dict, List, Optional
 
@@ -108,6 +109,43 @@ class Appliance:
         }
 
 
+class Role(enum.Enum):
+    """
+    What a performer is for, written as its ``role:`` (homino#91):
+
+    * ``input``: triggers only, turning device messages into events;
+    * ``main``: commands only, the appliance's main, wanted behaviour, run
+      on every change of its appliance, whatever caused it; one per
+      appliance;
+    * ``scenario``: triggers and commands, a behaviour designed for a
+      special button: its commands, not the main ones, run for the
+      changes its own triggers cause;
+    * ``action``: commands sent even though nothing changed, run only by
+      the performer's own schedules or triggers.
+
+    >>> Role("main")
+    <Role.MAIN: 'main'>
+    >>> [role.value for role in Role]
+    ['input', 'main', 'scenario', 'action']
+    """
+
+    INPUT = "input"
+    MAIN = "main"
+    SCENARIO = "scenario"
+    ACTION = "action"
+
+    @classmethod
+    def described(cls) -> str:
+        """
+        The roles, as a sentence lists them.
+
+        >>> Role.described()
+        'input, main, scenario or action'
+        """
+        names = [role.value for role in cls]
+        return "{} or {}".format(", ".join(names[:-1]), names[-1])
+
+
 @dataclass
 class Performer:
     """
@@ -122,12 +160,22 @@ class Performer:
     ...     [],
     ...     [Tagged("soco_plugin.command.Play", {"addresses": ["bagno"]})],
     ...     Source("bagno.yaml", 6),
+    ...     Role.MAIN,
     ... )
     >>> spec = commands.spec()
     >>> spec["in groups"]  # in any order, so sorted
     ['bath players', 'wakeup players']
     >>> spec["commands"]
     [!soco_plugin.command.Play {'addresses': ['bagno']}]
+    >>> spec["role"]
+    'main'
+
+    A performer written without a role (``None``, until the
+    configuration is migrated) leaves it out, so the configuration's
+    revision stays the same:
+
+    >>> "role" in Performer("p", "luce", [], [], [], Source("a.yaml", 1), None).spec()
+    False
     """
 
     KIND: ClassVar[str] = "performer"
@@ -138,9 +186,12 @@ class Performer:
     triggers: List[Any]
     commands: List[Any]
     source: Source = field(compare=False)
+    role: Optional[Role]
 
     def spec(self) -> Dict[str, Any]:
+        role = {"role": self.role.value} if self.role else {}
         return {
+            **role,
             "for appliance": self.for_appliance,
             "in groups": sorted(self.in_groups),
             "triggers": self.triggers,

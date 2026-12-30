@@ -58,6 +58,7 @@ def a_garden(timeout):
             [],
             [],
             Source("garden.yaml", 5),
+            None,
         )
     )
     configuration.add(

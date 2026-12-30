@@ -4,8 +4,9 @@
 # automate-home: a python3 library to automate (home) devices
 
 """
-``homectl add performer APPLIANCE PERFORMER``: give an appliance a new
-performer, without triggers or commands yet, in the appliance's file.
+``homectl add performer APPLIANCE PERFORMER --role ROLE``: give an
+appliance a new performer, with its role and without triggers or commands
+yet, in the appliance's file.
 
 ``homectl remove performer APPLIANCE PERFORMER`` deletes one of the
 appliance's performers, as ``homectl delete performer`` does: refused
@@ -17,6 +18,7 @@ from typing import Any, TextIO
 
 from home.cli import delete, landing, messages, target
 from home.configuration.dumper import dump
+from home.configuration.resource import Role
 from home.configuration.writer import Changes, WriteError
 
 
@@ -33,6 +35,12 @@ def add_parser(subparsers: Any, options: argparse.ArgumentParser) -> None:
     )
     performer.add_argument("appliance", metavar="APPLIANCE")
     performer.add_argument("performer", metavar="PERFORMER")
+    performer.add_argument(
+        "--role",
+        required=True,
+        choices=[role.value for role in Role],
+        help="what the performer is for (homino#91)",
+    )
     performer.add_argument(
         "--dry-run", action="store_true", help="show it, write nothing"
     )
@@ -79,6 +87,7 @@ def run_add_performer(
     document = {
         "kind": "performer",
         "name": arguments.performer,
+        "role": arguments.role,
         "for appliance": arguments.appliance,
         "triggers": [],
         "commands": [],

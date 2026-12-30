@@ -43,7 +43,7 @@ class FromBrain(Home):
     ...     "luce bagno", "light", "Lights", [], [], Source("luci.yaml", 1)))
     >>> configuration.add(Performer(
     ...     "comando luce bagno", "luce bagno", [], [], [],
-    ...     Source("luci.yaml", 5)))
+    ...     Source("luci.yaml", 5), None))
     >>> configuration.add(Schedule(
     ...     "alba", "sun.sunrise", [], ["comando luce bagno"],
     ...     {"notify more events": [],

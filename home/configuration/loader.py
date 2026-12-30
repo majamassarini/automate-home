@@ -21,6 +21,7 @@ from home.configuration.resource import (
     Appliance,
     Group,
     Performer,
+    Role,
     Schedule,
     Source,
     Tagged,
@@ -226,8 +227,8 @@ def _performer(
         name,
         data,
         ("for appliance", "triggers", "commands"),
-        ("in groups",),
-    ):
+        ("in groups", "role"),
+    ) and _known_role(configuration, source, name, data):
         configuration.add(
             Performer(
                 name,
@@ -236,8 +237,39 @@ def _performer(
                 data["triggers"],
                 data["commands"],
                 source,
+                Role(data["role"]) if "role" in data else None,
             )
         )
+
+
+def _known_role(
+    configuration: Configuration,
+    source: Source,
+    name: str,
+    data: Dict[str, Any],
+) -> bool:
+    """
+    Whether the performer's role, if written, is one of :class:`Role`.
+
+    >>> configuration = Configuration({})
+    >>> _known_role(configuration, Source("a.yaml", 1), "p", {"role": "main"})
+    True
+    >>> _known_role(configuration, Source("a.yaml", 1), "p", {})
+    True
+    >>> _known_role(configuration, Source("a.yaml", 1), "p", {"role": "state"})
+    False
+    >>> print(configuration.problems[0])
+    a.yaml:1: 'p' has an unknown role 'state': input, main, scenario or action
+    """
+    known = "role" not in data or data["role"] in [r.value for r in Role]
+    if not known:
+        configuration.problem(
+            source,
+            "{!r} has an unknown role {!r}: {}".format(
+                name, data["role"], Role.described()
+            ),
+        )
+    return known
 
 
 def _group(

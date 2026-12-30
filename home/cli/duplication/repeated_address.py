@@ -30,7 +30,7 @@ class RepeatedAddress(Detector):
     ...         {"addresses": [Tagged("address", "knx.scene")],
     ...          "number": number,
     ...          "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
-    ...         [], Source("pulsanti.yaml", line))
+    ...         [], Source("pulsanti.yaml", line), None)
     >>> home = Configuration({})
     >>> home.add(button("accendi", "On", 1, 1))
     >>> home.add(button("spegni", "Off", 1, 9))

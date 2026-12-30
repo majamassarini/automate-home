@@ -33,6 +33,7 @@ from home.cli.checks.empty_group import EmptyGroup
 from home.cli.checks.empty_schedule import EmptySchedule
 from home.cli.checks.plugin import UnimportablePlugin
 from home.cli.checks.reached_twice import ReachedTwice
+from home.cli.checks.role import MissingRole, RoleContents, SecondMain
 from home.cli.checks.unknown_state import UnknownState
 from home.cli.checks.unused_group import UnusedGroup
 
@@ -54,6 +55,9 @@ CHECKS: Sequence[Check] = (
     EmptySchedule(),
     ReachedTwice(),
     AlwaysSendingCommand(),
+    MissingRole(),
+    RoleContents(),
+    SecondMain(),
 )
 
 

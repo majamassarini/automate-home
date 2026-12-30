@@ -139,7 +139,7 @@ class Published:
         ...                             Source("luci.yaml", 1)))
         >>> for name, line in (("pulsante luce", 5), ("comando luce", 11)):
         ...     configuration.add(Performer(name, "luce", [], [], [],
-        ...                                 Source("luci.yaml", line)))
+        ...                                 Source("luci.yaml", line), None))
         >>> published = Published.of(configuration, Path("/srv/my-home"),
         ...     "brain", datetime.datetime(2026, 12, 24, 8,
         ...                                tzinfo=datetime.timezone.utc))

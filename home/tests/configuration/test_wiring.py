@@ -10,6 +10,7 @@ from home.configuration.resource import (
     Appliance,
     Group,
     Performer,
+    Role,
     Schedule,
     Source,
     Tagged,
@@ -52,6 +53,7 @@ def example() -> Configuration:
             [],
             [Tagged("soco_plugin.command.Play", {"addresses": ["bagno"]})],
             Source("sonos/bagno.yaml", 4),
+            Role.MAIN,
         ),
         Performer(
             "sonos triggers bath",
@@ -68,6 +70,7 @@ def example() -> Configuration:
             ],
             [],
             Source("sonos/bagno.yaml", 11),
+            Role.INPUT,
         ),
         Performer(
             "luce bagno commands",
@@ -76,6 +79,7 @@ def example() -> Configuration:
             [],
             [Tagged("knx_plugin.command.dpt_switch.Switch", {})],
             Source("luci/bagno.yaml", 1),
+            Role.MAIN,
         ),
         Schedule(
             "wake up",

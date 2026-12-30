@@ -49,6 +49,7 @@ class Performers(ConfigurationDescriber):
     >>> describer = Performers(EXAMPLE)
     >>> print(describer.text(describer.describe("sonos triggers bath")), end="")
     Name:       sonos triggers bath
+    Role:       input
     Appliance:  Sonos Bagno (sound.player)
     Groups:     -
     Source:     sonos/bagno.yaml:11
@@ -78,6 +79,7 @@ class Performers(ConfigurationDescriber):
         return {
             "kind": found.KIND,
             "name": found.name,
+            "role": found.role.value if found.role else None,
             "appliance": found.for_appliance,
             "appliance type": type_name,
             "groups": sorted(found.in_groups),
@@ -116,6 +118,7 @@ class Performers(ConfigurationDescriber):
             appliance += " ({})".format(description["appliance type"])
         lines = [
             "Name:       " + description["name"],
+            "Role:       " + (description["role"] or "-"),
             "Appliance:  " + appliance,
             "Groups:     " + (", ".join(description["groups"]) or "-"),
             "Source:     " + description["source"],

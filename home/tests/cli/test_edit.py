@@ -70,7 +70,8 @@ class TestEdit(Edit):
     def test_a_new_resource_goes_next_to_what_it_is_for(self):
         status, _, err = self.edit(
             "kind: appliance\nname: Sonos Bagno\n",
-            "kind: performer\nname: pulsante\nfor appliance: Sonos Bagno\n"
+            "kind: performer\nname: pulsante\nrole: input\n"
+            "for appliance: Sonos Bagno\n"
             "triggers: []\ncommands: []\n---\n"
             "kind: appliance\nname: Sonos Bagno\n",
         )

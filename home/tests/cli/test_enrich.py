@@ -114,13 +114,19 @@ class TestCreate(Enrich):
 class TestPerformer(Enrich):
     def test_add_goes_to_the_appliances_file(self):
         status, _, err = self.homectl(
-            "add", "performer", "luce bagno", "pulsante luce bagno"
+            "add",
+            "performer",
+            "luce bagno",
+            "pulsante luce bagno",
+            "--role",
+            "input",
         )
         self.assertEqual((0, ""), (status, err))
         self.assertTrue(
             self.read("appliances.yaml").endswith(
                 "\n- kind: performer\n"
                 "  name: pulsante luce bagno\n"
+                "  role: input\n"
                 "  for appliance: luce bagno\n"
                 "  triggers: []\n"
                 "  commands: []\n"
@@ -128,13 +134,17 @@ class TestPerformer(Enrich):
         )
 
     def test_add_needs_the_appliance(self):
-        status, _, err = self.homectl("add", "performer", "radio", "x")
+        status, _, err = self.homectl(
+            "add", "performer", "radio", "x", "--role", "main"
+        )
         self.assertEqual(
             (1, "error: appliance 'radio' not found\n"), (status, err)
         )
 
     def test_remove_deletes_it(self):
-        self.homectl("add", "performer", "luce bagno", "pulsante")
+        self.homectl(
+            "add", "performer", "luce bagno", "pulsante", "--role", "input"
+        )
         status, _, err = self.homectl(
             "remove", "performer", "luce bagno", "pulsante"
         )
@@ -266,7 +276,7 @@ class TestErrors(Enrich):
     def test_a_missing_configuration(self):
         for argv in (
             ("create", "group", "luci"),
-            ("add", "performer", "luce bagno", "x"),
+            ("add", "performer", "luce bagno", "x", "--role", "action"),
             ("remove", "performer", "luce bagno", "x"),
             ("join", "x", "luci"),
         ):
@@ -279,7 +289,7 @@ class TestErrors(Enrich):
         self.homectl("create", "group", "luci", "--into", "gruppi.yaml")
         for argv in (
             ("create", "group", "altre luci"),
-            ("add", "performer", "luce bagno", "x"),
+            ("add", "performer", "luce bagno", "x", "--role", "action"),
             (
                 "join",
                 "sonos commands bath",
@@ -294,7 +304,12 @@ class TestErrors(Enrich):
 
     def test_a_performer_that_exists(self):
         status, _, err = self.homectl(
-            "add", "performer", "Sonos Bagno", "sonos commands bath"
+            "add",
+            "performer",
+            "Sonos Bagno",
+            "sonos commands bath",
+            "--role",
+            "main",
         )
         self.assertEqual(
             (1, "error: performer 'sonos commands bath' exists\n"),

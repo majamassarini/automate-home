@@ -177,7 +177,7 @@ class BrainResources(_Homes):
     ...             light, "light", "Lights", [], [], Source("luci.yaml", 1)))
     ...         configuration.add(Performer(
     ...             "comando " + light, light, [], [], [],
-    ...             Source("luci.yaml", 5)))
+    ...             Source("luci.yaml", 5), None))
     ...     return Published.of(
     ...         configuration, Path("/srv/my-home"), "brain",
     ...         datetime.datetime(2026, 12, 24, 8, tzinfo=datetime.timezone.utc))
