@@ -18,11 +18,11 @@ class SingleLinkGroup(Detector):
 
     >>> from home.configuration import Configuration
     >>> from home.configuration.resource import (
-    ...     Group, Performer, Schedule, Source)
+    ...     Group, Performer, Role, Schedule, Source)
     >>> home = Configuration({})
     >>> home.add(Group("solo", None, Source("gruppi.yaml", 1)))
     >>> home.add(Performer("comando luce", "luce", ["solo"], [], [],
-    ...     Source("luce.yaml", 1), None))
+    ...     Source("luce.yaml", 1), Role.MAIN))
     >>> home.add(Schedule("notte", "cron", ["solo"], [], {"hour": 23},
     ...     Source("orari.yaml", 1)))
     >>> [found] = SingleLinkGroup().findings(home)
@@ -32,7 +32,7 @@ class SingleLinkGroup(Detector):
     A second performer makes it a real group:
 
     >>> home.add(Performer("comando lampada", "lampada", ["solo"], [], [],
-    ...     Source("lampada.yaml", 1), None))
+    ...     Source("lampada.yaml", 1), Role.MAIN))
     >>> list(SingleLinkGroup().findings(home))
     []
     """

@@ -19,14 +19,14 @@ class IdenticalCommands(Detector):
     schedules.
 
     >>> from home.configuration import Configuration
-    >>> from home.configuration.resource import Performer, Source, Tagged
+    >>> from home.configuration.resource import Performer, Role, Source, Tagged
     >>> switch = [Tagged("knx_plugin.command.dpt_switch.OnOff",
     ...     {"addresses": [Tagged("address", "knx.luce")]})]
     >>> home = Configuration({})
     >>> home.add(Performer("comando luce", "luce", [], [], switch,
-    ...     Source("luce.yaml", 1), None))
+    ...     Source("luce.yaml", 1), Role.MAIN))
     >>> home.add(Performer("pulsante luce", "luce", [], [], switch,
-    ...     Source("luce.yaml", 7), None))
+    ...     Source("luce.yaml", 7), Role.ACTION))
     >>> [found] = IdenticalCommands().findings(home)
     >>> print(found)
     luce.yaml:1: 2 performers of 'luce' send the same commands: knx_plugin.command.dpt_switch.OnOff [identical-commands]
@@ -39,9 +39,9 @@ class IdenticalCommands(Detector):
 
     >>> home = Configuration({})
     >>> home.add(Performer("comando luce", "luce", [], [], switch,
-    ...     Source("luce.yaml", 1), None))
+    ...     Source("luce.yaml", 1), Role.MAIN))
     >>> home.add(Performer("comando lampada", "lampada", [], [], switch,
-    ...     Source("lampada.yaml", 1), None))
+    ...     Source("lampada.yaml", 1), Role.MAIN))
     >>> list(IdenticalCommands().findings(home))
     []
     """

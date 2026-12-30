@@ -23,14 +23,14 @@ class RepeatedAddress(Detector):
     One button, declared again for each event it sends:
 
     >>> from home.configuration import Configuration
-    >>> from home.configuration.resource import Performer, Source, Tagged
+    >>> from home.configuration.resource import Performer, Role, Source, Tagged
     >>> def button(name, event, number, line):
     ...     return Performer(name, "luce", [], [Tagged(
     ...         "knx_plugin.trigger.dpt_scene_control.Activate",
     ...         {"addresses": [Tagged("address", "knx.scene")],
     ...          "number": number,
     ...          "events": [Tagged("home.appliance.light.event.forced.Event." + event, "")]})],
-    ...         [], Source("pulsanti.yaml", line), None)
+    ...         [], Source("pulsanti.yaml", line), Role.INPUT)
     >>> home = Configuration({})
     >>> home.add(button("accendi", "On", 1, 1))
     >>> home.add(button("spegni", "Off", 1, 9))

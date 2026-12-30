@@ -163,7 +163,8 @@ class BrainResources(_Homes):
 
     >>> import datetime
     >>> from home.configuration import Configuration
-    >>> from home.configuration.resource import Appliance, Performer, Source
+    >>> from home.configuration.resource import (
+    ...     Appliance, Performer, Role, Source)
     >>> from home.redis.configuration import publish
     >>> from home.redis.memory import Memory
     >>> class OnMemory(BrainResources):
@@ -177,7 +178,7 @@ class BrainResources(_Homes):
     ...             light, "light", "Lights", [], [], Source("luci.yaml", 1)))
     ...         configuration.add(Performer(
     ...             "comando " + light, light, [], [], [],
-    ...             Source("luci.yaml", 5), None))
+    ...             Source("luci.yaml", 5), Role.MAIN))
     ...     return Published.of(
     ...         configuration, Path("/srv/my-home"), "brain",
     ...         datetime.datetime(2026, 12, 24, 8, tzinfo=datetime.timezone.utc))

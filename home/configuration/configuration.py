@@ -58,6 +58,7 @@ class Configuration(object):
     ...     )
     ... )
     >>> configuration.add(Group("wakeup players", None, here))
+    >>> from home.configuration.resource import Role
     >>> configuration.add(
     ...     Performer(
     ...         "sonos commands bath",
@@ -65,7 +66,8 @@ class Configuration(object):
     ...         ["wakeup players"],
     ...         [],
     ...         [],
-    ...         here, None,
+    ...         here,
+    ...         Role.MAIN,
     ...     )
     ... )
     >>> configuration.add(

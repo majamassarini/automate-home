@@ -24,6 +24,7 @@ from home.configuration.build import HomeWithoutSecrets
 from home.configuration.resource import (
     Appliance,
     Performer,
+    Role,
     Schedule,
     Source,
     Tagged,
@@ -58,7 +59,7 @@ def a_garden(timeout):
             [],
             [],
             Source("garden.yaml", 5),
-            None,
+            Role.MAIN,
         )
     )
     configuration.add(

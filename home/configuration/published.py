@@ -133,13 +133,14 @@ class Published:
         file and line after line, as the loader gives them: an appliance's
         performers are listed as they are written.
 
-        >>> from home.configuration.resource import Appliance, Performer
+        >>> from home.configuration.resource import Appliance, Performer, Role
         >>> configuration = Configuration(addresses={})
         >>> configuration.add(Appliance("luce", "light", "Lights", [], [],
         ...                             Source("luci.yaml", 1)))
-        >>> for name, line in (("pulsante luce", 5), ("comando luce", 11)):
+        >>> for name, line, role in (("pulsante luce", 5, Role.INPUT),
+        ...                          ("comando luce", 11, Role.MAIN)):
         ...     configuration.add(Performer(name, "luce", [], [], [],
-        ...                                 Source("luci.yaml", line), None))
+        ...                                 Source("luci.yaml", line), role))
         >>> published = Published.of(configuration, Path("/srv/my-home"),
         ...     "brain", datetime.datetime(2026, 12, 24, 8,
         ...                                tzinfo=datetime.timezone.utc))
