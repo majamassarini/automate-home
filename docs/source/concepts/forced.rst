@@ -17,6 +17,7 @@ forced event. A curtain's KNX switch, for example:
 
     - kind: performer
       name: "bedroom curtain switch"
+      role: input
       for appliance: "bedroom curtain"
       commands: []
       triggers:
