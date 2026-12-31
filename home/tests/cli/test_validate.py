@@ -384,7 +384,7 @@ class TestRoles(Validate):
         status, found, _, _ = self.findings()
         self.assertIn(
             "ruoli.yaml:1: warning: performer 'senza ruolo' has no role:"
-            " input, main, scenario or action [no-role]",
+            " input, main or action [no-role]",
             found,
         )
 
@@ -434,7 +434,7 @@ class TestUnknownRole(Validate):
         self.assertEqual(1, status)
         self.assertIn(
             "ruoli.yaml:1: error: 'x' has an unknown role 'state': input,"
-            " main, scenario or action [configuration]",
+            " main or action [configuration]",
             found,
         )
 

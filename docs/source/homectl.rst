@@ -883,8 +883,8 @@ YAML:
   included; its targets with ``--group`` and ``--performer``, both
   repeatable. A name already taken is refused.
 - ``add performer APPLIANCE PERFORMER --role ROLE`` gives the appliance a
-  performer, with its role (``input``, ``main``, ``scenario`` or
-  ``action``, see ``CONFIGURATION_FORMAT.md``) and without triggers or
+  performer, with its role (``input``, ``main`` or ``action``, see
+  ``CONFIGURATION_FORMAT.md``) and without triggers or
   commands yet, in the appliance's file. ``remove
   performer APPLIANCE PERFORMER`` deletes one of its performers, as
   ``delete performer`` does.

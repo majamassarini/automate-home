@@ -18,7 +18,7 @@ class MissingRole(Check):
     configuration is being migrated.
 
     >>> print(MissingRole().finding_for(_performer("p", None, [], ["c"])))
-    a.yaml:1: warning: performer 'p' has no role: input, main, scenario or action [no-role]
+    a.yaml:1: warning: performer 'p' has no role: input, main or action [no-role]
     """
 
     ID = "no-role"
@@ -41,15 +41,15 @@ class MissingRole(Check):
 class RoleContents(Check):
     """
     A performer with what its role forbids: commands in an input
-    performer, triggers in a main performer. A scenario or action
-    performer may be empty while it is written.
+    performer, triggers in a main performer. An action performer may have
+    triggers, and may be empty while it is written.
 
     >>> check = RoleContents()
     >>> print(check.problem(_performer("p", Role.INPUT, ["t"], ["c"])))
     an input performer has no commands
     >>> print(check.problem(_performer("p", Role.MAIN, ["t"], ["c"])))
     a main performer has no triggers: it runs on every change of its appliance
-    >>> print(check.problem(_performer("p", Role.SCENARIO, [], [])))
+    >>> print(check.problem(_performer("p", Role.ACTION, ["t"], ["c"])))
     None
     >>> print(check.problem(_performer("p", None, ["t"], ["c"])))
     None
