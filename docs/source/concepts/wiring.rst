@@ -18,17 +18,21 @@ A **performer** belongs to one appliance, and holds:
   messages: a light in On becomes a KNX ``OnOff`` with value on.
 
 When the appliance changes, each command compares the old state with the
-new one, and sends a message only if the device needs one. When one of a
-performer's triggers fires, the commands of the same performer run too.
+new one, and sends a message only if the device needs one.
+
+Each performer has a **role**: an ``input`` has triggers only, the
+appliance's ``main`` performer has the commands that follow every change,
+and an ``action`` sends what only its own trigger or schedule asks for.
+:doc:`designing_performers` explains how to choose.
 
 An appliance can have as many performers as it needs, on as many
 protocols. The protocols come from plugins: ``knx_plugin``,
 ``lifx_plugin``, ``soco_plugin`` (Sonos) and ``home_assistant_plugin``.
 
 **Example: one light, two protocols.** A LIFX bulb, powered by a KNX switch
-actuator, is one ``light.indoor.hue`` appliance. One performer switches the
-power through KNX, one turns the wall switch into events, and one sets the
-bulb's colour through LIFX:
+actuator, is one ``light.indoor.hue`` appliance. Its main performer
+switches the power through KNX, then sets the bulb's colour through LIFX;
+an input turns the wall switch into events:
 
 .. code-block:: yaml
 
@@ -38,16 +42,20 @@ bulb's colour through LIFX:
       collection: Lights
 
     - kind: performer
-      name: "bedroom light power"
+      name: "bedroom light"
+      role: main
       for appliance: "bedroom light"
       in groups: [lights]
       commands:
         - !knx_plugin.command.dpt_switch.OnOff
           addresses: [!address knx.bedroom_light]
+        - !lifx_plugin.command.SetColor
+          addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
       triggers: []
 
     - kind: performer
       name: "bedroom light switch"
+      role: input
       for appliance: "bedroom light"
       commands: []
       triggers:
@@ -60,14 +68,6 @@ bulb's colour through LIFX:
           events:
             - !home.appliance.light.indoor.dimmerable.event.forced.Event.Not
 
-    - kind: performer
-      name: "bedroom light colour"
-      for appliance: "bedroom light"
-      commands:
-        - !lifx_plugin.command.SetColor
-          addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
-      triggers: []
-
 **Example: only part of a device.** A command that isn't wired is never
 sent. An indoor blackout curtain can have only its **up** command wired,
 so the automation opens it and never closes it: without a sensor on the
@@ -78,6 +78,7 @@ still reports both directions, so its state follows what people do:
 
     - kind: performer
       name: "bedroom curtain motor"
+      role: main
       for appliance: "bedroom curtain"
       in groups: [curtains]
       commands:

@@ -109,8 +109,8 @@ appliance starts from given events.
 
 The role is written, not guessed: a main and an action performer can both
 have only commands. A performer without a role is a warning while a
-configuration is migrated. The brain doesn't run performers by role yet
-(majamassarini/homino#91).
+configuration is migrated. How to choose a role, with examples:
+`docs/source/concepts/designing_performers.rst`.
 
 ### `group`
 

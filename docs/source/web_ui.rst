@@ -60,5 +60,10 @@ Taking control
 there you can switch a light on, change a volume or close a curtain, for one
 appliance or for all of its collection at once.
 
+A change from the web UI is sent as an event, like a button press, and the
+appliance behaves as it would for the button: :doc:`concepts/designing_performers`
+says what runs, and how to design an appliance so that the web UI and its
+buttons agree.
+
 Anyone who can reach the web UI can look at every page. To change
 something, you log in.

@@ -12,3 +12,4 @@ devices. :doc:`why` explains why it works this way.
    concepts/forced
    concepts/turning_off
    concepts/wiring
+   concepts/designing_performers
