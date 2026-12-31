@@ -115,23 +115,21 @@ class Role(enum.Enum):
 
     * ``input``: triggers only, turning device messages into events;
     * ``main``: commands only, the appliance's main, wanted behaviour, run
-      on every change of its appliance, whatever caused it; one per
-      appliance;
-    * ``scenario``: triggers and commands, a behaviour designed for a
-      special button: its commands, not the main ones, run for the
-      changes its own triggers cause;
-    * ``action``: commands sent even though nothing changed, run only by
-      the performer's own schedules or triggers.
+      on every change of its appliance, whatever caused it (a schedule, a
+      button, the web UI); one per appliance;
+    * ``action``: commands, with or without triggers, run only when the
+      performer's own trigger or schedule fires: a dimmer button, a
+      re-send after a device boots, a setting sent on entering a state.
+      The web UI reaches an action only through a state schedule.
 
     >>> Role("main")
     <Role.MAIN: 'main'>
     >>> [role.value for role in Role]
-    ['input', 'main', 'scenario', 'action']
+    ['input', 'main', 'action']
     """
 
     INPUT = "input"
     MAIN = "main"
-    SCENARIO = "scenario"
     ACTION = "action"
 
     @classmethod
@@ -140,7 +138,7 @@ class Role(enum.Enum):
         The roles, as a sentence lists them.
 
         >>> Role.described()
-        'input, main, scenario or action'
+        'input, main or action'
         """
         names = [role.value for role in cls]
         return "{} or {}".format(", ".join(names[:-1]), names[-1])

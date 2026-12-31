@@ -259,7 +259,7 @@ def _known_role(
     >>> _known_role(configuration, Source("a.yaml", 1), "p", {"role": "state"})
     False
     >>> print(configuration.problems[0])
-    a.yaml:1: 'p' has an unknown role 'state': input, main, scenario or action
+    a.yaml:1: 'p' has an unknown role 'state': input, main or action
     """
     known = "role" not in data or data["role"] in [r.value for r in Role]
     if not known:
