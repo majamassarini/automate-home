@@ -111,13 +111,31 @@ def field_values(settings: List[str]) -> Dict[str, Any]:
 
     >>> field_values(["when appliance state became=On", "x=Off", "y=true"])
     {'when appliance state became': 'On', 'x': 'Off', 'y': True}
+
+    A value that isn't YAML names its field and the forms that work, e.g.
+    a tag written against a bracket, which swallows it:
+
+    >>> field_values(["notify events=[!switch.Event.Off]"])
+    Traceback (most recent call last):
+    ...
+    ValueError: --set 'notify events=…': the value isn't YAML. A list of events is written '[ !switch.Event.Off ]', with spaces around each tag, or '- !switch.Event.Off'; each more event is a comma and a space after it ('[ !a.Event.On, !b.Event.Off ]')
     """
     fields = {}
     for setting in settings:
         name, equal, value = setting.partition("=")
         if not equal or not name.strip():
             raise ValueError("{!r} isn't FIELD=VALUE".format(setting))
-        fields[name.strip()] = yaml.load(value, Loader=_SettingLoader)
+        try:
+            fields[name.strip()] = yaml.load(value, Loader=_SettingLoader)
+        except yaml.YAMLError:
+            raise ValueError(
+                "--set '{}=…': the value isn't YAML. A list of events is"
+                " written '[ !switch.Event.Off ]', with spaces around each"
+                " tag, or '- !switch.Event.Off'; each more event is a comma"
+                " and a space after it ('[ !a.Event.On, !b.Event.Off ]')".format(
+                    name.strip()
+                )
+            ) from None
     return fields
 
 
