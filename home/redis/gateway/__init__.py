@@ -120,6 +120,26 @@ class Gateway(object):
         :param changes: a list of ``[change, event]``, change one of
             :py:data:`home.redis.gateway.client.appliance.NOTIFY`,
             ``ENABLE``, ``DISABLE``
+
+        >>> import home
+        >>> from home.redis.gateway import client, serialization
+        >>> from home.redis.gateway.client.appliance import NOTIFY
+        >>> from home.redis.server import Server
+        >>> lamp = home.appliance.light.Appliance("lamp", [])
+        >>> lights = home.appliance.Collection()
+        >>> lights["Lights"] = [lamp]
+        >>> def a_gateway():
+        ...     return Gateway(
+        ...         Server("redis", 6379, ""), serialization.Encoder,
+        ...         serialization.Decoder().run, lights, [],
+        ...         client.storage.Stub, client.pubsub.Stub, "ws", [])
+        >>> async def example():
+        ...     gateway = a_gateway()
+        ...     await gateway.connect()
+        ...     await gateway.send_changes(
+        ...         lamp, [[NOTIFY, home.appliance.light.event.forced.Event.On]])
+        ...     await gateway.close()
+        >>> asyncio.run(example())
         """
         await self._appliances[appliance].send_changes(changes)
 
@@ -127,6 +147,27 @@ class Gateway(object):
         """
         Listen for the changes other nodes ask for: only the node owning
         the appliances, the brain, does. Call it after :meth:`connect`.
+
+        >>> import home
+        >>> from home.redis.gateway import client, serialization
+        >>> from home.redis.gateway.client.appliance import NOTIFY
+        >>> from home.redis.server import Server
+        >>> lamp = home.appliance.light.Appliance("lamp", [])
+        >>> lights = home.appliance.Collection()
+        >>> lights["Lights"] = [lamp]
+        >>> def a_gateway():
+        ...     return Gateway(
+        ...         Server("redis", 6379, ""), serialization.Encoder,
+        ...         serialization.Decoder().run, lights, [],
+        ...         client.storage.Stub, client.pubsub.Stub, "ws", [])
+        >>> async def example():
+        ...     gateway = a_gateway()
+        ...     await gateway.connect()
+        ...     await gateway.subscribe_changes()
+        ...     print(sorted(gateway._pubsub_connection._queues))
+        ...     await gateway.close()
+        >>> asyncio.run(example())
+        ['Appliance lamp', 'Changes lamp']
         """
         for client in self._appliances.values():
             await client.subscribe_changes()
@@ -135,6 +176,28 @@ class Gateway(object):
         """
         Call on_changes(appliance, changes) for each list of changes
         another node asks for. Call it after :meth:`subscribe_changes`.
+
+        >>> import home
+        >>> from home.redis.gateway import client, serialization
+        >>> from home.redis.gateway.client.appliance import NOTIFY
+        >>> from home.redis.server import Server
+        >>> lamp = home.appliance.light.Appliance("lamp", [])
+        >>> lights = home.appliance.Collection()
+        >>> lights["Lights"] = [lamp]
+        >>> def a_gateway():
+        ...     return Gateway(
+        ...         Server("redis", 6379, ""), serialization.Encoder,
+        ...         serialization.Decoder().run, lights, [],
+        ...         client.storage.Stub, client.pubsub.Stub, "ws", [])
+        >>> async def example():
+        ...     gateway = a_gateway()
+        ...     await gateway.connect()
+        ...     await gateway.subscribe_changes()
+        ...     gateway.create_changes_tasks(asyncio.get_running_loop(), None)
+        ...     print([task.get_name() for task in gateway._tasks])
+        ...     await gateway.close()
+        >>> asyncio.run(example())
+        ['Appliance lamp changes asked by redis']
         """
         for appliance, client in self._appliances.items():
             self._tasks.append(

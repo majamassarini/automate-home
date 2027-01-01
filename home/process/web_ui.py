@@ -148,7 +148,7 @@ class WebUI(object):
 
         >>> import asyncio
         >>> import home
-        >>> from home.redis.gateway.client.appliance import DISABLE, NOTIFY
+        >>> from home.redis.gateway.client.appliance import DISABLE, ENABLE, NOTIFY
         >>> from home.tests.test_process_by_role import ROLES, Wired
         >>> forced = home.appliance.light.event.forced.Event
         >>> wired = Wired(ROLES)
@@ -171,10 +171,18 @@ class WebUI(object):
         >>> (wired.bus.sent, wired.redis.states)
         ([], ['Off', 'Off'])
 
-        An unknown change is skipped:
+        Enabled again, it is a change:
 
         >>> asyncio.run(wired.web_ui.on_changes(wired.scheduler, wired.hall.light,
-        ...     [["explode", forced.On]]))
+        ...     [[ENABLE, forced.On], [NOTIFY, forced.On]]))
+        >>> wired.bus.sent
+        [('hall light', ['1/1/1 on', '1/1/2 on'])]
+
+        An unknown or malformed change is skipped, and the next one
+        applied:
+
+        >>> asyncio.run(wired.web_ui.on_changes(wired.scheduler, wired.hall.light,
+        ...     [["explode", forced.Off], [NOTIFY], [NOTIFY, forced.Off]]))
         >>> wired.hall.light.state.VALUE
         'Off'
         """
