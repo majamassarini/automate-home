@@ -259,7 +259,9 @@ itself, and main sends it.
 circadian rhythm and repeats when forced on: the play mode is the
 player's, set per state, like its playlist. Main's ``mode`` command sends
 it when it changes, whether the state was reached by a button, a schedule
-or the web UI. The values are set in the appliance's ``events``:
+or the web UI. Each state has a default (Forced Circadian Rhythm
+shuffles, the others repeat all); to change one, set it in the
+appliance's ``events``:
 
 .. code-block:: yaml
 
@@ -268,8 +270,8 @@ or the web UI. The values are set in the appliance's ``events``:
       type: sound.player
       collection: Sound Players
       events:
-        # to be named: the play mode of Forced Circadian Rhythm
-        - !home.appliance.sound.player.event.circadian_rhythm.play_mode.Event.Shuffle
+        # forced on, it shuffles too
+        - !home.appliance.sound.player.event.play_mode.Event.Shuffle
 
 **A fixed setting, sent with an attribute.** A light that shows the
 "prism" effect whenever it is in Forced Show: the effect name never
