@@ -41,7 +41,7 @@ events, and the appliance decides what they mean.
 
 **main.** The appliance's main, wanted behaviour: everything the
 appliance's logic decides (on or off, brightness, colour, volume,
-playlist, play mode, effect, position). Each command compares the
+playlist, shuffle, effect, position). Each command compares the
 appliance before and after the change, and sends only what the device
 needs. One main performer may use several plugins: a KNX relay and a LIFX
 bulb, a KNX socket and a Home Assistant light. Each gateway sends only its
@@ -256,12 +256,12 @@ itself, and main sends it.
           fields: { delta: 5 }
 
 **A value that changes with the state.** A player that shuffles in
-circadian rhythm and repeats when forced on: the play mode is the
+circadian rhythm and plays in order when forced on: shuffle is the
 player's, set per state, like its playlist. Main's ``mode`` command sends
 it when it changes, whether the state was reached by a button, a schedule
 or the web UI. Each state has a default (Forced Circadian Rhythm
-shuffles, the others repeat all); to change one, set it in the
-appliance's ``events``:
+shuffles, the others don't); to change one, set it in the appliance's
+``events``:
 
 .. code-block:: yaml
 
@@ -271,7 +271,7 @@ appliance's ``events``:
       collection: Sound Players
       events:
         # forced on, it shuffles too
-        - !home.appliance.sound.player.event.play_mode.Event.Shuffle
+        - !home.appliance.sound.player.event.shuffle.Event.On
 
 **A fixed setting, sent with an attribute.** A light that shows the
 "prism" effect whenever it is in Forced Show: the effect name never
