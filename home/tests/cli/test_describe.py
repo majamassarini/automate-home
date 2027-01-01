@@ -470,6 +470,82 @@ class TestDescribeAWatchingSchedule(Command):
         )
 
 
+def acting():
+    """The example, with an action sending the bathroom light its settings
+    again 8 s after it is forced on, and on its own button."""
+    configuration = example()
+    configuration.add(
+        Performer(
+            "luce bagno again",
+            "luce bagno",
+            [],
+            [],
+            [
+                Tagged(
+                    "knx_plugin.command.dpt_switch.OnOff",
+                    {"addresses": ["1/1/1"]},
+                )
+            ],
+            Source("luci/bagno.yaml", 30),
+            Role.ACTION,
+        )
+    )
+    configuration.add(
+        Schedule(
+            "again after 8 s",
+            "state.entering.delay",
+            [],
+            ["luce bagno again"],
+            {
+                "when appliance state became": "Forced On",
+                "notify events": [
+                    Tagged("home.appliance.light.event.forced.Event.On", "")
+                ],
+                "and timeout expires": 8,
+            },
+            Source("luci/bagno.yaml", 40),
+        )
+    )
+    configuration.check()
+    return configuration
+
+
+class TestDescribeAnAction(Command):
+    CONFIGURATION = acting()
+
+    def test_it_says_what_runs_it(self):
+        _, out, _ = self.homectl("describe", "performer", "luce bagno again")
+        self.assertIn(
+            "Runs:\n"
+            "  WHEN                                                       BY"
+            "                          SOURCE\n"
+            "  8 s after entering 'Forced On', unless it leaves it first"
+            "  schedule 'again after 8 s'  example.yaml:",
+            out,
+        )
+
+    def test_the_data_has_it(self):
+        _, out, _ = self.homectl(
+            "describe", "performer", "luce bagno again", "-o", "json"
+        )
+        [description] = json.loads(out)
+        self.assertEqual(
+            [
+                (
+                    "8 s after entering 'Forced On', unless it leaves it first",
+                    "schedule 'again after 8 s'",
+                )
+            ],
+            [(r["when"], r["by"]) for r in description["runs"]],
+        )
+
+    def test_only_actions_say_it(self):
+        _, out, _ = self.homectl(
+            "describe", "performer", "sonos triggers bath"
+        )
+        self.assertNotIn("Runs", out)
+
+
 class TestDescribeAutomateHome(unittest.TestCase):
     def homectl(self, *argv):
         stdout, stderr = io.StringIO(), io.StringIO()

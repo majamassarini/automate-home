@@ -31,7 +31,7 @@ from home.cli.describe.common import (
     tag,
 )
 from home.explain.contracts import ignores
-from home.configuration.resource import Performer, Schedule
+from home.configuration.resource import Performer, Role, Schedule
 from home.configuration.wiring import (
     Sending,
     event_name,
@@ -110,6 +110,7 @@ class Performers(ConfigurationDescriber):
                 }
                 for schedule in wired.started
             ],
+            "runs": _runs(found, wired) if found.role is Role.ACTION else [],
         }
 
     def text(self, description: Dict[str, Any]) -> str:
@@ -139,6 +140,18 @@ class Performers(ConfigurationDescriber):
         else:
             lines.append("Commands: -")
         lines.append("")
+        if description["role"] == Role.ACTION.value:
+            lines.extend(
+                table(
+                    "Runs",
+                    ["WHEN", "BY", "SOURCE"],
+                    [
+                        [r["when"], r["by"], r["source"]]
+                        for r in description["runs"]
+                    ],
+                )
+            )
+            lines.append("")
         lines.extend(_receives_text(description["receives"]))
         lines.append("")
         lines.extend(
@@ -486,3 +499,141 @@ def _receives_text(receives: List[Dict[str, Any]]) -> List[str]:
             )
             lines.append("    {}  {}".format(entry_text(event), note).rstrip())
     return lines
+
+
+def _runs(performer: Performer, wired: Wired) -> List[Dict[str, str]]:
+    """
+    What runs an action performer: each of its protocol triggers, and each
+    schedule sending to it, with when, in the configuration's order.
+
+    >>> from home.tests.configuration.test_wiring import EXAMPLE
+    >>> found = EXAMPLE.performer("sonos triggers bath")
+    >>> [r["when"] for r in _runs(found, Wired.to(EXAMPLE, [found]))]
+    ['when knx_plugin.trigger.dpt_switch.On fires']
+    """
+    found: List[Dict[str, str]] = [
+        {
+            "when": "when {} fires".format(
+                trigger.tag if hasattr(trigger, "tag") else str(trigger)
+            ),
+            "by": "its trigger",
+            "source": str(performer.source),
+        }
+        for trigger in performer.triggers
+    ]
+    seen = set()
+    for sending in wired.sendings():
+        schedule = sending.by
+        if not isinstance(schedule, Schedule):
+            continue
+        if (schedule.name, sending.field) in seen:
+            continue
+        seen.add((schedule.name, sending.field))
+        found.append(
+            {
+                "when": runs_when(schedule, sending.field),
+                "by": "schedule {!r}".format(schedule.name),
+                "source": str(schedule.source),
+            }
+        )
+    return found
+
+
+def runs_when(schedule: Schedule, field: str) -> str:
+    """
+    When a schedule delivers the events of one of its fields, in words,
+    from what it writes: the state an appliance enters, stays in or leaves,
+    after how long and unless what, the performers whose protocol triggers
+    start it, or its type for a schedule firing at its own time.
+
+    >>> from home.configuration.resource import Source
+    >>> def when(type_name, fields, field="notify events"):
+    ...     return runs_when(Schedule("s", type_name, [], ["p"], fields,
+    ...                               Source("a.yaml", 1)), field)
+    >>> when("state.entering.delay", {"when appliance state became": "Forced On",
+    ...      "and timeout expires": 8})
+    "8 s after entering 'Forced On', unless it leaves it first"
+    >>> when("state.entering", {"when appliance state became": "Fade In"})
+    "on entering 'Fade In'"
+    >>> when("state.exiting", {"when appliance state is no more": "Fade In"})
+    "on leaving 'Fade In'"
+    >>> when("state.exiting.delay", {"when appliance state is no more": "Fade In",
+    ...      "and timeout expires": 5})
+    "5 s after leaving 'Fade In', unless it enters it again first"
+    >>> when("state.entering.delay.duration", {"when appliance state became": "Forced On"})
+    "when 'Forced On' has lasted its duration"
+    >>> when("state", {"when appliance is": "On"})
+    "on an event in 'On'"
+    >>> when("state.entering.to", {"when appliance state became": "Triggered"},
+    ...      "and notify new events")
+    "on the appliance of 'p' entering 'Triggered'"
+    >>> when("protocol.delay", {"when triggered performers": "button",
+    ...      "and timeout expires": 8})
+    "8 s after 'button' fires"
+    >>> when("protocol.delay.cancellable", {"when triggered performers": "show",
+    ...      "and timeout expires": 900, "unless before triggered performers": "circadian"})
+    "900 s after 'show' fires, unless 'circadian' fires first"
+    >>> when("protocol.timer", {"when triggered performers": "button",
+    ...      "wait for seconds": 3}, "and notify new events")
+    "3 s after 'button' fires"
+    >>> when("protocol", {"when triggered performers": "button"})
+    "when 'button' fires"
+    >>> when("cron", {"hour": 7})
+    'at its time (cron)'
+    """
+    fields = schedule.fields
+    after = fields.get("and timeout expires")
+    if schedule.type == "protocol.timer" and field == "and notify new events":
+        after = fields.get("wait for seconds")
+    if schedule.type == "state.entering.delay.duration":
+        return "when {!r} has lasted its duration".format(
+            fields.get("when appliance state became")
+        )
+    if schedule.type in Wired.WATCHING_ONLY:
+        watched = " and ".join(
+            repr(name)
+            for name in sorted(schedule.for_groups)
+            + sorted(schedule.for_performers)
+        )
+        return "on the appliance of {} entering {!r}".format(
+            watched, fields.get("when appliance state became")
+        )
+    if "when appliance state became" in fields:
+        state = fields["when appliance state became"]
+        if after:
+            return (
+                "{} s after entering {!r}, unless it leaves it first".format(
+                    _seconds(after), state
+                )
+            )
+        return "on entering {!r}".format(state)
+    if "when appliance state is no more" in fields:
+        state = fields["when appliance state is no more"]
+        if after:
+            return "{} s after leaving {!r}, unless it enters it again first".format(
+                _seconds(after), state
+            )
+        return "on leaving {!r}".format(state)
+    if "when appliance is" in fields:
+        return "on an event in {!r}".format(fields["when appliance is"])
+    starters = schedule.starter_references()
+    if starters:
+        fired = " or ".join(repr(name) for name in starters)
+        if not after:
+            return "when {} fires".format(fired)
+        words = "{} s after {} fires".format(_seconds(after), fired)
+        cancelled_by = fields.get("unless before triggered performers")
+        if cancelled_by:
+            words += ", unless {!r} fires first".format(cancelled_by)
+        return words
+    return "at its time ({})".format(schedule.type)
+
+
+def _seconds(value: Any) -> str:
+    """
+    A number of seconds, without a needless decimal point.
+
+    >>> _seconds(8.0), _seconds(1.5), _seconds(20)
+    ('8', '1.5', '20')
+    """
+    return "{:g}".format(value) if isinstance(value, float) else str(value)

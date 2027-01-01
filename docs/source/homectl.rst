@@ -442,6 +442,17 @@ its protocol triggers start, with whether they pass its events on:
 
     Starts: -
 
+For an action performer it also shows what runs it (``Runs``): its own
+triggers, and each schedule sending to it with when, e.g. a light's
+settings sent again 8 s after it enters a state, unless it leaves it
+first:
+
+.. code-block:: text
+
+    Runs:
+      WHEN                                                       BY                          SOURCE
+      8 s after entering 'Forced On', unless it leaves it first  schedule 'again after 8 s'  luci/bagno.yaml:40
+
 ``describe group`` shows its performers with their appliances, the events
 schedules send to the group and the schedules its performers start. An
 event that the type of one of the appliances ignores is marked, with the
