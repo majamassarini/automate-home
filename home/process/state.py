@@ -116,7 +116,8 @@ class StateReactions(object):
         the trigger's recipients: the performer, or the ``to performers``
         of a ``state.entering.to``.
 
-        ``disable_events`` triggers are applied **synchronously** (without
+        ``disable_events`` and ``enable_events`` triggers are applied
+        **synchronously**, to the appliance itself (without
         going through the queue) so they take effect before the first
         ``await`` yields control to the event loop. This prevents protocol
         echoes (e.g. a Sonos stop-echo arriving 55 ms after a play command)
@@ -158,6 +159,17 @@ class StateReactions(object):
                         performer.appliance.disable(event)
                     self._logger.debug(
                         "Performer {} disabled events {} by Trigger {}".format(
+                            performer.name, trigger.events, trigger.name
+                        )
+                    )
+                elif isinstance(
+                    trigger,
+                    home.scheduler.trigger.state.entering.enable_events.Trigger,
+                ):
+                    for event in trigger.events:
+                        performer.appliance.enable(event)
+                    self._logger.debug(
+                        "Performer {} enabled events {} by Trigger {}".format(
                             performer.name, trigger.events, trigger.name
                         )
                     )

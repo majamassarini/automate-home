@@ -21,10 +21,9 @@ from home.scheduler.trigger.sun import sunhit
 
 class Trigger(sunhit.Trigger, BaseTrigger):
     """
-    Delivers ``notify more events``, then ``sun.hit.Event.Sunhit`` and
-    ``sun.hit.Event.Sunleft`` (the last one wins; the ``Sunhit`` is a bug,
-    majamassarini/homino#174), when the sun leaves the part
-    of the sky given by ``position``, as for ``sun.sunhit``.
+    Delivers ``notify more events``, then ``sun.hit.Event.Sunleft``, when
+    the sun leaves the part of the sky given by ``position``, as for
+    ``sun.sunhit``.
 
     Example::
 
@@ -43,6 +42,8 @@ class Trigger(sunhit.Trigger, BaseTrigger):
           max_azimuth: 135
     """
 
+    EVENT = sun.hit.Event.Sunleft
+
     def __init__(
         self,
         name: str,
@@ -56,7 +57,6 @@ class Trigger(sunhit.Trigger, BaseTrigger):
             name, events, latitude, longitude, elevation, position
         )
 
-        self._events.append(sun.hit.Event.Sunleft)
         self._position: Any = position
         self._timedelta: datetime.timedelta = datetime.timedelta(
             seconds=self.TIMEDELTA

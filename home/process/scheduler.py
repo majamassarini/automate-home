@@ -131,7 +131,9 @@ class SchedulerTriggers(object):
 
         * :py:class:`state.entering.disable_events.Trigger` →
           disable each event in the appliance state machine;
-        * :py:class:`date.enable_events.Trigger` → re-enable each event;
+        * :py:class:`date.enable_events.Trigger` and
+          :py:class:`state.entering.enable_events.Trigger` → re-enable each
+          event;
         * any other trigger → notify the performer, record it, run the
           state reactions, save and publish the appliance, send the
           commands' messages.
@@ -254,7 +256,11 @@ class SchedulerTriggers(object):
             )
             return origin.caused_by
         if isinstance(
-            trigger, home.scheduler.trigger.date.enable_events.Trigger
+            trigger,
+            (
+                home.scheduler.trigger.date.enable_events.Trigger,
+                home.scheduler.trigger.state.entering.enable_events.Trigger,
+            ),
         ):
             for event in events:
                 performer.appliance.enable(event)

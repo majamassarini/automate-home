@@ -4,14 +4,16 @@
 # automate-home: a python3 library to automate (home) devices
 
 from home.scheduler.trigger.state.entering import Trigger as Parent
+from home.scheduler.delivery import Action
 
 
 class Trigger(Parent):
     """
-    Meant to enable ``enable events`` on the appliance as soon as it enters
-    the state ``when appliance state became``; today it **notifies** them
-    instead (majamassarini/homino#174). To lift an echo filter, use
-    ``state.entering.delay.enable_events``, which enables them.
+    Enables ``enable events`` on the appliance as soon as it enters the
+    state ``when appliance state became``: events a
+    ``state.entering.disable_events`` disabled reach it again. To lift an
+    echo filter a few seconds later, use
+    ``state.entering.delay.enable_events``.
 
     Example::
 
@@ -23,3 +25,5 @@ class Trigger(Parent):
           - !home.appliance.sound.player.event.forced.Event.Off
         when appliance state became: "Off"
     """
+
+    ACTION = Action.ENABLE
