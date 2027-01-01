@@ -18,6 +18,7 @@ import home.configuration.writer
 import home.cli.choices
 import home.cli.create
 import home.cli.explain
+import home.cli.roles
 import home.cli.landing
 import home.cli.messages
 import home.cli.prompt
@@ -220,6 +221,7 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.cli.landing))
     tests.addTests(doctest.DocTestSuite(home.cli.create))
     tests.addTests(doctest.DocTestSuite(home.cli.explain))
+    tests.addTests(doctest.DocTestSuite(home.cli.roles))
     tests.addTests(doctest.DocTestSuite(home.cli.messages))
     tests.addTests(doctest.DocTestSuite(home.cli.prompt))
     tests.addTests(doctest.DocTestSuite(home.cli.choices))
