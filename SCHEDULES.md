@@ -154,10 +154,9 @@ position: !Position
 
 `home.scheduler.trigger.sun.sunleft.Trigger`
 
-Delivers `notify more events`, then `sun.hit.Event.Sunhit` and
-`sun.hit.Event.Sunleft` (the last one wins; the `Sunhit` is a bug,
-majamassarini/homino#174), when the sun leaves the part
-of the sky given by `position`, as for `sun.sunhit`.
+Delivers `notify more events`, then `sun.hit.Event.Sunleft`, when
+the sun leaves the part of the sky given by `position`, as for
+`sun.sunhit`.
 
 ```yaml
 kind: schedule
@@ -691,10 +690,11 @@ when appliance state became: "Fade In"
 
 `home.scheduler.trigger.state.entering.enable_events.Trigger`
 
-Meant to enable `enable events` on the appliance as soon as it enters
-the state `when appliance state became`; today it **notifies** them
-instead (majamassarini/homino#174). To lift an echo filter, use
-`state.entering.delay.enable_events`, which enables them.
+Enables `enable events` on the appliance as soon as it enters the
+state `when appliance state became`: events a
+`state.entering.disable_events` disabled reach it again. To lift an
+echo filter a few seconds later, use
+`state.entering.delay.enable_events`.
 
 ```yaml
 kind: schedule

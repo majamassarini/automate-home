@@ -88,6 +88,26 @@ class TestFiring(unittest.TestCase):
         )
         self.assertEqual(tuple(trigger.events), delivery.events)
 
+    def test_a_sunleft_delivers_only_sunleft(self):
+        position = sun.Position(20, 90, 120, 240)
+        trigger = sun.sunleft.Trigger(
+            "sunleft", [Asleep], 45.20, 13.20, 280, position
+        )
+        [delivery] = trigger.deliveries()
+        self.assertEqual(
+            (Asleep, home.event.sun.hit.Event.Sunleft), delivery.events
+        )
+
+    def test_a_sunhit_delivers_sunhit(self):
+        position = sun.Position(20, 90, 120, 240)
+        trigger = sun.sunhit.Trigger(
+            "sunhit", [Asleep], 45.20, 13.20, 280, position
+        )
+        [delivery] = trigger.deliveries()
+        self.assertEqual(
+            (Asleep, home.event.sun.hit.Event.Sunhit), delivery.events
+        )
+
     def test_a_circadian_rhythm_sends_one_event_in_a_day_in_turn(self):
         trigger = circadian_rhythm.Trigger("rhythm", ["e1"], ["e2", "e3"])
         self.assertEqual(
@@ -316,6 +336,13 @@ class TestState(unittest.TestCase):
         self.assertEqual(
             trigger.deliveries(),
             [Delivery((Off,), When.ENTERING, Action.DISABLE, state="On")],
+        )
+
+    def test_enabling_events_on_entering(self):
+        trigger = state.entering.enable_events.Trigger("unfilter", [Off], "On")
+        self.assertEqual(
+            trigger.deliveries(),
+            [Delivery((Off,), When.ENTERING, Action.ENABLE, state="On")],
         )
 
     def test_enabling_events_later(self):

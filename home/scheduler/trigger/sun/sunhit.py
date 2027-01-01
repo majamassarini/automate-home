@@ -47,6 +47,9 @@ class Trigger(follow.Trigger, BaseTrigger):
     """
 
     TIMEDELTA = 60
+    #: the event it delivers after ``notify more events``; ``sun.sunleft``
+    #: delivers its own instead
+    EVENT = sun.hit.Event.Sunhit
 
     def __init__(
         self,
@@ -61,7 +64,7 @@ class Trigger(follow.Trigger, BaseTrigger):
             name, events, latitude, longitude, elevation
         )
 
-        self._events.append(sun.hit.Event.Sunhit)
+        self._events.append(self.EVENT)
         self._position: Any = position
         self._timedelta: datetime.timedelta = datetime.timedelta(
             seconds=self.TIMEDELTA

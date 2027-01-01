@@ -29,6 +29,7 @@ from home.redis.gateway.client.appliance import NOTIFY
 from home.redis.records import Nowhere
 
 forced = home.appliance.light.event.forced.Event
+COURTESY = home.event.courtesy.Event.On
 
 
 class Message(home.protocol.Description):
@@ -326,12 +327,15 @@ class Wired:
     ['hall light', 'hall switch', 'hall bell']
     """
 
+    #: the home it wires
+    HALL = Hall
+
     def __init__(self, roles):
         """
         :param roles: the classes of the hall's main performer, switch and
             bell, in this order
         """
-        self.hall = Hall(roles)
+        self.hall = self.HALL(roles)
         self.scheduler = AsyncIOScheduler()
         deliveries = Deliveries()
         self.hall.schedule(self.scheduler, deliveries.schedule)
@@ -535,6 +539,55 @@ class TestWebUI(ByRole):
                     self.scheduler, self.hall.light, [[NOTIFY, forced.On]]
                 )
         self.assertEqual(["Forced On"], self.wired.redis.states)
+
+
+class EnablingHall(Hall):
+    """The hall, with its main performer enabling the courtesy events again
+    when the light enters Forced On (homino#174)."""
+
+    def _build_scheduler_triggers(self):
+        self.listen_again = (
+            home.scheduler.trigger.state.entering.enable_events.Trigger(
+                "listen again", [COURTESY], "Forced On"
+            )
+        )
+        return super()._build_scheduler_triggers() + [self.listen_again]
+
+    def _build_schedule_infos(self):
+        main, _, _ = self.performers
+        return super()._build_schedule_infos() + [
+            (home.Performers([main]), [self.listen_again])
+        ]
+
+
+class EnablingWired(Wired):
+    """
+    The enabling hall, wired.
+
+    >>> EnablingWired(ROLES).hall.listen_again.name
+    'listen again'
+    """
+
+    HALL = EnablingHall
+
+
+class TestEnablingOnEntering(ByRole):
+    async def test_a_delivered_trigger_enables_its_events(self):
+        self.hall.light.disable(forced.Off)
+        enable = home.scheduler.trigger.state.entering.enable_events.Trigger(
+            "listen again", [forced.Off], "Off"
+        )
+        await self.deliver(self.main, enable)
+        self.assertTrue(self.hall.light.is_enabled(forced.Off))
+        self.assertEqual([], self.bus.sent)
+
+    async def test_entering_the_state_enables_them(self):
+        wired = EnablingWired(ROLES)
+        light = wired.hall.light
+        light.disable(COURTESY)
+        await wired.press("1/1/1", "on")
+        self.assertEqual("Forced On", light.state.VALUE)
+        self.assertTrue(light.is_enabled(COURTESY))
 
 
 class TestWithoutRoles(ByRole):
