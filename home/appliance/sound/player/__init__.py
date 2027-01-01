@@ -57,6 +57,17 @@ class Appliance(Parent):
     - Fade Out: ``fade_out.playlist`` and ``fade_out.volume``, played at
       ``fade_out.volume_scale`` percent: decreasing percentages step it down.
 
+    Whether each state shuffles its playlist, so the same state plays the
+    same way whatever reached it, a button or the web UI:
+
+    - Off, Forced Off, Forced On, Greeting: ``shuffle`` (default Off);
+    - Sleepy Forced On: ``sleepy_shuffle`` (default Off);
+    - Forced Circadian Rhythm: ``forced.circadian_rhythm.shuffle`` (default On);
+    - Fade In: ``fade_in.shuffle``, Fade Out: ``fade_out.shuffle`` (default Off).
+
+    ``repeat`` is the same in every state: what is played again once the
+    playlist ends, Off, All (the default) or One.
+
     Default state: **Off**.
 
     >>> import home

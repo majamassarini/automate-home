@@ -7,4 +7,5 @@ from home.appliance.sound.player.event.fade_out import (
     playlist,
     volume,
     volume_scale,
+    shuffle,
 )

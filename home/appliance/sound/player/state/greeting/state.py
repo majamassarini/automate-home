@@ -63,6 +63,7 @@ class State(
     VOLUME_EVENT = event.volume.Event
     VOLUME_SCALE_EVENT = event.fade_in.volume_scale.Event
     PLAYLIST_EVENT = event.playlist.Event
+    SHUFFLE_EVENT = event.shuffle.Event
 
     def __init__(self, events=None, events_disabled=None):
         self.off = home.appliance.sound.player.state.off.State

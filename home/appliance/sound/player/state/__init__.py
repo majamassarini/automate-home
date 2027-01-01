@@ -50,6 +50,30 @@ class Playlist(DoNothing):
     pass
 
 
+class Shuffle(DoNothing):
+    pass
+
+
+class SleepyShuffle(DoNothing):
+    pass
+
+
+class FadeInShuffle(DoNothing):
+    pass
+
+
+class FadeOutShuffle(DoNothing):
+    pass
+
+
+class CircadianShuffle(DoNothing):
+    pass
+
+
+class Repeat(DoNothing):
+    pass
+
+
 class User(DoNothing):
     pass
 
@@ -101,6 +125,14 @@ class Mixin(object):
                 event.forced.circadian_rhythm.playlist_a.Event("unknown")
             ): CircadianPlaylistA(),
             type(event.playlist.Event("unknown")): Playlist(),
+            type(event.shuffle.Event.Off): Shuffle(),
+            type(event.sleepy_shuffle.Event.Off): SleepyShuffle(),
+            type(event.fade_in.shuffle.Event.Off): FadeInShuffle(),
+            type(event.fade_out.shuffle.Event.Off): FadeOutShuffle(),
+            type(
+                event.forced.circadian_rhythm.shuffle.Event.Off
+            ): CircadianShuffle(),
+            type(event.repeat.Event.All): Repeat(),
             type(event.volume.Event(30)): Volume(),
             type(event.sleepy_volume.Event(10)): SleepyVolume(),
             type(event.volume_scale.Event(100)): VolumeScale(),
@@ -116,7 +148,14 @@ class Mixin(object):
         super(Mixin, self).init_callables()
 
 
-class State(Parent, Mixin, attribute.mixin.Volume, attribute.mixin.Playlist):
+class State(
+    Parent,
+    Mixin,
+    attribute.mixin.Volume,
+    attribute.mixin.Playlist,
+    attribute.mixin.Shuffle,
+    attribute.mixin.Repeat,
+):
     """
     >>> import home
     >>> state = home.appliance.sound.player.state.off.State()
@@ -142,6 +181,12 @@ class State(Parent, Mixin, attribute.mixin.Volume, attribute.mixin.Playlist):
         event.volume.Event(20),
         event.sleepy_volume.Event(10),
         event.volume_scale.Event(100),
+        event.shuffle.Event.Off,
+        event.sleepy_shuffle.Event.Off,
+        event.fade_in.shuffle.Event.Off,
+        event.fade_out.shuffle.Event.Off,
+        event.forced.circadian_rhythm.shuffle.Event.On,
+        event.repeat.Event.All,
         home_event.user.Event.A,
         home_event.sleepiness.Event.Sleepy,
         home_event.presence.Event.Off,
@@ -149,6 +194,8 @@ class State(Parent, Mixin, attribute.mixin.Volume, attribute.mixin.Playlist):
         event.greeting.Event.Off,
         event.forced.Event.Not,
     ]
+
+    REPEAT_EVENT = event.repeat.Event
 
     @property
     def forced_enum(self):
