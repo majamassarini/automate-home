@@ -257,8 +257,8 @@ itself, and main sends it.
 
 **A value that changes with the state.** A player that shuffles in
 circadian rhythm and plays in order when forced on: shuffle is the
-player's, set per state, like its playlist. Main's ``mode`` command sends
-it when it changes, whether the state was reached by a button, a schedule
+player's, set per state, like its playlist. Main's ``play_mode`` command
+sends it when it changes, whether the state was reached by a button, a schedule
 or the web UI. Each state has a default (Forced Circadian Rhythm
 shuffles, the others don't); to change one, set it in the appliance's
 ``events``:
@@ -338,7 +338,8 @@ for it, so that its own main performer runs.
 
 **A setting for one button only.** One button should start the player in
 a mode the state doesn't use. An action with that button's trigger,
-carrying only the ``mode``; the playlist, volume and play are main's.
+carrying only a ``mode`` command, which always sends its mode; the
+playlist, volume and play are main's.
 ``homectl validate`` warns that the web UI won't send it
 (``ui-misses-button-commands``): accept it if that's what you want.
 
