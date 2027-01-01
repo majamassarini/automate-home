@@ -21,7 +21,7 @@ and the last one wins: a `protocol.delay` started by a button carrying
 - At given times: [cron](#cron), [date](#date), [interval](#interval), [circadian_rhythm](#circadian_rhythm)
 - With the sun: [sun.sunhit](#sunsunhit), [sun.sunleft](#sunsunleft), [sun.sunrise](#sunsunrise), [sun.sunset](#sunsunset), [sun.twilight.astronomical.sunrise](#suntwilightastronomicalsunrise), [sun.twilight.astronomical.sunset](#suntwilightastronomicalsunset), [sun.twilight.civil.sunrise](#suntwilightcivilsunrise), [sun.twilight.civil.sunset](#suntwilightcivilsunset)
 - When a device sends a message: [protocol](#protocol), [protocol.delay](#protocoldelay), [protocol.delay.cancellable](#protocoldelaycancellable), [protocol.delay.own_events](#protocoldelayown_events), [protocol.enum](#protocolenum), [protocol.mean.GreaterThan](#protocolmeangreaterthan), [protocol.mean.InBetween](#protocolmeaninbetween), [protocol.mean.LesserThan](#protocolmeanlesserthan), [protocol.multi](#protocolmulti), [protocol.timer](#protocoltimer)
-- When an appliance changes state: [state.delay](#statedelay), [state.entering](#stateentering), [state.entering.delay](#stateenteringdelay), [state.entering.delay.duration](#stateenteringdelayduration), [state.entering.delay.enable_events](#stateenteringdelayenable_events), [state.entering.disable_events](#stateenteringdisable_events), [state.entering.enable_events](#stateenteringenable_events), [state.exiting](#stateexiting), [state.exiting.delay](#stateexitingdelay)
+- When an appliance changes state: [state.delay](#statedelay), [state.entering](#stateentering), [state.entering.delay](#stateenteringdelay), [state.entering.delay.duration](#stateenteringdelayduration), [state.entering.delay.enable_events](#stateenteringdelayenable_events), [state.entering.disable_events](#stateenteringdisable_events), [state.entering.enable_events](#stateenteringenable_events), [state.entering.to](#stateenteringto), [state.exiting](#stateexiting), [state.exiting.delay](#stateexitingdelay)
 - From a weather forecast: [crawler.osmer_fvg.will_rain.off](#crawlerosmer_fvgwill_rainoff), [crawler.osmer_fvg.will_rain.on](#crawlerosmer_fvgwill_rainon)
 
 ---
@@ -704,6 +704,29 @@ for performers: ["bathroom player triggers"]
 enable events:
   - !home.appliance.sound.player.event.forced.Event.Off
 when appliance state became: "Off"
+```
+
+---
+
+## state.entering.to
+
+`home.scheduler.trigger.state.entering.to.Trigger`
+
+Delivers `and notify new events` to `to performers` when the
+appliance of the performers it is scheduled for enters the state
+`when appliance state became`. Those performers' own appliance gets
+nothing: it is only watched. Here a scene switches a light on, whether
+its button or the web UI triggered it.
+
+```yaml
+kind: schedule
+name: "watch tv switches the lamp on"
+type: state.entering.to
+for performers: ["watch tv button"]
+when appliance state became: "Triggered"
+and notify new events:
+  - !home.appliance.light.event.forced.Event.On
+to performers: "lamp commands"
 ```
 
 ---

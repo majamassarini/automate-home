@@ -35,6 +35,10 @@ class When(enum.Enum):
     STAYING = "when the appliance stays in the state"
     #: when the appliance enters the state
     ENTERING = "when the appliance enters the state"
+    #: when the appliance of the performers the trigger is scheduled for
+    #: enters the state: the delivery goes to other performers
+    #: (:py:attr:`Delivery.to`)
+    ANOTHER_ENTERING = "when the appliance it watches enters the state"
     #: when the appliance leaves the state
     EXITING = "when the appliance leaves the state"
     #: when the appliance has been in the state as long as the state lasts
@@ -76,7 +80,8 @@ class Delivery:
     #: protocol.multi)
     armed_by: Tuple[Any, ...] = ()
     #: the performers it goes to, when they aren't those the trigger is
-    #: scheduled for (a protocol.timer's later events)
+    #: scheduled for (a protocol.timer's later events, a state.entering.to's
+    #: events)
     to: Optional[Any] = None
     #: a delayed delivery still pending is cancelled when the appliance
     #: does this with :py:attr:`state`: a delay started on entering a

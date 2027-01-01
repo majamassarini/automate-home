@@ -432,6 +432,44 @@ class TestDescribeSchedule(Command):
         self.assertIn("  sonos commands bath  -\n", out)
 
 
+def watching():
+    """The example, with a schedule watching the player and switching the
+    bathroom light on."""
+    configuration = example()
+    configuration.add(
+        Schedule(
+            "player on, light on",
+            "state.entering.to",
+            [],
+            ["sonos commands bath"],
+            {
+                "when appliance state became": "Forced On",
+                "and notify new events": [
+                    Tagged("home.appliance.light.event.forced.Event.On", "")
+                ],
+                "to performers": "luce bagno commands",
+            },
+            Source("scenes.yaml", 20),
+        )
+    )
+    configuration.check()
+    return configuration
+
+
+class TestDescribeAWatchingSchedule(Command):
+    CONFIGURATION = watching()
+
+    def test_it_reaches_only_its_to_performers(self):
+        _, out, _ = self.homectl(
+            "describe", "schedule", "player on, light on", "-o", "json"
+        )
+        [description] = json.loads(out)
+        self.assertEqual(
+            [("luce bagno", "luce bagno commands")],
+            [(r["appliance"], r["through"]) for r in description["reaches"]],
+        )
+
+
 class TestDescribeAutomateHome(unittest.TestCase):
     def homectl(self, *argv):
         stdout, stderr = io.StringIO(), io.StringIO()
