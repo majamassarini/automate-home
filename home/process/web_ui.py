@@ -11,6 +11,7 @@ from typing import Any
 
 from home import record as records
 from home.process.recorder import Recorder
+from home.process.steps import Steps
 from home.process.state import StateReactions
 from home.process.writers import Writers
 
@@ -82,6 +83,7 @@ class WebUI(object):
         self._reactions = reactions
         self._recorder = recorder
         self._writers = writers
+        self._steps = Steps(my_home)
         self._logger = logging.getLogger(__name__)
 
     async def on_appliance_updated(
@@ -98,6 +100,11 @@ class WebUI(object):
         """
         old_appliance = self._my_home.appliances.find(new_appliance.name)
         events = list(new_appliance.state - old_appliance.state)
+        if self._steps.is_for(old_appliance):
+            await self._update_by_role(
+                scheduler, old_appliance, new_appliance, events
+            )
+            return
         old_state, new_state = old_appliance.update(new_appliance)
         self._logger.debug(
             "Appliance {} updated by redis ({} -> {})".format(
@@ -134,6 +141,47 @@ class WebUI(object):
                 self._logger.error(e)
         if old_state != new_state:
             await self._recorder.keep(record)
+
+    async def _update_by_role(
+        self,
+        scheduler: Any,
+        appliance: Any,
+        new_appliance: Any,
+        events: Any,
+    ) -> None:
+        """
+        Take the published state for an appliance whose performers have
+        roles: if it changed, the state reactions run once, and the main
+        performer sends the change. Action performers don't run: their own
+        triggers and schedules do.
+
+        :param scheduler: the APScheduler instance
+        :param appliance: the local appliance
+        :param new_appliance: the appliance received from Redis
+        :param events: the events the published state has and the local
+            one hasn't
+        """
+        step = self._steps.of_update(appliance, new_appliance)
+        if not step.changed:
+            return
+        record = self._recorder.new(
+            appliance,
+            records.WebUI(),
+            events,
+            step.old_state,
+            step.new_state,
+            None,
+        )
+        try:
+            await self._reactions.react(
+                scheduler, appliance, step.old_state, step.new_state, record
+            )
+            record.commands.extend(str(msg) for msg in step.msgs)
+            for sender, msgs in step.sent:
+                await self._writers.send(msgs, sender)
+        except Exception as e:
+            self._logger.error(e)
+        await self._recorder.keep(record)
 
     async def on_performer_updated(
         self, performer: Any, old_state: Any, new_state: Any

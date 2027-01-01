@@ -13,6 +13,7 @@ import home
 from home import record as records
 from home.process.deliveries import Deliveries
 from home.process.recorder import Recorder
+from home.process.steps import Steps
 from home.process.state import StateReactions
 from home.process.writers import Writers
 
@@ -91,6 +92,7 @@ class ProtocolTriggers(object):
         self._recorder = recorder
         self._redis_gateway = redis_gateway
         self._writers = writers
+        self._steps = Steps(my_home)
         self._logger = logging.getLogger(__name__)
 
     async def on_event(self, scheduler: Any, trigger: Any) -> None:
@@ -142,6 +144,9 @@ class ProtocolTriggers(object):
         :param trigger: the protocol trigger received from the bus
         """
         for performer in self._my_home.find_performers_by_trigger(trigger):
+            if self._steps.is_for(performer.appliance):
+                await self._update_by_role(scheduler, performer, trigger)
+                continue
             try:
                 matched = records.matching(performer, trigger)
                 old_state, new_state = performer.update_by(trigger)
@@ -172,3 +177,50 @@ class ProtocolTriggers(object):
                     await self._writers.send(msgs, performer)
             except Exception as e:
                 self._logger.error(e)
+
+    async def _update_by_role(
+        self, scheduler: Any, performer: Any, trigger: Any
+    ) -> None:
+        """
+        Apply the message to a performer of an appliance whose performers
+        have roles: the appliance changes, the state reactions run, the
+        change is recorded, saved and published; the performer sends its
+        commands if it is an action performer, then the main performer
+        sends the change, but nothing back to the device the message came
+        from.
+
+        :param scheduler: the APScheduler instance
+        :param performer: a performer listening to the message
+        :param trigger: the protocol trigger received from the bus
+        """
+        try:
+            matched = records.matching(performer, trigger)
+            step = self._steps.of_message(performer, trigger)
+            if step is None:
+                return
+            record = self._recorder.new(
+                performer.appliance,
+                records.ProtocolTrigger.of(performer, matched),
+                [e for t in matched for e in t.events],
+                step.old_state,
+                step.new_state,
+                None,
+            )
+            if step.changed:
+                await self._reactions.react(
+                    scheduler,
+                    performer.appliance,
+                    step.old_state,
+                    step.new_state,
+                    record,
+                )
+            record.commands.extend(str(msg) for msg in step.msgs)
+            await self._recorder.keep(record)
+            await self._redis_gateway.on_appliance_updated_by_process(
+                performer.appliance, step.old_state, step.new_state
+            )
+            for sender, msgs in step.sent:
+                if msgs:
+                    await self._writers.send(msgs, sender)
+        except Exception as e:
+            self._logger.error(e)

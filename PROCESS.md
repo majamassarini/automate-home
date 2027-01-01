@@ -153,6 +153,22 @@ Each protocol writer call is wrapped in `asyncio.wait_for` (`Writers.send`) so
 a slow or stalled gateway (e.g. Home Assistant websocket) cannot block the
 remaining writers.
 
+## Appliances whose performers have roles
+
+When every performer of an appliance has a `role:` (homino#91), its changes
+go through `home.process.steps.Steps`, whatever caused them. The same change
+then sends the same commands, from a schedule, a bus button or the web UI:
+
+| Cause | What runs |
+|---|---|
+| a schedule | reaches the appliance once, through its main performer; each action performer it names on its own. Events are applied one at a time: for each, the action performer delivered to sends its commands (changed or not), then the main performer sends the change |
+| a bus message | the listening performer changes the appliance; if it is an action performer it sends its commands, then the main performer sends the change, except to the device the message came from (same protocol and address) |
+| the web UI | the main performer sends the change; action performers don't run |
+
+The state reactions run once per change. An appliance with a performer
+without a role runs as described above, so a configuration can be migrated
+one appliance at a time.
+
 ## State-trigger evaluation
 
 `StateReactions.react(scheduler, appliance, old_state, new_state, record)` is

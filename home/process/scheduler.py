@@ -14,6 +14,7 @@ from home import record as records
 from home.process.changes import Changes
 from home.process.deliveries import Deliveries, Origin
 from home.process.recorder import Recorder
+from home.process.steps import Steps
 from home.process.state import StateReactions
 from home.process.writers import Writers
 
@@ -58,7 +59,7 @@ class SchedulerTriggers(object):
     >>> kept = Kept()
     >>> scheduler_triggers = SchedulerTriggers(
     ...     deliveries, StateReactions(my_home, deliveries, Changes()), Recorder(kept),
-    ...     mock.AsyncMock(), Writers(), Changes())
+    ...     mock.AsyncMock(), Writers(), Changes(), Steps(my_home))
 
     At 21:00 the cron delivers: the record says so, and the timer it arms
     is led to by that record:
@@ -85,6 +86,7 @@ class SchedulerTriggers(object):
         redis_gateway: Any,
         writers: Writers,
         changes: Changes,
+        steps: Steps,
     ):
         """
         :param deliveries: the queued deliveries
@@ -93,6 +95,8 @@ class SchedulerTriggers(object):
         :param redis_gateway: saves and publishes the changed appliances
         :param writers: send the commands' messages
         :param changes: raised after each delivery: a job fired
+        :param steps: what a delivery does to an appliance whose performers
+            have roles
         """
         self._deliveries = deliveries
         self._reactions = reactions
@@ -100,6 +104,7 @@ class SchedulerTriggers(object):
         self._redis_gateway = redis_gateway
         self._writers = writers
         self._changes = changes
+        self._steps = steps
         self._logger = logging.getLogger(__name__)
 
     async def run(self, scheduler: Any) -> None:
@@ -180,7 +185,7 @@ class SchedulerTriggers(object):
         >>> my_home.schedule(scheduler, deliveries.schedule)
         >>> scheduler_triggers = SchedulerTriggers(
         ...     deliveries, StateReactions(my_home, deliveries, Changes()), Recorder(Nowhere()),
-        ...     mock.AsyncMock(), Writers(), Changes())
+        ...     mock.AsyncMock(), Writers(), Changes(), Steps(my_home))
         >>> (in_the_evening,) = my_home.find_scheduler_triggers("in the evening")
         >>> (performer,) = my_home.performers
         >>> sprinkler = my_home.appliances.find("sprinkler")
@@ -259,6 +264,10 @@ class SchedulerTriggers(object):
                 )
             )
             return origin.caused_by
+        if self._steps.is_for(performer.appliance):
+            return await self._apply_by_role(
+                scheduler, performer, trigger, events, origin
+            )
         msgs, old_state, new_state = performer.notify(events)
         self._logger.debug(
             "Performer {} notified by Scheduler Trigger {}".format(
@@ -292,4 +301,60 @@ class SchedulerTriggers(object):
                 )
             )
         await self._writers.send(msgs, performer)
+        return record.id
+
+    async def _apply_by_role(
+        self,
+        scheduler: Any,
+        performer: Any,
+        trigger: Any,
+        events: Any,
+        origin: Origin,
+    ) -> Any:
+        """
+        Apply the events to an appliance whose performers have roles, one
+        at a time: each change starts the state reactions, the action
+        performer delivered to sends its commands, and the main performer
+        sends the change. One record for the delivery; the id of the
+        record, or what led to the delivery when there are no events.
+        """
+        steps = self._steps.of_events(performer, events)
+        if not steps:
+            return origin.caused_by
+        appliance = performer.appliance
+        old_state, new_state = steps[0].old_state, steps[-1].new_state
+        record = self._recorder.new(
+            appliance,
+            records.Schedule(
+                origin.schedule.name,
+                records.schedule_type(origin.schedule),
+                performer.name,
+            ),
+            events,
+            old_state,
+            new_state,
+            origin.caused_by,
+        )
+        for step in steps:
+            if step.changed:
+                await self._reactions.react(
+                    scheduler,
+                    appliance,
+                    step.old_state,
+                    step.new_state,
+                    record,
+                )
+            record.commands.extend(str(msg) for msg in step.msgs)
+        await self._recorder.keep(record)
+        await self._redis_gateway.on_appliance_updated_by_process(
+            appliance, old_state, new_state
+        )
+        for step in steps:
+            for sender, msgs in step.sent:
+                if msgs:
+                    self._logger.info(
+                        "Performer {} called by Scheduler Trigger {} will"
+                        " send {}".format(sender.name, trigger.name, msgs)
+                    )
+                    await self._writers.send(msgs, sender)
         return record.id

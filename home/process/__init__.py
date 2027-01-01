@@ -28,6 +28,7 @@ from home.process.protocol import ProtocolTriggers
 from home.process.recorder import Recorder
 from home.process.scheduler import SchedulerTriggers
 from home.process.state import StateReactions
+from home.process.steps import Steps
 from home.process.web_ui import WebUI
 from home.process.writers import Writers
 
@@ -90,6 +91,7 @@ class Process(object):
             redis_gateway,
             self.writers,
             self.changes,
+            Steps(my_home),
         )
         self.web_ui = WebUI(my_home, reactions, recorder, self.writers)
         self._logger = logging.getLogger(__name__)
