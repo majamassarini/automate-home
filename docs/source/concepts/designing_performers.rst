@@ -296,9 +296,10 @@ itself, and main sends it.
 circadian rhythm and plays in order when forced on: shuffle is the
 player's, set per state, like its playlist. Main's ``play_mode`` command
 sends it when it changes, whether the state was reached by a button, a schedule
-or the web UI. Each state has a default (Forced Circadian Rhythm
-shuffles, the others don't); to change one, set it in the appliance's
-``events``:
+or the web UI. Each state reads its own event (``shuffle`` when forced
+on, ``sleepy_shuffle`` in Sleepy Forced On, ``fade_in.shuffle`` while
+fading in...), with a default: Forced Circadian Rhythm shuffles, the
+others don't. To change one, set it in the appliance's ``events``:
 
 .. code-block:: yaml
 
@@ -309,6 +310,8 @@ shuffles, the others don't); to change one, set it in the appliance's
       events:
         # forced on, it shuffles too
         - !home.appliance.sound.player.event.shuffle.Event.On
+        # and at bedtime, in Sleepy Forced On, too
+        - !home.appliance.sound.player.event.sleepy_shuffle.Event.On
 
 **A fixed setting, sent with an attribute.** A light that shows the
 "prism" effect whenever it is in Forced Show: the effect name never
