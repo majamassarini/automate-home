@@ -122,46 +122,52 @@ web UI sends ``forced.Event.On``, like the wall switch.
 So a behaviour you want from the web UI too belongs to the appliance's
 model, its main performer, or a state schedule, never to a button only.
 
-.. _choosing-a-command:
+.. _designing-a-performer:
 
-Choosing where a command goes
------------------------------
+Designing a performer
+---------------------
 
-A performer that only reads a device (a wall switch, a sensor, a player
-reporting it was paused) is an ``input``: it has no commands.
+A performer links one appliance to devices: its **triggers** bring
+messages in from a device, its **commands** send messages out to one.
+Design it by placing each message.
 
-For each command, ask **why the device needs it**:
+**Each trigger**, a message coming from a device:
 
-.. list-table::
-   :header-rows: 1
-   :widths: 40 30 30
+- It says what happened, or what someone wants: a wall switch, a button
+  forcing a state, a dimmer step, a sensor, a player paused by hand. Put
+  it in an ``input``, with the events the message means. The appliance
+  decides what they change, and main sends it.
+- It says the device is ready again, after it was powered off or
+  rebooted. Make it the trigger of an ``action``, with no events: the
+  appliance didn't change, the device did. The action's commands send the
+  current values again.
+- It is a button acting on the device without changing the appliance,
+  such as a volume up button. Make it the trigger of an ``action``,
+  together with the command it sends.
 
-   * - The device needs it because...
-     - Put it in
-     - Example
-   * - the appliance changed: on or off, brightness, volume, playlist,
-       effect
-     - ``main``
-     - switching a relay, setting a colour
-   * - the appliance entered a state that uses another value
-     - ``main``, with the value set per state in the appliance
-     - shuffle in Forced Circadian Rhythm, in order when Forced On
-   * - the appliance started doing something, with a value that never
-       changes
-     - ``main``, with the value as a field of the command
-     - the "prism" effect whenever the light shows
-   * - one button wants it, and nothing else should
-     - an ``action`` with that button's trigger
-     - a volume up button
-   * - the device lost it, although the appliance didn't change
-     - an ``action`` run when the device is ready again
-     - a bulb that booted after its relay switched on
+**Each command**, a message going to a device:
 
-If the appliance type has no per-state value for what you need, that's a
-change to the type (:doc:`appliance`), not to the performers.
+- It sends a change of the appliance: on or off, a brightness, a volume, a
+  playlist, an effect. Put it in ``main``, as a command that sends only
+  when that value changes. That includes:
 
-A quick check: if the web UI should do it too, it belongs in ``main``. The
-web UI never runs an action's button.
+  - a value that differs per state, such as shuffle in Forced Circadian
+    Rhythm and in order when forced on. The appliance holds it, set per
+    state like the playlist; if its type doesn't have it yet, that's a
+    change to the type (:doc:`appliance`);
+  - a fixed value sent when the appliance starts doing something, such as
+    the "prism" effect while the light shows. The value is a field of the
+    command.
+
+- It sends something although the appliance didn't change, or something
+  only one button wants. Put it in an ``action``, run by its own trigger
+  or by a schedule.
+
+So an appliance usually has an ``input`` for each device that reports
+something, one ``main`` with every command its changes need, even on
+several protocols, and an ``action`` for each exception. If the web UI
+should do it too, it belongs in an input's events or in main: the web UI
+sends events, as an input does, and never runs an action's trigger.
 
 Nothing notified, nothing executed
 ----------------------------------
@@ -454,7 +460,7 @@ Mistakes, and the warning for each
      - put their commands in one, in the order they must be sent
    * - a setting on a button, for a state you also reach from the web UI
      - ``ui-misses-button-commands``
-     - a value per state, or a command in main (:ref:`choosing-a-command`)
+     - a value per state, or a command in main (:ref:`designing-a-performer`)
    * - a timer started by a button, for a state you also reach from the
        web UI
      - ``ui-misses-button-timers``
@@ -490,7 +496,7 @@ appliance has one. ``homectl propose roles`` proposes a role for each
 performer from what it holds (triggers only: input; the commands of an
 appliance that has one performer without triggers: main), and lists the
 ones it isn't sure of; ``--write`` writes the sure ones. Decide the others
-with the table above, and write each with ``homectl set role
+as above, and write each with ``homectl set role
 PERFORMER ROLE``. Then read ``homectl validate``'s warnings: most of them
 point to a command that should move into main, or to a timer that should
 follow a state.
