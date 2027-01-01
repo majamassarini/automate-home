@@ -354,7 +354,11 @@ def load_tests(loader, tests, ignore):
             home.scheduler.trigger.sun.twilight.astronomical.sunset
         )
     )
+    tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.state))
     tests.addTests(doctest.DocTestSuite(home.scheduler.trigger.state.delay))
+    tests.addTests(
+        doctest.DocTestSuite(home.scheduler.trigger.state.entering.to)
+    )
     tests.addTests(
         doctest.DocTestSuite(home.scheduler.trigger.state.entering.delay)
     )
@@ -390,6 +394,9 @@ def load_tests(loader, tests, ignore):
         doctest.DocTestSuite(
             home.builder.scheduler.trigger.state.entering.delay
         )
+    )
+    tests.addTests(
+        doctest.DocTestSuite(home.builder.scheduler.trigger.state.entering.to)
     )
     tests.addTests(
         doctest.DocTestSuite(

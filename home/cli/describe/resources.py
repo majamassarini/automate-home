@@ -306,10 +306,13 @@ class Schedules(ConfigurationDescriber):
             if found.fields.get(field)
         ]
         reaches = []
-        for through, performer in reached_by(self.configuration, found):
-            reaches.append(
-                self._reach(found, performer, through, Wired.SENT_AT_ONCE)
-            )
+        # A state.entering.to only watches its groups and performers: its
+        # events go to "to performers", below.
+        if found.type not in Wired.WATCHING_ONLY:
+            for through, performer in reached_by(self.configuration, found):
+                reaches.append(
+                    self._reach(found, performer, through, Wired.SENT_AT_ONCE)
+                )
         for field, to in Wired.SENT_LATER:
             if found.fields.get(field) and found.fields.get(to):
                 for performer in performers_named(

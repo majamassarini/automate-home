@@ -87,6 +87,18 @@ class Trigger(Parent, BaseTrigger):
         result = datetime.datetime.now(self._timezone) + timedelta
         return result
 
+    def recipients(self, performer: home.Performer) -> List[home.Performer]:
+        """
+        The performers its events go to when performer's appliance
+        changes: performer itself.
+
+        >>> Trigger("t", [], "On").recipients("lamp commands")
+        ['lamp commands']
+
+        :param performer: a performer it is scheduled for
+        """
+        return [performer]
+
     def deliveries(self) -> List[Delivery]:
         """Its events, when the appliance stays in, enters or leaves
         (:py:attr:`WHEN`) its state."""

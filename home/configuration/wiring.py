@@ -190,6 +190,9 @@ class Wired:
         "protocol.delay.own_events",
         "protocol.delay.cancellable",
     )
+    # The state schedule types that only watch the appliances of their
+    # groups and performers, and send to "to performers".
+    WATCHING_ONLY: ClassVar[tuple] = ("state.entering.to",)
 
     performers: List[Performer]
     groups: List[Group]

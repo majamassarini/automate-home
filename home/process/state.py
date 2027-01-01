@@ -112,7 +112,9 @@ class StateReactions(object):
         """
         Examine every state scheduler trigger of the performers of
         appliance and, for each one that matches the state change, apply
-        or queue its events and fork any delayed trigger.
+        or queue its events and fork any delayed trigger. The events go to
+        the trigger's recipients: the performer, or the ``to performers``
+        of a ``state.entering.to``.
 
         ``disable_events`` triggers are applied **synchronously** (without
         going through the queue) so they take effect before the first
@@ -161,9 +163,10 @@ class StateReactions(object):
                     )
                 else:
                     origin = Origin(trigger, record.id)
-                    await self._deliveries.schedule_from(
-                        origin, performer, trigger
-                    )
+                    for recipient in trigger.recipients(performer):
+                        await self._deliveries.schedule_from(
+                            origin, recipient, trigger
+                        )
                     record.armed.extend(
                         self.fork(scheduler, trigger, performer, origin)
                     )

@@ -144,6 +144,8 @@ fires:
   ``protocol.timer`` for a follow-up event;
 - **appliance states:** ``state.entering`` and ``state.exiting``, and their
   delayed variants, when an appliance enters or leaves a state;
+  ``state.entering.to`` watches one appliance and sends to others, e.g. a
+  scene switching its lights however it was triggered;
 - ``circadian_rhythm``: the events of a list one at a time, spread evenly
   over the day, for example a light's brightness and colour.
 

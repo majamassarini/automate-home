@@ -86,6 +86,15 @@ def when_text(sending: ScheduleSending) -> str:
     ...     state="Fade In", after=8, cancelled_when=When.ENTERING)))
     "8 s after leaving 'Fade In', unless it enters 'Fade In' again first"
 
+    A state.entering.to watches the appliance of the performers it is
+    scheduled for:
+
+    >>> scene = Schedule("scene", "state.entering.to", [], ["watch tv button"],
+    ...     {}, Source("scenes.yaml", 1))
+    >>> when_text(ScheduleSending(scene, "lamps", Delivery((),
+    ...     When.ANOTHER_ENTERING, state="Triggered")))
+    "on the appliance of 'watch tv button' entering 'Triggered'"
+
     In turn, and once the appliance has been in a state for its duration:
 
     >>> when_text(ScheduleSending(fade, "players", Delivery((), When.IN_TURN)))
@@ -102,6 +111,14 @@ def when_text(sending: ScheduleSending) -> str:
         When.STAYING: "an event in {}".format(state),
         When.ENTERING: "entering {}".format(state),
         When.EXITING: "leaving {}".format(state),
+        When.ANOTHER_ENTERING: "the appliance of {} entering {}".format(
+            " and ".join(
+                repr(name)
+                for name in sorted(sending.schedule.for_groups)
+                + sorted(sending.schedule.for_performers)
+            ),
+            state,
+        ),
         When.ENTERING_FOR_ITS_DURATION: "",
     }[timing.when]
     started = sending.delivery.armed_by
