@@ -22,6 +22,24 @@ nobody could say why. Was it the wind? Was the light getting low? Had
 someone moved it by hand? The answer was buried in rules and logs.
 automate-home makes it easy to find.
 
+In this section:
+
+- [Who it is for](#who-it-is-for)
+- [A home everyone can understand and control](#a-home-everyone-can-understand-and-control):
+  named states, the Why page, what can happen next
+- [A place to share and find automations](#a-place-to-share-and-find-automations)
+- [Easy to read and to check, for people and for AI](#easy-to-read-and-to-check-for-people-and-for-ai)
+- [Customising on the fly](#customising-on-the-fly): forcing and
+  disabling events, without touching the configuration
+- [The wiring stays yours](#the-wiring-stays-yours): the behaviour is
+  shared, the devices are yours
+- [Devices that build one behaviour together](#devices-that-build-one-behaviour-together)
+- [What you get for free](#what-you-get-for-free): the Why page, the
+  appliance page and metrics, for every appliance
+- [automate-home and Home Assistant](#automate-home-and-home-assistant):
+  logic in one place, overrides, sharing, checks of the behaviour, devices
+  kept in step without echo loops
+
 ### Who it is for
 
 - People who build automations for others, first of all. They get many
