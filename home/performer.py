@@ -244,6 +244,12 @@ class Main(Performer):
         ...     home.appliance.sprinkler.event.forced.Event.On)
         >>> main.execute_but_echo(old_state, new_state, Switch("1/1/1"))
         ['on to 1/1/2']
+
+        A message from a device the performer has no command for: every
+        command sends:
+
+        >>> main.execute_but_echo(old_state, new_state, Switch("7/7/7"))
+        ['on to 1/1/1', 'on to 1/1/2']
         """
         result = []
         for command in self._commands:
@@ -263,6 +269,18 @@ def _is_echo(command: Any, description: Any) -> bool:
     ...     def __eq__(self, other):
     ...         return self.address == other.address
     >>> _is_echo(Picky(), object())
+    False
+
+    Same address, an echo; another address, none:
+
+    >>> class Relay:
+    ...     def __init__(self, address):
+    ...         self.address = address
+    ...     def __eq__(self, other):
+    ...         return self.address == other.address
+    >>> _is_echo(Relay("1/1/1"), Relay("1/1/1"))
+    True
+    >>> _is_echo(Relay("1/1/1"), Relay("1/1/2"))
     False
     """
     try:

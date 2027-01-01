@@ -317,6 +317,32 @@ class SchedulerTriggers(object):
         performer delivered to sends its commands, and the main performer
         sends the change. One record for the delivery; the id of the
         record, or what led to the delivery when there are no events.
+
+        The hall light, its main performer driving two relays, its bell
+        chiming whenever it is run:
+
+        >>> import asyncio
+        >>> from home.tests.test_process_by_role import ROLES, Wired, cron
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> wired = Wired(ROLES)
+        >>> light, switch, bell = wired.hall.performers
+        >>> record_id = asyncio.run(wired.deliver(light, cron("on", [forced.On])))
+        >>> (wired.hall.light.state.VALUE, wired.bus.sent)
+        ('Forced On', [('hall light', ['1/1/1 on', '1/1/2 on'])])
+
+        The messages are sent after the whole delivery: the bell chimes
+        for both events, and the main performer sends the one change:
+
+        >>> wired.bus.sent.clear()
+        >>> _ = asyncio.run(wired.deliver(bell, cron("twice", [forced.On, forced.Off])))
+        >>> wired.bus.sent
+        [('hall bell', ['9/9/9 chime']), ('hall bell', ['9/9/9 chime']), ('hall light', ['1/1/1 off', '1/1/2 off'])]
+
+        Without events there is no record: the delivery returns what led
+        to it:
+
+        >>> print(asyncio.run(wired.deliver(light, cron("nothing", []))))
+        None
         """
         steps = self._steps.of_events(performer, events)
         if not steps:

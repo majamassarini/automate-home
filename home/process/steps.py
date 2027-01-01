@@ -34,13 +34,40 @@ class Step:
 
     @property
     def changed(self) -> bool:
-        """Whether the appliance changed: any event, not only its state's
-        name."""
+        """
+        Whether the appliance changed: any event, not only its state's
+        name.
+
+        >>> light = home.appliance.light.Appliance("hall light", [])
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> old_state, new_state = light.notify(forced.On)
+        >>> Step(old_state, new_state, []).changed
+        True
+        >>> Step(new_state, new_state, []).changed
+        False
+
+        A value changing, the state staying the same, is a change too:
+
+        >>> dimmer = home.appliance.light.indoor.dimmerable.Appliance("dimmer", [])
+        >>> brightness = home.appliance.light.event.brightness.Event
+        >>> old_state, new_state = dimmer.notify(brightness(30))
+        >>> (old_state.VALUE, new_state.VALUE, old_state.brightness, new_state.brightness)
+        ('Off', 'Off', 100, 30)
+        >>> Step(old_state, new_state, []).changed
+        True
+        """
         return bool(self.old_state != self.new_state)
 
     @property
     def msgs(self) -> List[Any]:
-        """Every message of the step, in order."""
+        """
+        Every message of the step, in order.
+
+        >>> Step(None, None, [("bell", ["chime"]), ("light", ["1 on", "2 on"])]).msgs
+        ['chime', '1 on', '2 on']
+        >>> Step(None, None, [("light", [])]).msgs
+        []
+        """
         return [msg for _, msgs in self.sent for msg in msgs]
 
 
@@ -113,6 +140,15 @@ class Steps(object):
         performer of it has a role.
 
         :param appliance: an appliance of the home
+
+        >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> hall = Hall(ROLES)
+        >>> Steps(hall).is_for(hall.light)
+        True
+        >>> hall = Hall(NO_ROLES)
+        >>> Steps(hall).is_for(hall.light)
+        False
         """
         return bool(self._my_home.by_role(appliance))
 
@@ -122,6 +158,38 @@ class Steps(object):
 
         :param performer: the performer a schedule delivered them to
         :param events: the events, in order
+
+        The hall light's main performer, its wall switch and its bell:
+
+        >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> hall = Hall(ROLES)
+        >>> light, switch, bell = hall.performers
+        >>> steps = Steps(hall)
+        >>> def sent(steps):
+        ...     return [[(p.name, m) for p, m in s.sent] for s in steps]
+
+        Two events, two steps, the main performer sending each change:
+
+        >>> sent(steps.of_events(light, [forced.On, forced.Off]))
+        [[('hall light', ['1/1/1 on', '1/1/2 on'])], [('hall light', ['1/1/1 off', '1/1/2 off'])]]
+
+        Delivered to the switch, an input performer, the events still
+        reach the main performer; the switch sends nothing:
+
+        >>> sent(steps.of_events(switch, [forced.On]))
+        [[('hall light', ['1/1/1 on', '1/1/2 on'])]]
+
+        The bell, an action performer, chimes for every event, then the
+        main performer sends the change, if any:
+
+        >>> sent(steps.of_events(bell, [forced.On, forced.Off]))
+        [[('hall bell', ['9/9/9 chime'])], [('hall bell', ['9/9/9 chime']), ('hall light', ['1/1/1 off', '1/1/2 off'])]]
+
+        No events, no steps:
+
+        >>> steps.of_events(light, [])
+        []
         """
         appliance = performer.appliance
         main = self._my_home.main_of(appliance)
@@ -142,6 +210,37 @@ class Steps(object):
 
         :param performer: a performer with a trigger for the message
         :param description: the message
+
+        >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> hall = Hall(ROLES)
+        >>> light, switch, bell = hall.performers
+        >>> steps = Steps(hall)
+
+        The wall switch, on the same address as the first relay, turns the
+        light on: the main performer sends to the second relay only:
+
+        >>> step = steps.of_message(switch, Message("1/1/1", "on"))
+        >>> (step.new_state.VALUE, [(p.name, m) for p, m in step.sent])
+        ('Forced On', [('hall light', ['1/1/2 on'])])
+
+        Pressed again, nothing changes and nothing is sent:
+
+        >>> step = steps.of_message(switch, Message("1/1/1", "on"))
+        >>> (step.changed, step.msgs)
+        (False, [])
+
+        The bell's button changes nothing in the light, and the bell
+        chimes:
+
+        >>> step = steps.of_message(bell, Message("1/1/9", "on"))
+        >>> (step.changed, [(p.name, m) for p, m in step.sent])
+        (False, [('hall bell', ['9/9/9 chime'])])
+
+        A message none of the performer's triggers listens to:
+
+        >>> print(steps.of_message(switch, Message("7/7/7", "on")))
+        None
         """
         old_state, new_state = performer.update_by(description)
         if not (old_state and new_state):
@@ -169,6 +268,25 @@ class Steps(object):
 
         :param appliance: the local appliance
         :param new_appliance: the appliance as the other node published it
+
+        >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> import copy
+        >>> hall = Hall(ROLES)
+        >>> steps = Steps(hall)
+        >>> published = copy.deepcopy(hall.light)
+        >>> _ = published.notify(forced.On)
+
+        The main performer sends to both relays, the bell doesn't chime:
+
+        >>> step = steps.of_update(hall.light, published)
+        >>> (step.new_state.VALUE, [(p.name, m) for p, m in step.sent])
+        ('Forced On', [('hall light', ['1/1/1 on', '1/1/2 on'])])
+
+        The same state published again changes nothing:
+
+        >>> steps.of_update(hall.light, published).sent
+        []
         """
         old_state, new_state = appliance.update(new_appliance)
         main = self._my_home.main_of(appliance)
@@ -181,7 +299,21 @@ class Steps(object):
     def _of_action(
         performer: Any, old_state: Any, new_state: Any
     ) -> List[Tuple[Any, List[Any]]]:
-        """The messages of performer, when it is an action performer."""
+        """
+        The messages of performer, when it is an action performer.
+
+        >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> hall = Hall(ROLES)
+        >>> light, switch, bell = hall.performers
+        >>> old_state, new_state = hall.light.notify(forced.On)
+        >>> [(p.name, m) for p, m in Steps._of_action(bell, old_state, new_state)]
+        [('hall bell', ['9/9/9 chime'])]
+        >>> Steps._of_action(light, old_state, new_state)
+        []
+        >>> Steps._of_action(switch, old_state, new_state)
+        []
+        """
         if isinstance(performer, home.performer.Action):
             return [(performer, list(performer.execute(old_state, new_state)))]
         return []
