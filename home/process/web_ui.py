@@ -160,6 +160,30 @@ class WebUI(object):
         :param new_appliance: the appliance received from Redis
         :param events: the events the published state has and the local
             one hasn't
+
+        >>> import asyncio
+        >>> import home
+        >>> from home.tests.test_process_by_role import ROLES, Wired
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> wired = Wired(ROLES)
+        >>> import copy
+        >>> published = copy.deepcopy(wired.hall.light)
+        >>> _ = published.notify(forced.On)
+
+        Both relays are sent to, and the bell doesn't chime:
+
+        >>> asyncio.run(wired.web_ui._update_by_role(
+        ...     wired.scheduler, wired.hall.light, published, [forced.On]))
+        >>> (wired.hall.light.state.VALUE, wired.bus.sent)
+        ('Forced On', [('hall light', ['1/1/1 on', '1/1/2 on'])])
+
+        The same state published again sends nothing:
+
+        >>> wired.bus.sent.clear()
+        >>> asyncio.run(wired.web_ui._update_by_role(
+        ...     wired.scheduler, wired.hall.light, published, []))
+        >>> wired.bus.sent
+        []
         """
         step = self._steps.of_update(appliance, new_appliance)
         if not step.changed:

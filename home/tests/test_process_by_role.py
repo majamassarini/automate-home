@@ -173,21 +173,32 @@ class Bus:
         self.sent.append((performer.name, list(msgs)))
 
 
-class ByRole(unittest.IsolatedAsyncioTestCase):
-    ROLES = ROLES
+class Wired:
+    """
+    The hall, with the process's three paths (schedules, bus messages,
+    the web UI) and a bus keeping what is sent.
 
-    def setUp(self):
-        self.hall = Hall(self.ROLES)
+    >>> wired = Wired(ROLES)
+    >>> [p.name for p in wired.hall.performers]
+    ['hall light', 'hall switch', 'hall bell']
+    """
+
+    def __init__(self, roles):
+        """
+        :param roles: the classes of the hall's main performer, switch and
+            bell, in this order
+        """
+        self.hall = Hall(roles)
         self.scheduler = AsyncIOScheduler()
-        self.deliveries = Deliveries()
-        self.hall.schedule(self.scheduler, self.deliveries.schedule)
+        deliveries = Deliveries()
+        self.hall.schedule(self.scheduler, deliveries.schedule)
         self.bus = Bus()
         writers = Writers()
         writers.add(self.bus)
-        reactions = StateReactions(self.hall, self.deliveries, Changes())
+        reactions = StateReactions(self.hall, deliveries, Changes())
         recorder = Recorder(Nowhere())
         self.scheduler_triggers = SchedulerTriggers(
-            self.deliveries,
+            deliveries,
             reactions,
             recorder,
             mock.AsyncMock(),
@@ -197,7 +208,7 @@ class ByRole(unittest.IsolatedAsyncioTestCase):
         )
         self.protocol_triggers = ProtocolTriggers(
             self.hall,
-            self.deliveries,
+            deliveries,
             reactions,
             recorder,
             mock.AsyncMock(),
@@ -207,7 +218,16 @@ class ByRole(unittest.IsolatedAsyncioTestCase):
         self.main, self.switch, self.bell = self.hall.performers
 
     async def deliver(self, performer, trigger):
-        await self.scheduler_triggers.deliver(
+        """
+        Deliver the trigger's events to performer, as a schedule does.
+
+        >>> import asyncio
+        >>> wired = Wired(ROLES)
+        >>> _ = asyncio.run(wired.deliver(wired.main, cron("on", [forced.On])))
+        >>> wired.bus.sent
+        [('hall light', ['1/1/1 on', '1/1/2 on'])]
+        """
+        return await self.scheduler_triggers.deliver(
             self.scheduler,
             performer,
             trigger,
@@ -216,9 +236,60 @@ class ByRole(unittest.IsolatedAsyncioTestCase):
         )
 
     async def press(self, address, value):
+        """
+        A message from the bus, written to address.
+
+        >>> import asyncio
+        >>> wired = Wired(ROLES)
+        >>> asyncio.run(wired.press("1/1/1", "on"))
+        >>> wired.bus.sent
+        [('hall light', ['1/1/2 on'])]
+        """
         await self.protocol_triggers.update(
             self.scheduler, Message(address, value)
         )
+
+    async def set_from_ui(self, event):
+        """
+        The web UI publishing the hall light with event.
+
+        >>> import asyncio
+        >>> wired = Wired(ROLES)
+        >>> asyncio.run(wired.set_from_ui(forced.On))
+        >>> wired.bus.sent
+        [('hall light', ['1/1/1 on', '1/1/2 on'])]
+        """
+        snapshot = copy.deepcopy(self.hall.light)
+        snapshot.notify(event)
+        await self.web_ui.on_appliance_updated(self.scheduler, snapshot)
+
+
+def cron(name, events):
+    """
+    A cron scheduler trigger with events, for the examples.
+
+    >>> cron("on", [forced.On]).events
+    [<Event.On: 'On'>]
+    """
+    return home.scheduler.trigger.cron.Trigger(name, events, hour=1)
+
+
+class ByRole(unittest.IsolatedAsyncioTestCase):
+    ROLES = ROLES
+
+    def setUp(self):
+        self.wired = Wired(self.ROLES)
+        self.hall = self.wired.hall
+        self.scheduler = self.wired.scheduler
+        self.bus = self.wired.bus
+        self.web_ui = self.wired.web_ui
+        self.main, self.switch, self.bell = self.hall.performers
+
+    async def deliver(self, performer, trigger):
+        await self.wired.deliver(performer, trigger)
+
+    async def press(self, address, value):
+        await self.wired.press(address, value)
 
 
 class TestSchedules(ByRole):

@@ -192,6 +192,36 @@ class ProtocolTriggers(object):
         :param scheduler: the APScheduler instance
         :param performer: a performer listening to the message
         :param trigger: the protocol trigger received from the bus
+
+        >>> import asyncio
+        >>> from home.tests.test_process_by_role import ROLES, Wired
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> wired = Wired(ROLES)
+        >>> from home.tests.test_process_by_role import Message
+        >>> light, switch, bell = wired.hall.performers
+
+        The wall switch shares its address with the first relay: only the
+        second relay is sent to:
+
+        >>> asyncio.run(wired.protocol_triggers._update_by_role(
+        ...     wired.scheduler, switch, Message("1/1/1", "on")))
+        >>> (wired.hall.light.state.VALUE, wired.bus.sent)
+        ('Forced On', [('hall light', ['1/1/2 on'])])
+
+        A message the performer doesn't listen to does nothing:
+
+        >>> wired.bus.sent.clear()
+        >>> asyncio.run(wired.protocol_triggers._update_by_role(
+        ...     wired.scheduler, switch, Message("7/7/7", "off")))
+        >>> (wired.hall.light.state.VALUE, wired.bus.sent)
+        ('Forced On', [])
+
+        The bell's button chimes, and changes nothing in the light:
+
+        >>> asyncio.run(wired.protocol_triggers._update_by_role(
+        ...     wired.scheduler, bell, Message("1/1/9", "on")))
+        >>> wired.bus.sent
+        [('hall bell', ['9/9/9 chime'])]
         """
         try:
             matched = records.matching(performer, trigger)

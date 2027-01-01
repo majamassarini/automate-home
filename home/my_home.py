@@ -259,6 +259,28 @@ class MyHome(ABC):
 
         :param appliance: an :py:class:`Appliance` instance
         :return: bool
+
+        A hall light whose main performer, switch and bell all have roles:
+
+        >>> from home.tests.test_process_by_role import Hall, ROLES, NO_ROLES
+        >>> hall = Hall(ROLES)
+        >>> hall.by_role(hall.light)
+        True
+
+        The same hall, before its performers have roles, or while only some
+        of them have one:
+
+        >>> hall = Hall(NO_ROLES)
+        >>> hall.by_role(hall.light)
+        False
+        >>> hall = Hall((home.performer.Main, home.Performer, home.performer.Action))
+        >>> hall.by_role(hall.light)
+        False
+
+        An appliance without performers has nothing to run:
+
+        >>> hall.by_role(home.appliance.light.Appliance("cellar light", []))
+        False
         """
         performers = self._performers_by_appliance[appliance]
         return bool(performers) and all(
@@ -271,6 +293,17 @@ class MyHome(ABC):
 
         :param appliance: an :py:class:`Appliance` instance
         :return: a :py:class:`home.performer.Main`, or None
+
+        >>> from home.tests.test_process_by_role import Hall, ROLES, NO_ROLES
+        >>> hall = Hall(ROLES)
+        >>> hall.main_of(hall.light).name
+        'hall light'
+
+        Without roles, no performer is the main one:
+
+        >>> hall = Hall(NO_ROLES)
+        >>> print(hall.main_of(hall.light))
+        None
         """
         for performer in self._performers_by_appliance[appliance]:
             if isinstance(performer, home.performer.Main):
@@ -287,6 +320,34 @@ class MyHome(ABC):
 
         :param performers: the performers a schedule sends to, in order
         :return: list of performers, in order, without repetitions
+
+        The schedule "night" sends to the group of the hall light's main
+        performer and its switch: with roles, it reaches the light once,
+        through its main performer; the bell, an action, on its own:
+
+        >>> from home.tests.test_process_by_role import Hall, ROLES, NO_ROLES
+        >>> hall = Hall(ROLES)
+        >>> light, switch, bell = hall.performers
+        >>> [p.name for p in hall.reached([switch, light])]
+        ['hall light']
+        >>> [p.name for p in hall.reached([switch, bell])]
+        ['hall light', 'hall bell']
+
+        An appliance with roles but no main performer is reached through
+        the first of its performers the schedule names:
+
+        >>> hall = Hall((home.performer.Input, home.performer.Input,
+        ...              home.performer.Action))
+        >>> light, switch, bell = hall.performers
+        >>> [p.name for p in hall.reached([switch, light, bell])]
+        ['hall switch', 'hall bell']
+
+        Without roles, each performer is reached as it is:
+
+        >>> hall = Hall(NO_ROLES)
+        >>> light, switch, bell = hall.performers
+        >>> [p.name for p in hall.reached([switch, light, switch])]
+        ['hall switch', 'hall light']
         """
         found = []
         for performer in performers:
