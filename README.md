@@ -322,7 +322,8 @@ minute later, while the same light turned on from the dashboard stays on:
 the dashboard calls the light, not the automation, and nothing says so. In
 automate-home `homectl validate` tries each button on a copy of the
 appliance, and warns where setting the same state from the web UI won't send
-the same commands or start the same timers, naming the fix.
+the same commands or start the same timers; for a timer, it says which
+schedule would.
 
 #### Devices kept in step
 
