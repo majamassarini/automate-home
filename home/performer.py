@@ -211,6 +211,65 @@ class Main(Performer):
     True
     """
 
+    def execute_but_echo(
+        self,
+        old_state: home.appliance.State,
+        new_state: home.appliance.State,
+        description: home.protocol.Description,
+    ) -> Iterable[Any]:
+        """
+        The messages of the commands for the change, except those of a
+        command equal to the message that caused it (same protocol and
+        address, as the plugin compares them): the device that sent it is
+        already there.
+
+        :param old_state: the old Appliance State
+        :param new_state: the new Appliance State
+        :param description: the protocol message that caused the change
+        :return: a list of protocol messages to be sent through the Gateway
+
+        >>> import home
+        >>> class Switch:
+        ...     label = "switch"
+        ...     def __init__(self, address):
+        ...         self.address = address
+        ...     def __eq__(self, other):
+        ...         return self.address == getattr(other, "address", None)
+        ...     def make_msgs_from(self, old_state, new_state):
+        ...         return ["on to " + self.address] if new_state.is_on else []
+        >>> sprinkler = home.appliance.sprinkler.Appliance("sprinkler", [])
+        >>> main = Main("sprinkler commands", sprinkler,
+        ...             [Switch("1/1/1"), Switch("1/1/2")], [])
+        >>> old_state, new_state = sprinkler.notify(
+        ...     home.appliance.sprinkler.event.forced.Event.On)
+        >>> main.execute_but_echo(old_state, new_state, Switch("1/1/1"))
+        ['on to 1/1/2']
+        """
+        result = []
+        for command in self._commands:
+            if _is_echo(command, description):
+                continue
+            result.extend(command.make_msgs_from(old_state, new_state))
+        return result
+
+
+def _is_echo(command: Any, description: Any) -> bool:
+    """
+    Whether the command is for the device the message came from, as the
+    plugin compares them. A plugin's comparison can assume both are its
+    own: one that fails is no echo.
+
+    >>> class Picky:
+    ...     def __eq__(self, other):
+    ...         return self.address == other.address
+    >>> _is_echo(Picky(), object())
+    False
+    """
+    try:
+        return bool(command == description)
+    except Exception:  # a plugin's __eq__ can fail in many ways
+        return False
+
 
 class Action(Performer):
     """

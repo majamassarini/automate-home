@@ -9,6 +9,9 @@ from collections import defaultdict
 import home
 from home.protocol.message import Unknown
 
+#: the classes of the performers with a role
+_ROLES = (home.performer.Input, home.performer.Main, home.performer.Action)
+
 
 class MyHome(ABC):
     """
@@ -174,7 +177,7 @@ class MyHome(ABC):
             (typically :py:meth:`Process.schedule`)
         """
         for performers, triggers in self._schedule_infos:
-            for performer in performers:
+            for performer in self.reached(performers):
                 for trigger in triggers:
                     if not isinstance(trigger, Unknown):
                         self.schedule_performer(
@@ -246,6 +249,60 @@ class MyHome(ABC):
         :return: a :py:class:`Performers` instance
         """
         return self._group_of_performers[name]
+
+    def by_role(self, appliance):
+        """
+        Whether every performer of *appliance* has a role (homino#91): then
+        a change runs its main performer, whatever caused it. An appliance
+        with a performer without a role, while the configuration is
+        migrated, runs as before.
+
+        :param appliance: an :py:class:`Appliance` instance
+        :return: bool
+        """
+        performers = self._performers_by_appliance[appliance]
+        return bool(performers) and all(
+            isinstance(p, _ROLES) for p in performers
+        )
+
+    def main_of(self, appliance):
+        """
+        The main performer of *appliance*, None when it has none.
+
+        :param appliance: an :py:class:`Appliance` instance
+        :return: a :py:class:`home.performer.Main`, or None
+        """
+        for performer in self._performers_by_appliance[appliance]:
+            if isinstance(performer, home.performer.Main):
+                return performer
+        return None
+
+    def reached(self, performers):
+        """
+        The performers a schedule sending to *performers* delivers to: an
+        appliance whose performers have roles is reached once, through its
+        main performer (or the first of them it reaches, when it has no
+        main), and each of its action performers on its own. The others
+        are reached as they are.
+
+        :param performers: the performers a schedule sends to, in order
+        :return: list of performers, in order, without repetitions
+        """
+        found = []
+        for performer in performers:
+            appliance = performer.appliance
+            if self.by_role(appliance) and not isinstance(
+                performer, home.performer.Action
+            ):
+                performer = self.main_of(appliance) or next(
+                    p
+                    for p in performers
+                    if p.appliance is appliance
+                    and not isinstance(p, home.performer.Action)
+                )
+            if performer not in found:
+                found.append(performer)
+        return found
 
     def find_performers_by_trigger(self, trigger):
         """

@@ -1,0 +1,321 @@
+# SPDX-FileCopyrightText: 2027 Maja Massarini
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# automate-home: a python3 library to automate (home) devices
+
+"""
+An appliance whose performers have roles (homino#91): however it changes,
+a schedule, a button or the web UI, its main performer sends the change,
+once.
+"""
+
+import copy
+import unittest
+from unittest import mock
+
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
+import home
+from home.process.changes import Changes
+from home.process.deliveries import Deliveries, Origin
+from home.process.protocol import ProtocolTriggers
+from home.process.recorder import Recorder
+from home.process.scheduler import SchedulerTriggers
+from home.process.state import StateReactions
+from home.process.steps import Steps
+from home.process.web_ui import WebUI
+from home.process.writers import Writers
+from home.redis.records import Nowhere
+
+forced = home.appliance.light.event.forced.Event
+
+
+class Message(home.protocol.Description):
+    """A bus message: an address, and what was written to it."""
+
+    PROTOCOL = "test"
+
+    def __init__(self, address, value):
+        self.address = address
+        self.value = value
+
+    def __eq__(self, other):
+        return (
+            getattr(other, "PROTOCOL", None) == self.PROTOCOL
+            and getattr(other, "address", None) == self.address
+        )
+
+    def __hash__(self):
+        return hash((self.PROTOCOL, self.address))
+
+
+class Switch(Message, home.protocol.Trigger):
+    """A wall switch: on forces the light on, off forces it off."""
+
+    def __init__(self, address):
+        Message.__init__(self, address, None)
+        self._events = []
+        self.label = "switch " + address
+
+    def is_triggered(self, description):
+        return Message.__eq__(self, description)
+
+    def make_new_state_from(self, description, old_state):
+        new_state = copy.deepcopy(old_state)
+        event = forced.On if description.value == "on" else forced.Off
+        return new_state.next(event)
+
+
+class Silent(Switch):
+    """A button whose message changes nothing in the light."""
+
+    def make_new_state_from(self, description, old_state):
+        return copy.deepcopy(old_state)
+
+
+class Relay(Message, home.protocol.Command):
+    """A relay: sends on or off when the light turns on or off."""
+
+    def __init__(self, address):
+        Message.__init__(self, address, None)
+        self.label = "relay " + address
+
+    def execute(self):
+        """Not used: the tests keep the messages, and send nothing."""
+
+    def make_msgs_from(self, old_state, new_state):
+        if old_state.is_on == new_state.is_on:
+            return []
+        return [
+            "{} {}".format(self.address, "on" if new_state.is_on else "off")
+        ]
+
+
+class Chime(Message, home.protocol.Command):
+    """Sends a chime whenever it is run."""
+
+    def __init__(self, address):
+        Message.__init__(self, address, None)
+        self.label = "chime " + address
+
+    def execute(self):
+        """Not used: the tests keep the messages, and send nothing."""
+
+    def make_msgs_from(self, old_state, new_state):
+        return ["{} chime".format(self.address)]
+
+
+class Hall(home.MyHome):
+    """
+    A hall light: its main performer drives two relays, one on the wall
+    switch's address; an input for the wall switch; an action chiming when
+    its bell button is pressed, or when the schedule "ding" fires; and the
+    schedule "night" reaching the light through a group both its main
+    performer and its input are in.
+    """
+
+    def __init__(self, performers):
+        self._roles = performers
+        super().__init__()
+
+    def _build_appliances(self):
+        self.light = home.appliance.light.Appliance("hall light", [])
+        collection = home.appliance.Collection()
+        collection["Lights"] = [self.light]
+        return collection
+
+    def _build_performers(self):
+        main, button, action = self._roles
+        return [
+            main(
+                "hall light", self.light, [Relay("1/1/1"), Relay("1/1/2")], []
+            ),
+            button("hall switch", self.light, [], [Switch("1/1/1")]),
+            action(
+                "hall bell", self.light, [Chime("9/9/9")], [Silent("1/1/9")]
+            ),
+        ]
+
+    def _build_group_of_performers(self):
+        main, switch, _ = self.performers
+        return {"lights": [main, switch]}
+
+    def _build_scheduler_triggers(self):
+        self.night = home.scheduler.trigger.cron.Trigger(
+            "night", [forced.Off], hour=23
+        )
+        self.ding = home.scheduler.trigger.cron.Trigger(
+            "ding", [forced.Off], hour=12
+        )
+        return [self.night, self.ding]
+
+    def _build_schedule_infos(self):
+        main, switch, bell = self.performers
+        return [
+            (home.Performers([main, switch]), [self.night]),
+            (home.Performers([bell]), [self.ding]),
+        ]
+
+
+ROLES = (home.performer.Main, home.performer.Input, home.performer.Action)
+NO_ROLES = (home.Performer, home.Performer, home.Performer)
+
+
+class Bus:
+    """Keeps what each performer sends."""
+
+    WRITER_TIMEOUT = 1.0
+
+    def __init__(self):
+        self.sent = []
+
+    async def writer(self, msgs, performer):
+        self.sent.append((performer.name, list(msgs)))
+
+
+class ByRole(unittest.IsolatedAsyncioTestCase):
+    ROLES = ROLES
+
+    def setUp(self):
+        self.hall = Hall(self.ROLES)
+        self.scheduler = AsyncIOScheduler()
+        self.deliveries = Deliveries()
+        self.hall.schedule(self.scheduler, self.deliveries.schedule)
+        self.bus = Bus()
+        writers = Writers()
+        writers.add(self.bus)
+        reactions = StateReactions(self.hall, self.deliveries, Changes())
+        recorder = Recorder(Nowhere())
+        self.scheduler_triggers = SchedulerTriggers(
+            self.deliveries,
+            reactions,
+            recorder,
+            mock.AsyncMock(),
+            writers,
+            Changes(),
+            Steps(self.hall),
+        )
+        self.protocol_triggers = ProtocolTriggers(
+            self.hall,
+            self.deliveries,
+            reactions,
+            recorder,
+            mock.AsyncMock(),
+            writers,
+        )
+        self.web_ui = WebUI(self.hall, reactions, recorder, writers)
+        self.main, self.switch, self.bell = self.hall.performers
+
+    async def deliver(self, performer, trigger):
+        await self.scheduler_triggers.deliver(
+            self.scheduler,
+            performer,
+            trigger,
+            trigger.events,
+            Origin(trigger, None),
+        )
+
+    async def press(self, address, value):
+        await self.protocol_triggers.update(
+            self.scheduler, Message(address, value)
+        )
+
+
+class TestSchedules(ByRole):
+    def test_a_schedule_reaches_the_appliance_once(self):
+        self.assertEqual(
+            ["hall light"],
+            [
+                p.name
+                for p in self.hall.find_performers_by_scheduler_trigger(
+                    self.hall.night
+                )
+            ],
+        )
+
+    async def test_the_main_performer_sends_each_events_change(self):
+        both = home.scheduler.trigger.cron.Trigger(
+            "both", [forced.On, forced.Off], hour=1
+        )
+        await self.deliver(self.main, both)
+        self.assertEqual(
+            [
+                ("hall light", ["1/1/1 on", "1/1/2 on"]),
+                ("hall light", ["1/1/1 off", "1/1/2 off"]),
+            ],
+            self.bus.sent,
+        )
+
+    async def test_no_change_sends_nothing(self):
+        await self.deliver(self.main, self.hall.night)
+        self.assertEqual([], self.bus.sent)
+
+    async def test_an_action_sends_for_its_schedule_then_the_main_performer(
+        self,
+    ):
+        await self.press("1/1/1", "on")
+        self.bus.sent.clear()
+        await self.deliver(self.bell, self.hall.ding)
+        self.assertEqual(
+            [
+                ("hall bell", ["9/9/9 chime"]),
+                ("hall light", ["1/1/1 off", "1/1/2 off"]),
+            ],
+            self.bus.sent,
+        )
+
+
+class TestMessages(ByRole):
+    async def test_a_button_changes_it_and_the_main_performer_sends_no_echo(
+        self,
+    ):
+        await self.press("1/1/1", "on")
+        self.assertEqual("Forced On", self.hall.light.state.VALUE)
+        self.assertEqual([("hall light", ["1/1/2 on"])], self.bus.sent)
+
+    async def test_an_actions_button_sends_its_commands(self):
+        await self.press("1/1/9", "on")
+        self.assertEqual([("hall bell", ["9/9/9 chime"])], self.bus.sent)
+
+
+class TestWebUI(ByRole):
+    async def test_the_main_performer_sends_the_change_and_no_action_runs(
+        self,
+    ):
+        snapshot = copy.deepcopy(self.hall.light)
+        snapshot.notify(forced.On)
+        await self.web_ui.on_appliance_updated(self.scheduler, snapshot)
+        self.assertEqual(
+            [("hall light", ["1/1/1 on", "1/1/2 on"])], self.bus.sent
+        )
+
+    async def test_no_change_sends_nothing(self):
+        snapshot = copy.deepcopy(self.hall.light)
+        await self.web_ui.on_appliance_updated(self.scheduler, snapshot)
+        self.assertEqual([], self.bus.sent)
+
+
+class TestWithoutRoles(ByRole):
+    """Performers without a role: the appliance runs as before."""
+
+    ROLES = NO_ROLES
+
+    def test_a_schedule_reaches_each_performer(self):
+        self.assertEqual(
+            ["hall light", "hall switch"],
+            [
+                p.name
+                for p in self.hall.find_performers_by_scheduler_trigger(
+                    self.hall.night
+                )
+            ],
+        )
+
+    async def test_a_button_sends_only_its_own_performers_commands(self):
+        await self.press("1/1/1", "on")
+        self.assertEqual("Forced On", self.hall.light.state.VALUE)
+        self.assertEqual([], self.bus.sent)
+
+
+if __name__ == "__main__":
+    unittest.main()

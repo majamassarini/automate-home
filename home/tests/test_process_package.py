@@ -18,6 +18,7 @@ from home.process.deliveries import Deliveries, Origin
 from home.process.protocol import ProtocolTriggers
 from home.process.recorder import Recorder
 from home.process.scheduler import SchedulerTriggers
+from home.process.steps import Steps
 from home.process.web_ui import WebUI
 from home.process.writers import Writers
 from home.redis.records import Nowhere
@@ -45,6 +46,7 @@ def a_protocol_schedule(is_triggered):
 
 class TestProtocolTriggers(unittest.IsolatedAsyncioTestCase):
     def make(self, my_home):
+        my_home.by_role.return_value = False  # no roles: as before
         self.deliveries = Deliveries()
         self.protocol_triggers = ProtocolTriggers(
             my_home,
@@ -108,6 +110,7 @@ class TestSchedulerTriggers(unittest.IsolatedAsyncioTestCase):
             mock.AsyncMock(),
             Writers(),
             Changes(),
+            Steps(mock.Mock(by_role=mock.Mock(return_value=False))),
         )
 
     async def test_a_delivery_failing_is_logged_and_the_trigger_forked(self):
@@ -151,6 +154,7 @@ class TestWebUI(unittest.IsolatedAsyncioTestCase):
         )
         my_home = mock.Mock(performers=[self.performer])
         my_home.appliances.find.return_value = self.sprinkler
+        my_home.by_role.return_value = False  # no roles: as before
         self.web_ui = WebUI(
             my_home, mock.AsyncMock(), Recorder(Nowhere()), Writers()
         )
