@@ -122,29 +122,46 @@ web UI sends ``forced.Event.On``, like the wall switch.
 So a behaviour you want from the web UI too belongs to the appliance's
 model, its main performer, or a state schedule, never to a button only.
 
+.. _choosing-a-command:
+
 Choosing where a command goes
 -----------------------------
 
-Ask, in order:
+A performer that only reads a device (a wall switch, a sensor, a player
+reporting it was paused) is an ``input``: it has no commands.
 
-#. **Does the performer only read a device?** It is an ``input``.
-#. **Is the value decided by the appliance's logic** (on/off, brightness,
-   volume, playlist, effect...)? The command goes in ``main``.
-#. **Does the value change with the state** (shuffle while playing in
-   circadian rhythm, repeat when forced on)? Then the logic decides it,
-   through the state: it is a value of the appliance, set per state like
-   the playlist and the volume, and ``main`` sends it. If the appliance
-   type doesn't have it yet, that's a change to the type
-   (:doc:`appliance`).
-#. **Is it a fixed value, sent when the appliance's situation changes**
-   (an effect while showing)? A command in
-   ``main`` that sends when that attribute changes. The value is a field
-   of the command.
-#. **Is it for one button only?** An ``action`` with that button's
-   trigger, carrying only what ``main`` doesn't send.
-#. **Does the device need it again although nothing changed** (it was
-   powered off, it rebooted)? An ``action`` whose trigger reports the
-   device is ready.
+For each command, ask **why the device needs it**:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - The device needs it because...
+     - Put it in
+     - Example
+   * - the appliance changed: on or off, brightness, volume, playlist,
+       effect
+     - ``main``
+     - switching a relay, setting a colour
+   * - the appliance entered a state that uses another value
+     - ``main``, with the value set per state in the appliance
+     - shuffle in Forced Circadian Rhythm, in order when Forced On
+   * - the appliance started doing something, with a value that never
+       changes
+     - ``main``, with the value as a field of the command
+     - the "prism" effect whenever the light shows
+   * - one button wants it, and nothing else should
+     - an ``action`` with that button's trigger
+     - a volume up button
+   * - the device lost it, although the appliance didn't change
+     - an ``action`` run when the device is ready again
+     - a bulb that booted after its relay switched on
+
+If the appliance type has no per-state value for what you need, that's a
+change to the type (:doc:`appliance`), not to the performers.
+
+A quick check: if the web UI should do it too, it belongs in ``main``. The
+web UI never runs an action's button.
 
 Nothing notified, nothing executed
 ----------------------------------
@@ -154,9 +171,9 @@ sending an event only to make a performer run, an event the appliance
 ignores or one that means something else (a **carrier event**), look for
 what is missing instead:
 
-- a value that should change with the state (question 3);
-- a command that should send when an attribute changes (question 4);
-- a device event that says the device is ready (question 6).
+- a value that should change with the state, set per state;
+- a command in main that sends when an attribute changes;
+- a device event that says the device is ready again.
 
 ``homectl validate`` reports events an appliance ignores
 (``ignored-event``) and state schedules whose events change nothing
@@ -437,7 +454,7 @@ Mistakes, and the warning for each
      - put their commands in one, in the order they must be sent
    * - a setting on a button, for a state you also reach from the web UI
      - ``ui-misses-button-commands``
-     - a value per state, or a command in main (questions 3 and 4)
+     - a value per state, or a command in main (:ref:`choosing-a-command`)
    * - a timer started by a button, for a state you also reach from the
        web UI
      - ``ui-misses-button-timers``
@@ -473,7 +490,7 @@ appliance has one. ``homectl propose roles`` proposes a role for each
 performer from what it holds (triggers only: input; the commands of an
 appliance that has one performer without triggers: main), and lists the
 ones it isn't sure of; ``--write`` writes the sure ones. Decide the others
-with the questions above, and write each with ``homectl set role
+with the table above, and write each with ``homectl set role
 PERFORMER ROLE``. Then read ``homectl validate``'s warnings: most of them
 point to a command that should move into main, or to a timer that should
 follow a state.
