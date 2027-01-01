@@ -326,6 +326,8 @@ Feature: A sound player appliance
     And   the appliance has an internal appliance.sound.player.event.fade_in.volume_scale state at <fade_in_scale>
     And   the appliance has an internal appliance.sound.player.event.playlist state at Playlist
     And   the appliance has an internal appliance.sound.player.event.fade_in.playlist state at PlaylistFadeIn
+    And   the appliance has an internal appliance.sound.player.event.shuffle state at On
+    And   the appliance has an internal appliance.sound.player.event.fade_in.shuffle state at Off
     And   the appliance has an internal appliance.sound.player.event.greeting state at On
     And   the appliance has an internal event.presence state at On
     And   it's calculated state is sound.player.state.greeting
@@ -338,6 +340,8 @@ Feature: A sound player appliance
       | 100           | is_fading           | True     |
       | 100           | is_circadian_rhythm | False    |
       | 100           | playlist            | Playlist |
+      | 100           | shuffle             | True     |
+      | 100           | repeat              | All      |
       | 0             | volume              | 50       |
       | 50            | volume              | 60       |
       | 100           | volume              | 70       |
@@ -453,6 +457,72 @@ Feature: A sound player appliance
       | 75    | 20            | 40             | Sleepy      | On              | Awake       | sound.player.state.forced.on               | 70       |
       | 75    | 20            | 40             | Asleep      | CircadianRhythm | Sleepy      | sound.player.state.forced.circadian_rhythm | 70       |
       | 75    | 20            | 40             | Awake       | Off             | Sleepy      | sound.player.state.forced.off              | 70       |
+
+  Scenario Outline: The Sound Player shows its property: shuffle, from the event of its own state
+    Given A sound.player.Appliance appliance
+    And   the appliance has an internal appliance.sound.player.event.shuffle state at On
+    And   the appliance has an internal appliance.sound.player.event.sleepy_shuffle state at Off
+    And   the appliance has an internal appliance.sound.player.event.forced.circadian_rhythm.shuffle state at Off
+    And   the appliance has an internal appliance.sound.player.event.fade_in.shuffle state at On
+    And   the appliance has an internal appliance.sound.player.event.fade_out.shuffle state at Off
+    And   the appliance has an internal event.presence state at On
+    And   the appliance has an internal event.sleepiness state at <sleepiness1>
+    And   the appliance has an internal appliance.sound.player.event.forced state at <forced>
+    And   the appliance has an internal event.sleepiness state at <sleepiness2>
+    And   it's calculated state is <state>
+    When  it's asked for its state property shuffle
+    Then  the response is <response>
+
+    Examples:
+      | sleepiness1 | forced          | sleepiness2 | state                                      | response |
+      | Asleep      | Not             | Asleep      | sound.player.state.off                     | True     |
+      | Sleepy      | Not             | Awake       | sound.player.state.fade_in                 | True     |
+      | Sleepy      | On              | Asleep      | sound.player.state.fade_out                | False    |
+      | Sleepy      | On              | Sleepy      | sound.player.state.forced.sleepy_on        | False    |
+      | Sleepy      | On              | Awake       | sound.player.state.forced.on               | True     |
+      | Asleep      | CircadianRhythm | Sleepy      | sound.player.state.forced.circadian_rhythm | False    |
+      | Awake       | Off             | Sleepy      | sound.player.state.forced.off              | True     |
+
+  Scenario Outline: The Sound Player shows its property: shuffle, with the default of each state
+    Given A sound.player.Appliance appliance
+    And   the appliance has an internal event.presence state at On
+    And   the appliance has an internal event.sleepiness state at <sleepiness1>
+    And   the appliance has an internal appliance.sound.player.event.forced state at <forced>
+    And   the appliance has an internal event.sleepiness state at <sleepiness2>
+    And   it's calculated state is <state>
+    When  it's asked for its state property shuffle
+    Then  the response is <response>
+
+    Examples:
+      | sleepiness1 | forced          | sleepiness2 | state                                      | response |
+      | Asleep      | Not             | Asleep      | sound.player.state.off                     | False    |
+      | Sleepy      | Not             | Awake       | sound.player.state.fade_in                 | False    |
+      | Sleepy      | On              | Asleep      | sound.player.state.fade_out                | False    |
+      | Sleepy      | On              | Sleepy      | sound.player.state.forced.sleepy_on        | False    |
+      | Sleepy      | On              | Awake       | sound.player.state.forced.on               | False    |
+      | Asleep      | CircadianRhythm | Sleepy      | sound.player.state.forced.circadian_rhythm | True     |
+      | Awake       | Off             | Sleepy      | sound.player.state.forced.off              | False    |
+
+  Scenario Outline: The Sound Player shows its property: repeat, the same in every state
+    Given A sound.player.Appliance appliance
+    And   the appliance has an internal appliance.sound.player.event.repeat state at One
+    And   the appliance has an internal event.presence state at On
+    And   the appliance has an internal event.sleepiness state at <sleepiness1>
+    And   the appliance has an internal appliance.sound.player.event.forced state at <forced>
+    And   the appliance has an internal event.sleepiness state at <sleepiness2>
+    And   it's calculated state is <state>
+    When  it's asked for its state property repeat
+    Then  the response is <response>
+
+    Examples:
+      | sleepiness1 | forced          | sleepiness2 | state                                      | response |
+      | Asleep      | Not             | Asleep      | sound.player.state.off                     | One      |
+      | Sleepy      | Not             | Awake       | sound.player.state.fade_in                 | One      |
+      | Sleepy      | On              | Asleep      | sound.player.state.fade_out                | One      |
+      | Sleepy      | On              | Sleepy      | sound.player.state.forced.sleepy_on        | One      |
+      | Sleepy      | On              | Awake       | sound.player.state.forced.on               | One      |
+      | Asleep      | CircadianRhythm | Sleepy      | sound.player.state.forced.circadian_rhythm | One      |
+      | Awake       | Off             | Sleepy      | sound.player.state.forced.off              | One      |
 
   Scenario Outline: The Sound Player shows its property: playlist
     Given A sound.player.Appliance appliance

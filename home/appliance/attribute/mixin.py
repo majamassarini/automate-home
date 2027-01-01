@@ -474,6 +474,65 @@ class Playlist:
         self.update_by(event(value))  # type: ignore[attr-defined]
 
 
+class Shuffle:
+    """
+    Whether the current state plays its playlist in random order, read
+    from the state's SHUFFLE_EVENT: a sound player can shuffle in one state
+    and play in order in another.
+
+    >>> import home
+    >>> player = home.appliance.sound.player
+    >>> state = player.state.off.State()
+    >>> for default in state.DEFAULTS:
+    ...     state = state.next(default)
+    >>> state = state.next(player.event.forced.Event.On)
+    >>> state.VALUE, state.shuffle
+    ('Sleepy Forced On', False)
+    >>> state = state.next(player.event.forced.Event.CircadianRhythm)
+    >>> state.VALUE, state.shuffle
+    ('Forced Circadian Rhythm', True)
+    >>> state.shuffle = False
+    >>> state.shuffle
+    False
+    """
+
+    @property
+    def shuffle(self) -> bool:
+        return lookup_value(self.SHUFFLE_EVENT, self._events.items()) == "On"  # type: ignore[attr-defined]
+
+    @shuffle.setter
+    def shuffle(self, value: bool):
+        event = lookup(self.SHUFFLE_EVENT, self._events.items())  # type: ignore[attr-defined]
+        self.update_by(event.On if value else event.Off)  # type: ignore[attr-defined]
+
+
+class Repeat:
+    """
+    What is played again once the playlist ends: "Off", "All" (the whole
+    playlist) or "One" (the same track), read from REPEAT_EVENT.
+
+    >>> import home
+    >>> player = home.appliance.sound.player
+    >>> state = player.state.off.State()
+    >>> for default in state.DEFAULTS:
+    ...     state = state.next(default)
+    >>> state.repeat
+    'All'
+    >>> state.repeat = "One"
+    >>> state.repeat
+    'One'
+    """
+
+    @property
+    def repeat(self) -> str:
+        return lookup_value(self.REPEAT_EVENT, self._events.items())  # type: ignore[attr-defined]
+
+    @repeat.setter
+    def repeat(self, value: str):
+        event = lookup(self.REPEAT_EVENT, self._events.items())  # type: ignore[attr-defined]
+        self.update_by(event(value))  # type: ignore[attr-defined]
+
+
 class Effect:
     """
     The name of the effect the device plays, read from the state's
