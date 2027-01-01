@@ -260,7 +260,12 @@ class MyHome(ABC):
         :param appliance: an :py:class:`Appliance` instance
         :return: bool
 
-        A hall light whose main performer, switch and bell all have roles:
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
 
         >>> from home.tests.test_process_by_role import Hall, ROLES, NO_ROLES
         >>> hall = Hall(ROLES)
@@ -294,6 +299,13 @@ class MyHome(ABC):
         :param appliance: an :py:class:`Appliance` instance
         :return: a :py:class:`home.performer.Main`, or None
 
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
+
         >>> from home.tests.test_process_by_role import Hall, ROLES, NO_ROLES
         >>> hall = Hall(ROLES)
         >>> hall.main_of(hall.light).name
@@ -320,6 +332,13 @@ class MyHome(ABC):
 
         :param performers: the performers a schedule sends to, in order
         :return: list of performers, in order, without repetitions
+
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
 
         The schedule "night" sends to the group of the hall light's main
         performer and its switch: with roles, it reaches the light once,

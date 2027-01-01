@@ -318,8 +318,13 @@ class SchedulerTriggers(object):
         sends the change. One record for the delivery; the id of the
         record, or what led to the delivery when there are no events.
 
-        The hall light, its main performer driving two relays, its bell
-        chiming whenever it is run:
+        ``Wired(ROLES)``, in ``home.tests.test_process_by_role``, is a hall
+        light whose main performer drives two relays, at 1/1/1 and 1/1/2; a wall
+        switch, an input at 1/1/1, the first relay's address (on forces the light
+        on, off forces it off); and a bell, an action whose button at 1/1/9
+        changes nothing in the light, and which chimes at 9/9/9 whenever it runs.
+        It runs them through the brain's schedules, bus messages and web UI, and
+        ``wired.bus.sent`` keeps what each performer sends.
 
         >>> import asyncio
         >>> from home.tests.test_process_by_role import ROLES, Wired, cron
