@@ -34,6 +34,12 @@ from home.cli.checks.empty_schedule import EmptySchedule
 from home.cli.checks.plugin import UnimportablePlugin
 from home.cli.checks.reached_twice import ReachedTwice
 from home.cli.checks.role import MissingRole, RoleContents, SecondMain
+from home.cli.checks.ui import (
+    CarrierEvent,
+    SentTwice,
+    UIMissesButtonCommands,
+    UIMissesButtonTimers,
+)
 from home.cli.checks.unknown_state import UnknownState
 from home.cli.checks.unused_group import UnusedGroup
 
@@ -58,6 +64,10 @@ CHECKS: Sequence[Check] = (
     MissingRole(),
     RoleContents(),
     SecondMain(),
+    UIMissesButtonCommands(),
+    UIMissesButtonTimers(),
+    SentTwice(),
+    CarrierEvent(),
 )
 
 

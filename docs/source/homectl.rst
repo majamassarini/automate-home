@@ -723,12 +723,28 @@ command exits with ``1``:
   sending to nobody;
 - ``reached-twice``: a performer one schedule reaches through more than
   one group, whose commands run twice;
-- ``always-send``: a performer without triggers with a command sending
-  even when the state doesn't change, sent on every web UI change;
+- ``always-send``: a main performer, or one without a role and without
+  triggers, with a command sending even when the state doesn't change,
+  sent on every change of its appliance, the web UI's too;
 - ``no-role`` (a warning), ``role`` and ``second-main``: a performer
   without a role, a performer with what its role forbids (commands in an
   input performer, triggers in a main one), a second main performer of an
   appliance.
+
+Where the web UI won't behave like a button, for appliances whose
+performers all have roles:
+
+- ``ui-misses-button-commands``: an action performer whose button takes
+  the appliance into a state and sends commands its main performer
+  doesn't have: the same state set from the web UI doesn't send them;
+- ``ui-misses-button-timers``: a ``protocol.delay`` or ``protocol.timer``
+  schedule started by such a button, sending to the same appliance later:
+  the web UI doesn't start it, a ``state.entering.delay`` schedule would;
+- ``sent-twice``: an action performer with triggers and the main
+  performer sending the same command to the same device;
+- ``carrier-event``: a state schedule reaching only action performers,
+  whose events only carry their commands: they belong in the main
+  performer, following the change.
 
 ``-o yaml`` and ``-o json`` give the findings as data, with a count by
 check.

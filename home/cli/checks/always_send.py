@@ -9,12 +9,14 @@ from typing import Any, Iterator, List
 
 from home.cli.checks.base import Check, Checked, Finding
 from home.cli.checks.base import Level
+from home.configuration.resource import Role
 
 
 class AlwaysSendingCommand(Check):
-    """A performer without triggers with a command that sends even when
-    the state doesn't change: it runs, and sends, on every change of its
-    appliance from the web UI (homino#91)."""
+    """A main performer, or one without a role and without triggers, with
+    a command that sends even when the state doesn't change: it runs, and
+    sends, on every change of its appliance, the web UI's too (homino#91).
+    Input and action performers don't run on the appliance's changes."""
 
     ID = "always-send"
     LEVEL = Level.WARNING
@@ -25,6 +27,8 @@ class AlwaysSendingCommand(Check):
         for performer in checked.home.performers:
             written = checked.configuration.performer(performer.name)
             if written is None or written.triggers:
+                continue
+            if written.role in (Role.INPUT, Role.ACTION):
                 continue
             state = performer.appliance.state
             for command, tag in zip(

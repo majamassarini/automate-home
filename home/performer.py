@@ -253,13 +253,13 @@ class Main(Performer):
         """
         result = []
         for command in self._commands:
-            if _is_echo(command, description):
+            if is_echo(command, description):
                 continue
             result.extend(command.make_msgs_from(old_state, new_state))
         return result
 
 
-def _is_echo(command: Any, description: Any) -> bool:
+def is_echo(command: Any, description: Any) -> bool:
     """
     Whether the command is for the device the message came from, as the
     plugin compares them. A plugin's comparison can assume both are its
@@ -268,7 +268,7 @@ def _is_echo(command: Any, description: Any) -> bool:
     >>> class Picky:
     ...     def __eq__(self, other):
     ...         return self.address == other.address
-    >>> _is_echo(Picky(), object())
+    >>> is_echo(Picky(), object())
     False
 
     Same address, an echo; another address, none:
@@ -278,9 +278,9 @@ def _is_echo(command: Any, description: Any) -> bool:
     ...         self.address = address
     ...     def __eq__(self, other):
     ...         return self.address == other.address
-    >>> _is_echo(Relay("1/1/1"), Relay("1/1/1"))
+    >>> is_echo(Relay("1/1/1"), Relay("1/1/1"))
     True
-    >>> _is_echo(Relay("1/1/1"), Relay("1/1/2"))
+    >>> is_echo(Relay("1/1/1"), Relay("1/1/2"))
     False
     """
     try:
