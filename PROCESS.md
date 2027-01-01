@@ -162,7 +162,7 @@ then sends the same commands, from a schedule, a bus button or the web UI:
 | Cause | What runs |
 |---|---|
 | a schedule | reaches the appliance once, through its main performer; each action performer it names on its own. Events are applied one at a time: for each, the action performer delivered to sends its commands (changed or not), then the main performer sends the change |
-| a bus message | the listening performer changes the appliance; if it is an action performer it sends its commands, then the main performer sends the change, except to the device the message came from (same protocol and address) |
+| a bus message | one delivery per appliance: the performers listening to it change the appliance, in trigger order, as one change; the action performers among them send their commands, then the main performer sends the change, except to the device the message came from (same protocol and address). One record names them all |
 | the web UI | the main performer sends the change; action performers don't run |
 
 The state reactions run once per change. An appliance with a performer

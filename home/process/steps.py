@@ -214,13 +214,17 @@ class Steps(object):
             steps.append(Step(old_state, new_state, sent))
         return steps
 
-    def of_message(self, performer: Any, description: Any) -> Optional[Step]:
+    def of_message(self, performers: Any, description: Any) -> Optional[Step]:
         """
-        Apply a bus message to performer, one of those listening to it:
-        its step, None when none of its triggers matched. The main
-        performer sends nothing back to the device the message came from.
+        Apply a bus message to the performers of one appliance listening to
+        it, in trigger order: one step, from before the first to after the
+        last (homino#91, "one message, one delivery"). Each action
+        performer among them sends its commands, then the main performer
+        sends the change, but nothing back to the device the message came
+        from. None when none of their triggers matched.
 
-        :param performer: a performer with a trigger for the message
+        :param performers: performers of one appliance, with a trigger for
+            the message
         :param description: the message
 
         The hall of ``home.tests.test_process_by_role``: a light whose main
@@ -239,33 +243,52 @@ class Steps(object):
         The wall switch, on the same address as the first relay, turns the
         light on: the main performer sends to the second relay only:
 
-        >>> step = steps.of_message(switch, Message("1/1/1", "on"))
+        >>> step = steps.of_message([switch], Message("1/1/1", "on"))
         >>> (step.new_state.VALUE, [(p.name, m) for p, m in step.sent])
         ('Forced On', [('hall light', ['1/1/2 on'])])
 
         Pressed again, nothing changes and nothing is sent:
 
-        >>> step = steps.of_message(switch, Message("1/1/1", "on"))
+        >>> step = steps.of_message([switch], Message("1/1/1", "on"))
         >>> (step.changed, step.msgs)
         (False, [])
 
         The bell's button changes nothing in the light, and the bell
         chimes:
 
-        >>> step = steps.of_message(bell, Message("1/1/9", "on"))
+        >>> step = steps.of_message([bell], Message("1/1/9", "on"))
         >>> (step.changed, [(p.name, m) for p, m in step.sent])
         (False, [('hall bell', ['9/9/9 chime'])])
 
         A message none of the performer's triggers listens to:
 
-        >>> print(steps.of_message(switch, Message("7/7/7", "on")))
+        >>> print(steps.of_message([switch], Message("7/7/7", "on")))
         None
+
+        A scene reaching two input performers of a dimmable light, one
+        forcing it on, the other setting its brightness, and an action
+        chiming: the main performer sends the two changes as one
+        (``Stage`` is in ``home.tests.test_process_by_role`` too):
+
+        >>> from home.tests.test_process_by_role import Stage
+        >>> stage = Stage()
+        >>> step = Steps(stage).of_message(stage.scene, Message("5/5/5", "on"))
+        >>> [(p.name, m) for p, m in step.sent]
+        [('scene bell', ['9/9/9 chime']), ('stage light', ['2/2/2 on at 30'])]
         """
-        old_state, new_state = performer.update_by(description)
+        old_state, new_state = None, None
+        for performer in performers:
+            before, after = performer.update_by(description)
+            if before and after:
+                if old_state is None:
+                    old_state = before
+                new_state = after
         if not (old_state and new_state):
             return None
-        main = self._my_home.main_of(performer.appliance)
-        sent = self._of_action(performer, old_state, new_state)
+        sent = []
+        for performer in performers:
+            sent.extend(self._of_action(performer, old_state, new_state))
+        main = self._my_home.main_of(performers[0].appliance)
         if main is not None and old_state != new_state:
             sent.append(
                 (

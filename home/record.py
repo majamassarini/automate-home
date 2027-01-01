@@ -200,6 +200,41 @@ class ProtocolTrigger:
             ),
         )
 
+    @classmethod
+    def of_all(cls, matches: List[Any]) -> "ProtocolTrigger":
+        """
+        The source of one bus message that the protocol triggers of several
+        performers matched, delivered as one (homino#91): named by every
+        performer and trigger, in order.
+
+        :param matches: (performer, its matched protocol triggers) pairs
+
+        >>> import home
+        >>> class Scene:  # a plugin's protocol trigger
+        ...     def __init__(self, name):
+        ...         self.name = name
+        >>> source = ProtocolTrigger.of_all([
+        ...     (home.Performer("scene on", None, [], []), [Scene("scene 15")]),
+        ...     (home.Performer("scene hue", None, [], []), [Scene("scene 15 hue")])])
+        >>> (source.performer, source.trigger)
+        ('scene on, scene hue', 'scene 15, scene 15 hue')
+
+        One performer, as :py:meth:`of`:
+
+        >>> ProtocolTrigger.of_all([(home.Performer("switch", None, [], []),
+        ...     [Scene("on")])]) == ProtocolTrigger.of(
+        ...     home.Performer("switch", None, [], []), [Scene("on")])
+        True
+        """
+        sources = [
+            cls.of(performer, matched) for performer, matched in matches
+        ]
+        return cls(
+            ", ".join(s.performer for s in sources),
+            ", ".join(s.trigger for s in sources),
+            ", ".join(s.message for s in sources),
+        )
+
 
 def _name(trigger: Any) -> str:
     """A protocol trigger's name: plugins' triggers have one, the type's
