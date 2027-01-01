@@ -85,8 +85,11 @@ When one bus message triggers several performers of the same appliance
 together, in the order of the triggers.
 
 **Order.** Only the commands of one performer are ordered, in the order
-they are written: put ``play`` before a group join in the main
-performer. An action's commands, triggered by a button, are sent before
+they are written: put ``playlist`` before ``play`` in the main
+performer. To order commands of different performers, run the later one
+from a schedule with a delay: a Sonos group join is an action run a few
+seconds after entering its state, once main has sent the playlist and
+play. An action's commands, triggered by a button, are sent before
 the main performer's.
 
 What the web UI runs
@@ -130,7 +133,7 @@ Ask, in order:
    type doesn't have it yet, that's a change to the type
    (:doc:`appliance`).
 #. **Is it a fixed value, sent when the appliance's situation changes**
-   (an effect while showing, joining a group while fading)? A command in
+   (an effect while showing)? A command in
    ``main`` that sends when that attribute changes. The value is a field
    of the command.
 #. **Is it for one button only?** An ``action`` with that button's
