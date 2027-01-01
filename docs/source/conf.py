@@ -53,7 +53,7 @@ extensions = [
     "homectl_reference",
 ]
 # GitHub-style #anchors, as the Markdown files use them.
-myst_heading_anchors = 3
+myst_heading_anchors = 4
 # APPLIANCES.md's diagrams are mermaid code blocks, which GitHub draws.
 myst_fence_as_directive = ["mermaid"]
 # why.md includes the README's "## Why automate-home" section, so the

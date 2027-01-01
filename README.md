@@ -36,9 +36,15 @@ In this section:
 - [Devices that build one behaviour together](#devices-that-build-one-behaviour-together)
 - [What you get for free](#what-you-get-for-free): the Why page, the
   appliance page and metrics, for every appliance
-- [automate-home and Home Assistant](#automate-home-and-home-assistant):
-  logic in one place, overrides, sharing, checks of the behaviour, devices
-  kept in step without echo loops
+- [automate-home and Home Assistant](#automate-home-and-home-assistant)
+  - [The logic in one place](#the-logic-in-one-place)
+  - [Overrides without editing](#overrides-without-editing)
+  - [Sharing the behaviour, not the wiring](#sharing-the-behaviour-not-the-wiring)
+  - [Checks of the behaviour](#checks-of-the-behaviour): where the web UI
+    won't do what a button does
+  - [Devices kept in step](#devices-kept-in-step): several protocols, no
+    echo loops
+  - [Both together](#both-together)
 
 ### Who it is for
 
@@ -269,6 +275,8 @@ Assistant keeps talking to the devices, and automate-home runs the
 behaviour on top of them. What changes is where the logic lives, and that
 changes a lot.
 
+#### The logic in one place
+
 In Home Assistant, the logic of a curtain is spread over several
 automations, each with its own triggers, conditions and actions.
 [Traces](https://www.home-assistant.io/docs/automation/troubleshooting/)
@@ -279,6 +287,8 @@ interact. Handed to automate-home, the same curtain becomes one appliance
 with named states: its Why page answers the first question, and its page
 the second, for anyone in the house.
 
+#### Overrides without editing
+
 Bending the logic for a while gets easier too. In Home Assistant, keeping
 the curtains closed during the holidays means editing the automations,
 switching them off, or having planned for it with a helper (an
@@ -286,6 +296,8 @@ switching them off, or having planned for it with a helper (an
 needs the same kind of planning. In automate-home the switch on the wall
 already forces the curtain, and an event can be disabled from the web UI,
 without touching the configuration.
+
+#### Sharing the behaviour, not the wiring
 
 The same goes for sharing. A Home Assistant
 [blueprint](https://www.home-assistant.io/docs/blueprint/) is "a script,
@@ -302,13 +314,17 @@ type, tested by its scenarios, and the wiring stays yours. Logic written
 one way, in one place, is also what an AI assistant follows best, and its
 changes can be checked before they reach the house.
 
-Some of those checks look at behaviour, not only at syntax. In Home
+#### Checks of the behaviour
+
+Some checks look at behaviour, not only at syntax. In Home
 Assistant a button's automation can turn a light on and switch it off a
 minute later, while the same light turned on from the dashboard stays on:
 the dashboard calls the light, not the automation, and nothing says so. In
 automate-home `homectl validate` tries each button on a copy of the
 appliance, and warns where setting the same state from the web UI won't send
 the same commands or start the same timers, naming the fix.
+
+#### Devices kept in step
 
 Several devices behind one behaviour follow the same pattern. In Home
 Assistant the unit is the entity, usually one per device: a
@@ -322,6 +338,8 @@ automations that copy a KNX switch to a Hue bulb and back fire each other
 on every echo, unless each one checks where the change came from. In
 automate-home a message from any device changes the appliance once, and its
 commands go to the other devices without echoing the message back.
+
+#### Both together
 
 Keep Home Assistant for what it does best, the devices, and let
 automate-home handle the logic: your home becomes easier to understand, to
