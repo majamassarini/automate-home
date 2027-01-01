@@ -7,7 +7,10 @@
 configuration: 'comando luce bagno' has commands only, 'pulsante bagno'
 triggers only."""
 
+from unittest import mock
+
 from home.configuration.resource import Role
+from home.configuration.writer import Changes, WriteError
 from home.tests.cli.test_messages import Messages
 
 
@@ -96,3 +99,23 @@ class TestSetRole(Messages):
             (1, "error: performer 'pulsante cucina' not found\n"),
             (status, err),
         )
+
+
+class TestNoConfiguration(Messages):
+    def test_propose_and_set_need_a_configuration(self):
+        missing = str(self.directory.root / "missing")
+        for argv in (("propose", "roles"), ("set", "role", "p", "main")):
+            status, _, err = self.homectl(
+                "--config", missing, *argv, config=False
+            )
+            self.assertEqual(1, status)
+            self.assertTrue(err.startswith("error: "), err)
+
+    def test_a_change_that_cant_be_written(self):
+        with mock.patch.object(
+            Changes, "setting", side_effect=WriteError("not writable")
+        ):
+            status, _, err = self.homectl(
+                "set", "role", "pulsante bagno", "input"
+            )
+        self.assertEqual((1, "error: not writable\n"), (status, err))
