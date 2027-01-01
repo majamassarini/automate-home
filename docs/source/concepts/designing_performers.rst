@@ -139,8 +139,8 @@ Ask, in order:
 #. **Is it for one button only?** An ``action`` with that button's
    trigger, carrying only what ``main`` doesn't send.
 #. **Does the device need it again although nothing changed** (it was
-   powered off, it rebooted)? An ``action`` run by an ``input`` that
-   reports the device is ready.
+   powered off, it rebooted)? An ``action`` whose trigger reports the
+   device is ready.
 
 Nothing notified, nothing executed
 ----------------------------------
@@ -205,7 +205,7 @@ performer switches the relay, then sets the colour.
       commands:
         - !knx_plugin.command.dpt_switch.OnOff
           addresses: [!address knx.bedroom_light]
-        - !lifx_plugin.command.SetColor
+        - !lifx_plugin.command.SetColorChanged
           addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
 
 **A button that forces a state.** An input: the appliance decides what
@@ -293,46 +293,37 @@ when the light starts showing.
           entity_id: light.bathroom
         - !home_assistant_plugin.service.light.command.TurnOff
           entity_id: light.bathroom
-        - !home_assistant_plugin.service.light.command.Color
+        - !home_assistant_plugin.service.light.command.ColorChanged
           entity_id: light.bathroom
-        - !home_assistant_plugin.service.light.command.Effect
+        - !home_assistant_plugin.service.light.command.EffectChanged
           entity_id: light.bathroom
           effect: prism
 
 **A re-send once the device is ready.** A bulb or a light string powered
-by a relay loses what was sent while it was booting. An input reports
-the device is up, and an action sends the appliance's current values
-again. Prefer the device's own report to a fixed delay: it works however
-the appliance was switched on, and doesn't depend on how long the boot
-takes.
+by a relay loses what was sent while it was booting. An action whose
+trigger reports the device is up sends the appliance's current values
+again, with a command that sends every time it runs. The trigger
+notifies no event: the appliance doesn't change, the device does. Prefer
+the device's own report to a fixed delay: it works however the appliance
+was switched on, and doesn't depend on how long the boot takes.
 
 .. code-block:: yaml
 
     - kind: performer
-      name: "bedroom bulb ready"
-      role: input
-      for appliance: "bedroom light"
-      triggers:
-        # to be named: the bulb reports it answers again
-        - !lifx_plugin.trigger.Ready
-          addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
-      commands: []
-
-    - kind: performer
-      name: "bedroom bulb colour again"
+      name: "tree effect again"
       role: action
-      for appliance: "bedroom light"
-      triggers: []
+      for appliance: "entrance socket"
+      triggers:
+        # the light string reports a state again after being unavailable
+        - !home_assistant_plugin.service.light.trigger.Available
+          entity_id: light.tree
       commands:
-        - !lifx_plugin.command.SetColor
-          addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
+        - !home_assistant_plugin.service.light.command.EffectName
+          entity_id: light.tree
 
-    - kind: schedule
-      name: "colour once the bedroom bulb is ready"
-      type: protocol
-      for performers: [bedroom bulb colour again]
-      when triggered performers: "bedroom bulb ready"
-      notify more events: []
+Where the device can't report it, a delay after the state change re-sends
+the values, with a true event about the appliance (the button's own, for
+instance), never one it ignores.
 
 **A bridge to another device.** A device the appliance's main performer
 doesn't drive, controlled by the same button: an action with that

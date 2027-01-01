@@ -44,6 +44,7 @@ is seen by automate-home too:
 
     - kind: performer
       name: "corridor light commands"
+      role: main
       for appliance: "corridor light"
       triggers: []
       commands:
@@ -51,13 +52,14 @@ is seen by automate-home too:
           entity_id: "light.corridor"
         - !home_assistant_plugin.service.light.command.TurnOff
           entity_id: "light.corridor"
-        - !home_assistant_plugin.service.light.command.Brightness
+        - !home_assistant_plugin.service.light.command.BrightnessChanged
           entity_id: "light.corridor"
-        - !home_assistant_plugin.service.light.command.Color
+        - !home_assistant_plugin.service.light.command.ColorChanged
           entity_id: "light.corridor"
 
     - kind: performer
       name: "corridor light changes"
+      role: input
       for appliance: "corridor light"
       commands: []
       triggers:
