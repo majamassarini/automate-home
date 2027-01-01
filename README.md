@@ -284,6 +284,14 @@ type, tested by its scenarios, and the wiring stays yours. Logic written
 one way, in one place, is also what an AI assistant follows best, and its
 changes can be checked before they reach the house.
 
+Some of those checks look at behaviour, not only at syntax. In Home
+Assistant a button's automation can turn a light on and switch it off a
+minute later, while the same light turned on from the dashboard stays on:
+the dashboard calls the light, not the automation, and nothing says so. In
+automate-home `homectl validate` tries each button on a copy of the
+appliance, and warns where setting the same state from the web UI won't send
+the same commands or start the same timers, naming the fix.
+
 Several devices behind one behaviour follow the same pattern. In Home
 Assistant the unit is the entity, usually one per device: a
 [light group](https://www.home-assistant.io/integrations/group/)
@@ -291,7 +299,11 @@ controls several lights as a whole, but splitting a job across devices,
 power from one and colour from another, is up to the automations, and a
 dashboard showing it is designed by hand, card by card. In automate-home
 it is one appliance with one state, and its page and its history come with
-it.
+it. Keeping devices in step is the engine's job too: in Home Assistant, two
+automations that copy a KNX switch to a Hue bulb and back fire each other
+on every echo, unless each one checks where the change came from. In
+automate-home a message from any device changes the appliance once, and its
+commands go to the other devices without echoing the message back.
 
 Keep Home Assistant for what it does best, the devices, and let
 automate-home handle the logic: your home becomes easier to understand, to
