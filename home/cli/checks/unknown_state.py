@@ -61,9 +61,17 @@ def _names(value: Any) -> List[str]:
     """
     >>> _names("Fade In"), _names(["On", "Off"]), _names(None)
     (['Fade In'], ['On', 'Off'], [])
+
+    A value that isn't a name, such as an unquoted On read as a boolean,
+    is reported as written, not iterated:
+
+    >>> _names(True)
+    ['True']
     """
     if value is None:
         return []
     if isinstance(value, str):
         return [value]
+    if not isinstance(value, (list, tuple, set)):
+        return [str(value)]
     return [str(item) for item in value]

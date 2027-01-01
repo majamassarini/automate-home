@@ -17,6 +17,7 @@ refused: ``homectl edit`` and ``homectl apply`` change what exists.
 """
 
 import argparse
+import re
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, TextIO
 
@@ -104,14 +105,40 @@ def field_values(settings: List[str]) -> Dict[str, Any]:
     Traceback (most recent call last):
     ...
     ValueError: 'hour' isn't FIELD=VALUE
+
+    A state named On or Off stays a name; only true and false are
+    booleans:
+
+    >>> field_values(["when appliance state became=On", "x=Off", "y=true"])
+    {'when appliance state became': 'On', 'x': 'Off', 'y': True}
     """
     fields = {}
     for setting in settings:
         name, equal, value = setting.partition("=")
         if not equal or not name.strip():
             raise ValueError("{!r} isn't FIELD=VALUE".format(setting))
-        fields[name.strip()] = yaml.load(value, Loader=_Loader)
+        fields[name.strip()] = yaml.load(value, Loader=_SettingLoader)
     return fields
+
+
+class _SettingLoader(_Loader):
+    """
+    Reads a ``--set`` value as YAML 1.2 does booleans: only true and false
+    are, so On, Off, Yes and No, common state names, stay text.
+
+    >>> yaml.load("On", Loader=_SettingLoader), yaml.load("false", Loader=_SettingLoader)
+    ('On', False)
+    """
+
+
+_BOOL = "tag:yaml.org,2002:bool"
+_SettingLoader.yaml_implicit_resolvers = {
+    first: [(tag, pattern) for tag, pattern in resolvers if tag != _BOOL]
+    for first, resolvers in _Loader.yaml_implicit_resolvers.items()
+}
+_SettingLoader.add_implicit_resolver(
+    _BOOL, re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF")
+)
 
 
 class _Creator(ABC):
