@@ -105,12 +105,12 @@ appliance starts from given events.
 |---|---|---|
 | `input` | triggers only | turning device messages into events |
 | `main` | commands only | the appliance's main, wanted behaviour, sent on every change of the appliance, whatever caused it; one per appliance |
-| `action` | commands, with or without triggers | what is sent only when its own trigger or schedule fires: a dimmer button, a bridge to another device, a re-send after a device boots, a setting sent on entering a state |
+| `action` | commands, with or without triggers | what is sent only when its own trigger or schedule fires: a volume up/down button acting on the device, a bridge to another device, a re-send after a device boots, a setting for one button only |
 
 The role is written, not guessed: a main and an action performer can both
 have only commands. A performer without a role is a warning while a
-configuration is migrated. How to choose a role, with examples:
-`docs/source/concepts/designing_performers.rst`.
+configuration is migrated (`homectl propose roles`). How to choose a role, with examples:
+[Designing performers](https://automate-home.readthedocs.io/en/latest/concepts/designing_performers.html).
 
 ### `group`
 

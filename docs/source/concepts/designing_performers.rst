@@ -74,7 +74,9 @@ Whatever the source, each event goes through the same steps:
    delayed variants) are started, once.
 #. If the event came from an **action**'s trigger, that action's commands
    are sent.
-#. The **main** performer's commands are sent, for the same change.
+#. If the appliance changed, the **main** performer's commands are sent,
+   for that change. An event that changes nothing (the same press again)
+   runs no main performer.
 #. No command is sent back to the bus address the event came from: a wall
    switch has already moved its curtain.
 #. Actions driven by schedules run when their schedule fires.
@@ -107,6 +109,8 @@ web UI sends ``forced.Event.On``, like the wall switch.
    * - the main performer, for the change
      - yes
    * - state schedules, and the actions they reach
+     - yes
+   * - ``state.entering.to`` schedules, sending to other appliances
      - yes
    * - an action's commands, run by its button
      - no
@@ -321,9 +325,69 @@ was switched on, and doesn't depend on how long the boot takes.
         - !home_assistant_plugin.service.light.command.EffectName
           entity_id: light.tree
 
-Where the device can't report it, a delay after the state change re-sends
-the values, with a true event about the appliance (the button's own, for
-instance), never one it ignores.
+Where the device can't report it (a LIFX or a Philips Hue bulb behind a
+relay), run the action a few seconds after the appliance enters each state
+in which the device is on. Each ``state.entering.delay`` schedule notifies
+that state's own forced event again: it changes nothing, so main sends
+nothing, and it runs the action. It works however the light was switched
+on, and leaving the state before the delay cancels it. ``homectl
+validate`` reports these events as ``carrier-event``: accept them here.
+
+.. code-block:: yaml
+
+    - kind: performer
+      name: "bedroom light again"
+      role: action
+      for appliance: "bedroom light"
+      triggers: []
+      commands:
+        - !lifx_plugin.command.SetColor
+          addresses: [[!address lifx.bedroom.ip, !address lifx.bedroom.port]]
+
+    - kind: schedule
+      name: "bedroom light again 8 s after entering Forced On"
+      type: state.entering.delay
+      for performers: [bedroom light again]
+      when appliance state became: "Forced On"
+      notify events:
+        - !home.appliance.light.indoor.dimmerable.event.forced.Event.On
+      and timeout expires: 8
+
+Don't replay a button's press into main instead (a ``protocol.delay``
+schedule): main sends nothing, because the press changes nothing the
+second time, and the replay of an Off press (the delay's own event, then
+the press) switches the light on and off again.
+
+**A periodic refresh.** A LIFX show whose waveform should be sent again
+every 15 minutes while the show lasts: the same action, run by
+``state.entering.delay`` schedules on the show's state at 900, 1800 and
+2700 seconds. Leaving the show cancels the ones still pending.
+
+**A scene that drives other appliances.** A scene is an appliance of its
+own (``sensor.scene``), triggered by its button or from the web UI. A
+``state.entering.to`` schedule watches it and sends to the appliances it
+drives, and a ``state.entering.delay`` on the scene puts it back to
+Untriggered:
+
+.. code-block:: yaml
+
+    - kind: schedule
+      name: "watch tv switches the lamp on"
+      type: state.entering.to
+      for performers: ["watch tv button"]        # the scene's input: watched
+      when appliance state became: "Triggered"
+      and notify new events:
+        - !home.appliance.socket.event.forced.Event.On
+      to performers: "lamps"                     # a group or a performer
+
+    - kind: schedule
+      name: "watch tv untriggered"
+      type: state.entering.delay
+      for performers: ["watch tv button"]
+      when appliance state became: "Triggered"
+      notify events:
+        - !home.event.scene.Event.Untriggered
+      and timeout expires: 3
 
 **A bridge to another device.** A device the appliance's main performer
 doesn't drive, controlled by the same button: an action with that
@@ -337,12 +401,18 @@ playlist, volume and play are main's.
 ``homectl validate`` warns that the web UI won't send it
 (``ui-misses-button-commands``): accept it if that's what you want.
 
-**A timer for one button only.** A bedroom show button that switches the
-player off an hour later: a ``protocol.delay.cancellable`` schedule
-started by the button's input, cancelled by another button. Forcing the
-player on from the web UI starts no timer: if every Forced On should end
-after an hour, use a ``state.entering.delay`` schedule instead, which
-notifies the event that ends it.
+**A timer for one button only.** A bedroom button that switches the
+player off an hour later, and whose hour another user's button restarts:
+a ``protocol.delay.cancellable`` schedule started by the button's input,
+cancelled by the other buttons. Forcing the player on from the web UI
+starts no timer, and ``homectl validate`` says so
+(``ui-misses-button-timers``).
+
+**A timer for a state.** If every Sleepy Forced On should fade out and end
+after an hour, however the player got there, use ``state.entering.delay``
+schedules on that state, each notifying a real change (a lower volume
+scale, the Off), and a ``state.exiting`` one to undo what must not last.
+Leaving the state cancels the pending ones.
 
 .. _designing-mistakes:
 
@@ -387,6 +457,9 @@ Checking a design
 
 - ``homectl describe appliance NAME`` lists the appliance's performers
   with their roles, and, state by state, what reaches it.
+- ``homectl describe performer NAME``, for an action, lists what runs it
+  (``Runs``): its triggers, and each schedule with when, e.g. "8 s after
+  entering 'Forced On', unless it leaves it first".
 - ``homectl validate`` gives the warnings above.
 - A test that fires the button and sends the same event as the web UI,
   and compares what is sent, proves the two behave the same.
@@ -395,7 +468,12 @@ Migrating a configuration
 -------------------------
 
 A configuration written before roles has none: every performer is a
-``no-role`` warning, and nothing else changes. ``homectl`` proposes a role
-for each performer from what it holds (triggers only: input; the
-commands of an appliance that has one performer without triggers: main),
-and asks about the others.
+``no-role`` warning, and nothing else changes until every performer of an
+appliance has one. ``homectl propose roles`` proposes a role for each
+performer from what it holds (triggers only: input; the commands of an
+appliance that has one performer without triggers: main), and lists the
+ones it isn't sure of; ``--write`` writes the sure ones. Decide the others
+with the questions above, and write each with ``homectl set role
+PERFORMER ROLE``. Then read ``homectl validate``'s warnings: most of them
+point to a command that should move into main, or to a timer that should
+follow a state.
