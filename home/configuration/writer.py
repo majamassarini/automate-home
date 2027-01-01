@@ -324,6 +324,15 @@ class Removed(Change):
     index: int = 0
 
 
+@dataclass
+class Set(Change):
+    """A resource with one plain field set, such as a performer's
+    ``role``: written again where it is, or added after ``name``."""
+
+    field_name: str = ""
+    value: str = ""
+
+
 class Placement:
     """
     Where a new resource goes:
@@ -531,6 +540,24 @@ class Changes:
         )
         return changes
 
+    @classmethod
+    def setting(
+        cls, root: Path, kind: str, field_name: str, values: Dict[str, str]
+    ) -> "Changes":
+        """
+        :param root: the configuration directory
+        :param kind: the kind of the resources to change
+        :param field_name: their plain field (``role``)
+        :param values: the value to set, by resource name
+        """
+        changes = cls(root)
+        for name, value in values.items():
+            path, item = changes._written(kind, name)
+            changes.changed.append(
+                Set(kind, name, path, "changed", None, item, field_name, value)
+            )
+        return changes
+
     def _written(self, kind: str, name: str) -> Tuple[str, Item]:
         """The file of a resource, and the resource as written there."""
         current = self._current()
@@ -558,6 +585,10 @@ class Changes:
             elif isinstance(change, Appended):
                 edits.setdefault(change.path, []).append(
                     _appended(change.current, change.field_name, change.entry)
+                )
+            elif isinstance(change, Set):
+                edits.setdefault(change.path, []).append(
+                    _set(change.current, change.field_name, change.value)
                 )
             elif isinstance(change, Removed):
                 edits.setdefault(change.path, []).append(
@@ -691,6 +722,34 @@ def _extension(
         after,
         after,
         "{}{}: [{}]\n".format(" " * column, field_name, _plain(added)),
+    )
+
+
+def _set(current: Item, field_name: str, value: str) -> Tuple[int, int, str]:
+    r"""
+    The edit setting a plain field: its value written again, or, when the
+    field is missing, a line after the ``name`` field's.
+
+    >>> def edited(text):
+    ...     (item,) = items(text, "a")
+    ...     start, end, new = _set(item, "role", "main")
+    ...     return (text[:start] + new + text[end:]).splitlines()
+    >>> edited("- kind: performer\n  name: p\n  commands: []\n")
+    ['- kind: performer', '  name: p', '  role: main', '  commands: []']
+    >>> edited("kind: performer\nname: p\nrole: input\n")
+    ['kind: performer', 'name: p', 'role: main']
+    """
+    text = current.text
+    for key, node in current.fields():
+        if key.value == field_name:
+            return (node.start_mark.index, node.end_mark.index, _plain(value))
+    column = current.node.value[0][0].start_mark.column
+    (name,) = [key for key, _ in current.node.value if key.value == "name"]
+    after = _line_end(text, _last(name, current.node))
+    return (
+        after,
+        after,
+        "{}{}: {}\n".format(" " * column, field_name, _plain(value)),
     )
 
 

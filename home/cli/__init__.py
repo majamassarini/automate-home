@@ -31,6 +31,7 @@ from home.cli import (
     graph,
     lint,
     lists,
+    roles,
     status,
     validate,
 )
@@ -49,6 +50,7 @@ COMMANDS = (
     create,
     add,
     lists,
+    roles,
     explain,
     status,
     diff,

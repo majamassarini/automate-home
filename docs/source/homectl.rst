@@ -992,6 +992,40 @@ when it's a general one, a property sent while the appliance takes it from
 another state's event (``volume`` in Sleepy Forced On), or a command that
 sends on every web UI change in a performer without triggers.
 
+Giving performers their roles
+-----------------------------
+
+A configuration written before roles (``input``, ``main``, ``action``, see
+``CONFIGURATION_FORMAT.md``) is migrated by proposing a role for each performer without one:
+
+.. code-block:: text
+
+    $ homectl propose roles --appliance "Sonos Sala"
+    source: my-home (revision 4e9f73713d22)
+    PERFORMER                            APPLIANCE   ROLE    SURE   WHY
+    sonos triggers lounge                Sonos Sala  input   yes    triggers only
+    sonos commands lounge                Sonos Sala  main    check  the most commands of the 4 performers of 'Sonos Sala' without triggers
+    force sonos lounge circadian rhythm  Sonos Sala  action  yes    its triggers run its own commands
+    force on sonos lounge                Sonos Sala  input   check  main 'sonos commands lounge' already sends all its commands: take them out
+    join kitchen group lounge            Sonos Sala  action  check  besides main 'sonos commands lounge', run by 'greeting join group' (state.entering.delay, Greeting)
+    …
+    source: 12 performers without a role, 6 to check
+    $ homectl propose roles --write
+    $ homectl set role "sonos commands lounge" main
+
+- a performer without commands is an ``input``, sure;
+- one with triggers and commands an ``action``, sure, unless the main
+  performer already has all its commands: then it is probably a button
+  forcing a state, an ``input`` once its commands are taken out (check);
+- one with commands only is ``main`` when it is the only one of its
+  appliance, sure. With several, the one with the most commands is
+  proposed as main and the others as actions, with the schedules running
+  them (check): merge into main what should follow every change.
+
+``--write`` writes the sure ones, as ``apply`` does (``--dry-run`` to see
+them first); ``set role PERFORMER ROLE`` writes one, for those to check.
+An appliance runs by role once all its performers have one.
+
 What the brain runs
 -------------------
 
