@@ -52,8 +52,10 @@ import home.process.protocol
 import home.process.recorder
 import home.process.scheduler
 import home.process.state
+import home.process.steps
 import home.process.web_ui
 import home.process.writers
+import home.tests.test_process_by_role
 import home.redis.records
 import home.redis.server
 import home.cli.diff
@@ -257,6 +259,8 @@ def load_tests(loader, tests, ignore):
     tests.addTests(doctest.DocTestSuite(home.process.scheduler))
     tests.addTests(doctest.DocTestSuite(home.process.state))
     tests.addTests(doctest.DocTestSuite(home.process.web_ui))
+    tests.addTests(doctest.DocTestSuite(home.process.steps))
+    tests.addTests(doctest.DocTestSuite(home.tests.test_process_by_role))
     tests.addTests(doctest.DocTestSuite(home.process.writers))
     tests.addTests(doctest.DocTestSuite(home.redis.records))
     tests.addTests(doctest.DocTestSuite(home.redis.server))

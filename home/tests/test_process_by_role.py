@@ -25,6 +25,7 @@ from home.process.state import StateReactions
 from home.process.steps import Steps
 from home.process.web_ui import WebUI
 from home.process.writers import Writers
+from home.redis.gateway.client.appliance import NOTIFY
 from home.redis.records import Nowhere
 
 forced = home.appliance.light.event.forced.Event
@@ -509,6 +510,31 @@ class TestWebUI(ByRole):
         snapshot = copy.deepcopy(self.hall.light)
         await self.web_ui.on_appliance_updated(self.scheduler, snapshot)
         self.assertEqual([], self.bus.sent)
+
+    async def test_the_changes_asked_each_send_and_publish_once(self):
+        await self.web_ui.on_changes(
+            self.scheduler,
+            self.hall.light,
+            [[NOTIFY, forced.On], [NOTIFY, forced.Off]],
+        )
+        self.assertEqual(
+            [
+                ("hall light", ["1/1/1 on", "1/1/2 on"]),
+                ("hall light", ["1/1/1 off", "1/1/2 off"]),
+            ],
+            self.bus.sent,
+        )
+        self.assertEqual(["Off"], self.wired.redis.states)
+
+    async def test_a_failing_send_is_logged_and_still_published(self):
+        with mock.patch.object(
+            self.wired.web_ui._writers, "send", side_effect=OSError("down")
+        ):
+            with self.assertLogs("home.process.web_ui", "ERROR"):
+                await self.web_ui.on_changes(
+                    self.scheduler, self.hall.light, [[NOTIFY, forced.On]]
+                )
+        self.assertEqual(["Forced On"], self.wired.redis.states)
 
 
 class TestWithoutRoles(ByRole):
