@@ -92,6 +92,7 @@ def propose(configuration: Configuration) -> List[Proposal]:
     >>> add("join", "sonos", [], ["join"], None)
     >>> add("written", "tenda", [], ["up"], Role.MAIN)
     >>> add("tenda again", "tenda", [], ["up"], None)
+    >>> add("tenda schedules", "tenda", [], [], None)
     >>> for p in propose(c):
     ...     print(p.performer.name, p.role.value, p.sure, "-", p.why)
     light main True - the only performer of 'luce' without triggers: it runs on every change
@@ -101,6 +102,7 @@ def propose(configuration: Configuration) -> List[Proposal]:
     player main False - the most commands of the 2 performers of 'sonos' without triggers
     join action False - besides main 'player', run by no schedule
     tenda again action True - 'tenda' already has main 'written'
+    tenda schedules input True - no commands: it delivers its schedules' events
     """
     mains = _mains(configuration)
     return [
