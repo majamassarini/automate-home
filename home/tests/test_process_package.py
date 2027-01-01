@@ -156,7 +156,11 @@ class TestWebUI(unittest.IsolatedAsyncioTestCase):
         my_home.appliances.find.return_value = self.sprinkler
         my_home.by_role.return_value = False  # no roles: as before
         self.web_ui = WebUI(
-            my_home, mock.AsyncMock(), Recorder(Nowhere()), Writers()
+            my_home,
+            mock.AsyncMock(),
+            Recorder(Nowhere()),
+            Writers(),
+            mock.AsyncMock(),
         )
 
     async def test_a_performer_failing_is_logged(self):

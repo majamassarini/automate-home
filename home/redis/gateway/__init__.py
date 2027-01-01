@@ -111,6 +111,41 @@ class Gateway(object):
         if client:
             await client.notify(obj, *args, **kwargs)
 
+    async def send_changes(self, appliance, changes):
+        """
+        Ask the node owning appliance for changes: the web UI asks the
+        brain, instead of publishing the whole appliance.
+
+        :param appliance: the appliance to change
+        :param changes: a list of ``[change, event]``, change one of
+            :py:data:`home.redis.gateway.client.appliance.NOTIFY`,
+            ``ENABLE``, ``DISABLE``
+        """
+        await self._appliances[appliance].send_changes(changes)
+
+    async def subscribe_changes(self):
+        """
+        Listen for the changes other nodes ask for: only the node owning
+        the appliances, the brain, does. Call it after :meth:`connect`.
+        """
+        for client in self._appliances.values():
+            await client.subscribe_changes()
+
+    def create_changes_tasks(self, loop, on_changes):
+        """
+        Call on_changes(appliance, changes) for each list of changes
+        another node asks for. Call it after :meth:`subscribe_changes`.
+        """
+        for appliance, client in self._appliances.items():
+            self._tasks.append(
+                loop.create_task(
+                    client.run_changes(on_changes),
+                    name="Appliance {} changes asked by redis".format(
+                        appliance.name
+                    ),
+                )
+            )
+
     async def get_history(self, obj, num_of_events):
         client = self._get_client(obj)
         history = await client.get_history(num_of_events)

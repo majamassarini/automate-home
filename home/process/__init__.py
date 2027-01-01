@@ -93,7 +93,9 @@ class Process(object):
             self.changes,
             Steps(my_home),
         )
-        self.web_ui = WebUI(my_home, reactions, recorder, self.writers)
+        self.web_ui = WebUI(
+            my_home, reactions, recorder, self.writers, redis_gateway
+        )
         self._logger = logging.getLogger(__name__)
 
     @property
@@ -181,6 +183,13 @@ class Process(object):
                     scheduler, new_appliance
                 ),
                 self.web_ui.on_performer_updated,
+            )
+            loop.run_until_complete(self._redis_gateway.subscribe_changes())
+            self._redis_gateway.create_changes_tasks(
+                loop,
+                lambda appliance, changes: self.web_ui.on_changes(
+                    scheduler, appliance, changes
+                ),
             )
             loop.run_forever()
         except KeyboardInterrupt as e:

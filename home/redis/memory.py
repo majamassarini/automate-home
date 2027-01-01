@@ -392,6 +392,33 @@ class PubSub(object):
         while True:
             yield await self._queue.get()
 
+    async def get_message(
+        self, ignore_subscribe_messages: bool, timeout: float
+    ) -> Optional[Dict[str, Any]]:
+        """
+        The next message, or None if none comes within timeout seconds.
+
+        >>> import asyncio
+        >>> memory = Memory()
+        >>> async def example():
+        ...     pubsub = memory.client().pubsub()
+        ...     await pubsub.subscribe("news")
+        ...     await memory.client().publish("news", "it rains")
+        ...     print((await pubsub.get_message(True, 0.1))["data"])
+        ...     print(await pubsub.get_message(True, 0.1))
+        >>> asyncio.run(example())
+        it rains
+        None
+        """
+        while True:
+            try:
+                msg = await asyncio.wait_for(self._queue.get(), timeout)
+            except asyncio.TimeoutError:
+                return None
+            if ignore_subscribe_messages and msg["type"] == "subscribe":
+                continue
+            return msg
+
     async def aclose(self) -> None:
         for channel in self._channels:
             self._memory.channels[channel].remove(self._queue)
