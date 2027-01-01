@@ -44,7 +44,14 @@ APScheduler ────────► Deliveries.schedule()  ──► queue
                                     performer.execute()   (bus messages)
                                     StateReactions.fork()
 
-Redis (remote node) ─► WebUI.on_appliance_updated()
+Redis (remote node) ─► WebUI.on_changes()
+                            │
+                            ├─ each event asked: appliance.notify(event),
+                            │  then as below (main, or trigger-less performers)
+                            ├─ each enable / disable: applied
+                            └─ redis_gateway.save() and notify()
+
+Redis (older remote node) ─► WebUI.on_appliance_updated()
                             │
                             ├─ old_appliance.update(new_appliance)
                             ├─ StateReactions.react()
@@ -138,9 +145,18 @@ its builder also creates a `Canceller` with the same name, so the same
 schedule binds it to the same performers, and the `Canceller`'s `fork`
 disables their pending timers.
 
-### 3. Redis broadcasts from remote nodes
+### 3. Changes asked by remote nodes
 
-When another node (e.g. the `ws` web server) publishes a state change via Redis,
+The web UI (the `ws` web server) asks the brain for changes on the channel
+`Changes <appliance>`: a list of `[change, event]`, where change is `notify`,
+`enable` or `disable` (`home.redis.gateway.client.appliance`).
+`WebUI.on_changes` applies them in order. Each event notified is a change of
+its own, run as any other: the state reactions, and the main performer (or,
+without roles, the trigger-less performers below), and a record. Then the
+brain saves and publishes the appliance, so the web UI shows what came of
+the changes, even when an event was disabled and changed nothing.
+
+An older web UI publishes the whole appliance instead:
 `WebUI.on_appliance_updated` is called.  It:
 
 1. Updates the local appliance to match the received state.
@@ -163,7 +179,7 @@ then sends the same commands, from a schedule, a bus button or the web UI:
 |---|---|
 | a schedule | reaches the appliance once, through its main performer; each action performer it names on its own. Events are applied one at a time: for each, the action performer delivered to sends its commands (changed or not), then the main performer sends the change |
 | a bus message | one delivery per appliance: the performers listening to it change the appliance, in trigger order, as one change; the action performers among them send their commands, then the main performer sends the change, except to the device the message came from (same protocol and address). One record names them all |
-| the web UI | the main performer sends the change; action performers don't run |
+| the web UI | each event asked is a change of its own: the main performer sends it; action performers don't run |
 
 The state reactions run once per change. An appliance with a performer
 without a role runs as described above, so a configuration can be migrated
@@ -216,8 +232,9 @@ written at the moment the brain knows its cause:
   protocol schedule starts a new chain.
 
 The three paths build their record from their own information: the protocol
-trigger's matching triggers, the queue item's `Origin`, or the difference
-between the snapshots for a web UI change (only when the state changed).
+trigger's matching triggers, the queue item's `Origin`, or the event the web
+UI asked for (the difference between the snapshots, from an older web UI);
+only a change is recorded.
 `StateReactions.react` adds the timers it arms and cancels.
 
 `Process(my_home, redis_gateway, records_kept)` writes them to
@@ -298,9 +315,7 @@ closes the loop.
   APScheduler, or Redis.  State-based scheduler triggers (including
   `state.entering.disable_events.Trigger`) are always queued for `SchedulerTriggers`
   to deliver after the current dispatch completes.  This ensures every transition
-  is visible to `StateReactions.react`, saved to Redis, and observable
-  by `WebUI.on_appliance_updated` — which is the path that sends bus
-  commands for trigger-less performers.
+  is visible to `StateReactions.react` and saved to Redis.
 
 * **A writer timeout on every bus send.** All three paths send through
   `Writers.send`, which wraps each protocol writer call in

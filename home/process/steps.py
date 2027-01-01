@@ -344,6 +344,47 @@ class Steps(object):
             sent.append((main, list(main.execute(old_state, new_state))))
         return Step(old_state, new_state, sent)
 
+    def of_web_ui(self, appliance: Any, event: Any) -> Step:
+        """
+        Notify an event the web UI asked for: the main performer sends the
+        change. No action performer runs: they are run by their own
+        triggers and schedules only.
+
+        :param appliance: the appliance
+        :param event: the event
+
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
+
+        >>> import home
+        >>> from home.tests.test_process_by_role import Hall, ROLES
+        >>> forced = home.appliance.light.event.forced.Event
+        >>> hall = Hall(ROLES)
+        >>> steps = Steps(hall)
+
+        The main performer sends to both relays, the bell doesn't chime:
+
+        >>> step = steps.of_web_ui(hall.light, forced.On)
+        >>> (step.new_state.VALUE, [(p.name, m) for p, m in step.sent])
+        ('Forced On', [('hall light', ['1/1/1 on', '1/1/2 on'])])
+
+        The same event again changes nothing, and nothing is sent:
+
+        >>> step = steps.of_web_ui(hall.light, forced.On)
+        >>> (step.changed, step.sent)
+        (False, [])
+        """
+        old_state, new_state = appliance.notify(event)
+        main = self._my_home.main_of(appliance)
+        sent = []
+        if main is not None and old_state != new_state:
+            sent.append((main, list(main.execute(old_state, new_state))))
+        return Step(old_state, new_state, sent)
+
     @staticmethod
     def _of_action(
         performer: Any, old_state: Any, new_state: Any

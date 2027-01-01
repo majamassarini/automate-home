@@ -16,15 +16,36 @@ def key_of(name: str) -> str:
     return "{} {}".format(Client.PREFIX, name)
 
 
+def changes_key_of(name: str) -> str:
+    """
+    The Redis channel where another node, the web UI, asks for changes
+    to the appliance name.
+
+    >>> changes_key_of("lamp")
+    'Changes lamp'
+    """
+    return "{} {}".format(Client.CHANGES_PREFIX, name)
+
+
+#: A change asked on the changes channel: notify its event, or enable or
+#: disable the events of its type. A message is a list of
+#: ``[change, event]``, applied in order.
+NOTIFY = "notify"
+ENABLE = "enable"
+DISABLE = "disable"
+
+
 class Client(object):
 
     PREFIX = "Appliance"
+    CHANGES_PREFIX = "Changes"
 
     def __init__(self, appliance, storage_connection, pubsub_connection):
         self._storage_connection = storage_connection
         self._pubsub_connection = pubsub_connection
         self._appliance = appliance
         self._id = key_of(self._appliance.name)
+        self._changes_id = changes_key_of(self._appliance.name)
 
         self._logger = logging.getLogger(__name__)
 
@@ -56,6 +77,27 @@ class Client(object):
                         self._appliance.enable(event)
                         self._appliance.notify(event)
                     self._appliance.disable(event)
+
+    async def subscribe_changes(self):
+        await self._pubsub_connection.subscribe(self._changes_id)
+
+    async def send_changes(self, changes):
+        """
+        Ask the node owning the appliance, the brain, for changes.
+
+        :param changes: a list of ``[change, event]``, change one of
+            NOTIFY, ENABLE, DISABLE
+        """
+        await self._pubsub_connection.write(self._changes_id, changes)
+
+    async def run_changes(self, on_changes):
+        """
+        Call on_changes with the appliance and each list of changes
+        another node asks for, for ever.
+        """
+        while True:
+            changes = await self._pubsub_connection.read(self._changes_id)
+            await on_changes(self._appliance, changes)
 
     async def notify(self, appliance):
         await self._pubsub_connection.write(self._id, appliance)

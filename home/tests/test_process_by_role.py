@@ -293,6 +293,28 @@ class Bus:
         self.sent.append((performer.name, list(msgs)))
 
 
+class Published:
+    """
+    The Redis gateway of :class:`Wired`: keeps the state of each appliance
+    the brain publishes.
+
+    >>> import asyncio
+    >>> published = Published()
+    >>> asyncio.run(published.notify(Hall(ROLES).light))
+    >>> published.states
+    ['Off']
+    """
+
+    def __init__(self):
+        self.states = []
+
+    async def save(self, appliance):
+        pass
+
+    async def notify(self, appliance):
+        self.states.append(appliance.state.VALUE)
+
+
 class Wired:
     """
     The hall, with the process's three paths (schedules, bus messages,
@@ -334,7 +356,10 @@ class Wired:
             mock.AsyncMock(),
             writers,
         )
-        self.web_ui = WebUI(self.hall, reactions, recorder, writers)
+        self.redis = Published()
+        self.web_ui = WebUI(
+            self.hall, reactions, recorder, writers, self.redis
+        )
         self.main, self.switch, self.bell = self.hall.performers
 
     async def deliver(self, performer, trigger):
