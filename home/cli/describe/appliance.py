@@ -41,6 +41,7 @@ from typing import Any, Dict, List, Optional
 from home.cli import target
 from home.cli.describe.common import (
     ConfigurationDescriber,
+    entry,
     flags,
     names,
     senders_text,
@@ -48,7 +49,7 @@ from home.cli.describe.common import (
     tag,
 )
 from home.configuration import Configuration
-from home.configuration.wiring import Sending
+from home.configuration.wiring import Sending, event_name
 from home.explain.appliance import Description, State
 
 
@@ -89,7 +90,7 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
     else:
         description["initial"] = explained.initial
         description["states"] = {
-            state.name: _state(state) for state in explained.states
+            state.name: _state(state, found) for state in explained.states
         }
         description["not used by its type"] = [
             {"event": n.event, "sent by": _senders(n.sent_by)}
@@ -122,7 +123,7 @@ def appliance(configuration: Configuration, name: str) -> Dict[str, Any]:
     return description
 
 
-def _state(state: State) -> Dict[str, Any]:
+def _state(state: State, found: Any) -> Dict[str, Any]:
     return {
         "reacts to": state.reacts_to,
         "never sent": state.never_sent,
@@ -136,14 +137,51 @@ def _state(state: State) -> Dict[str, Any]:
             for change in state.changes
         ],
         "properties": {
-            found.attribute: {
-                "event": found.event,
-                "sent by": _senders(found.sent_by),
+            written.attribute: {
+                "event": written.event,
+                "sent by": _set_by_the_appliance(found, written.event)
+                + _senders(written.sent_by),
             }
-            for found in state.properties
+            for written in state.properties
         },
         "flags": state.flags,
     }
+
+
+def _set_by_the_appliance(found: Any, event: str) -> List[Dict[str, str]]:
+    """
+    The appliance's own ``events`` writing an event, as senders, with the
+    value they configure: a value event's value, or an enum's member.
+
+    >>> from home.configuration.resource import Source, Tagged
+    >>> class Appliance:
+    ...     source = Source("appliances/Prese/presa.yaml", 1)
+    ...     events = [Tagged("socket.effect.event.clear.Event",
+    ...                      {"value": "3 Sereno entrata"}),
+    ...               Tagged("sound.player.event.shuffle.Event.On", ""), 30]
+    >>> _set_by_the_appliance(Appliance(), "socket.effect.event.clear.Event")
+    [{'sender': "the appliance's events: '3 Sereno entrata'", 'source': 'appliances/Prese/presa.yaml:1'}]
+    >>> _set_by_the_appliance(Appliance(), "sound.player.event.shuffle.Event")
+    [{'sender': "the appliance's events: On", 'source': 'appliances/Prese/presa.yaml:1'}]
+    >>> _set_by_the_appliance(Appliance(), "sound.player.event.volume.Event")
+    []
+    """
+    found_events = []
+    for written in found.events or []:
+        name = event_name(written)
+        if name is None:
+            continue
+        if name == event:
+            found_events.append(repr(entry(written).get("value")))
+        elif name.startswith(event + "."):
+            found_events.append(name[len(event) + 1 :])
+    return [
+        {
+            "sender": "the appliance's events: {}".format(value),
+            "source": str(found.source),
+        }
+        for value in found_events
+    ]
 
 
 def _senders(sendings: List[Sending]) -> List[Dict[str, str]]:

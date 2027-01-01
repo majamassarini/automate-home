@@ -185,8 +185,9 @@ together. For each state, it shows:
 * the changes of state the configuration can cause: the event, the states
   it can lead to, and who sends it, with the file and line;
 * for each property (a volume, a playlist, a brightness…), the event that
-  sets it **in that state**, and who sends it, or that nothing does and it
-  keeps its default;
+  sets it **in that state**, and who sends it, the appliance's own
+  ``events`` included (``the appliance's events: 25``), or that nothing
+  does and it keeps its default;
 * how many other changes are possible that nothing in the configuration
   sends (``homectl get type TYPE -o yaml`` lists them).
 

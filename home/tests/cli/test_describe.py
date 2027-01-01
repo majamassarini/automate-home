@@ -198,6 +198,57 @@ def lonely():
     return configuration
 
 
+def configured():
+    """The example, with a player whose own events set its volume and its
+    shuffle."""
+    configuration = example()
+    configuration.add(
+        Appliance(
+            "Sonos Cucina",
+            "sound.player",
+            "Sound Players",
+            [
+                Tagged("sound.player.event.volume.Event", {"value": 25}),
+                Tagged(
+                    "home.appliance.sound.player.event.shuffle.Event.On", ""
+                ),
+            ],
+            [],
+            Source("appliances.yaml", 40),
+        )
+    )
+    return configuration
+
+
+class TestDescribeValuesTheApplianceSets(Command):
+    CONFIGURATION = configured()
+
+    def test_its_events_set_them(self):
+        _, out, _ = self.homectl(
+            "describe", "appliance", "Sonos Cucina", "-o", "json"
+        )
+        [description] = json.loads(out)
+        forced_on = description["states"]["Forced On"]["properties"]
+        [volume] = forced_on["volume"]["sent by"]
+        self.assertEqual("the appliance's events: 25", volume["sender"])
+        self.assertEqual(
+            description["source"], volume["source"]
+        )  # where the appliance is written
+        self.assertEqual(
+            ["the appliance's events: On"],
+            [s["sender"] for s in forced_on["shuffle"]["sent by"]],
+        )
+
+    def test_a_value_nothing_sets_is_its_default(self):
+        _, out, _ = self.homectl("describe", "appliance", "Sonos Cucina")
+        self.assertIn(
+            "    playlist: sound.player.event.playlist.Event\n"
+            "      nothing here sets it: its default\n",
+            out,
+        )
+        self.assertRegex(out, r"      \S+:\d+  the appliance's events: 25\n")
+
+
 class TestDescribeAnAppliance(Command):
     CONFIGURATION = lonely()
 
