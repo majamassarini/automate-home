@@ -52,6 +52,29 @@ class Volume(home.protocol.Command):
         """Not used: the tests send nothing."""
 
 
+class Entity(home.protocol.Command):
+    """A command identified by its entity, with no addresses, as Home
+    Assistant's are."""
+
+    def __init__(self, entity_id):
+        self._label = "Entity"
+        self.entity_id = entity_id
+
+    @classmethod
+    def make_from_yaml(cls, entity_id):
+        """
+        >>> Entity.make_from_yaml("light.tree").entity_id
+        'light.tree'
+        """
+        return Entity(entity_id)
+
+    def execute(self):
+        """Not used: the tests send nothing."""
+
+    def make_msgs_from(self, old_state, new_state):
+        """Not used: the tests send nothing."""
+
+
 class Anything(home.protocol.Command):
     @classmethod
     def make_from_yaml(cls, **fields):
@@ -73,6 +96,7 @@ class Status(home.protocol.Description):
 
 
 VOLUME = __name__ + ".Volume"
+ENTITY = __name__ + ".Entity"
 ANYTHING = __name__ + ".Anything"
 STATUS = __name__ + ".Status"
 
@@ -330,6 +354,52 @@ class TestRemove(Messages):
                 " matches\n"
             )
         )
+
+    def test_the_one_with_the_field_given(self):
+        for entity in ("light.tree", "light.curtain"):
+            status, _, err = self.homectl(
+                "add",
+                "command",
+                "comando luce bagno",
+                "--message",
+                ENTITY,
+                "--set",
+                "entity_id=" + entity,
+            )
+            self.assertEqual((0, ""), (status, err))
+        status, _, err = self.homectl(
+            "remove",
+            "command",
+            "comando luce bagno",
+            "--message",
+            ENTITY,
+            "--where",
+            "entity_id=light.tree",
+        )
+        self.assertEqual((0, ""), (status, err))
+        left = self.performer("comando luce bagno").commands
+        self.assertEqual(
+            [None, "light.curtain"], [c.value.get("entity_id") for c in left]
+        )
+
+    def test_a_where_that_isnt_field_value(self):
+        status, _, err = self.homectl(
+            "remove", "command", "comando luce bagno", "--where", "entity_id"
+        )
+        self.assertEqual(
+            (1, "error: 'entity_id' isn't FIELD=VALUE\n"), (status, err)
+        )
+
+    def test_a_field_no_message_has(self):
+        status, _, err = self.homectl(
+            "remove",
+            "command",
+            "comando luce bagno",
+            "--where",
+            "entity_id=light.tree",
+        )
+        self.assertEqual(1, status)
+        self.assertIn("none of the commands", err)
 
     def test_the_last_one_leaves_an_empty_list(self):
         status, _, err = self.homectl(
