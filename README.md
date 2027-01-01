@@ -207,6 +207,13 @@ the automation; LIFX sets its brightness and colour through the day,
 following the circadian rhythm. It is one `light.indoor.hue` appliance,
 with one state.
 
+Each appliance has one **main** performer, which sends every change of
+the appliance once, whatever caused it: a button, a schedule, a sensor
+or the web UI. **Input** performers only report what devices say, and
+**action** performers send what isn't a change of the appliance, such as a
+volume up button or a setting sent again once a bulb has booted
+([Designing performers](https://automate-home.readthedocs.io/en/latest/concepts/designing_performers.html)).
+
 ### What you get for free
 
 Add an appliance to the configuration, and all of this comes with it, with
