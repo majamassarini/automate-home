@@ -37,6 +37,31 @@ class AlwaysSending(home.protocol.Command):
         return ["join"]
 
 
+class Relay(home.protocol.Command):
+    """A command for a device: two are the same when their addresses
+    are, as a plugin compares them."""
+
+    def __init__(self, addresses):
+        self._label = "Relay"
+        self.addresses = addresses
+
+    def __eq__(self, other):
+        return self.addresses == getattr(other, "addresses", None)
+
+    def __hash__(self):
+        return hash(tuple(self.addresses))
+
+    @classmethod
+    def make_from_yaml(cls, addresses):
+        return Relay(addresses)
+
+    def execute(self):
+        """Not used: the tests send nothing."""
+
+    def make_msgs_from(self, old_state, new_state):
+        return ["on"] if new_state.is_on != old_state.is_on else []
+
+
 def adding(name, text):
     files = dict(test_flow.FILES)
     files[name] = text
@@ -53,12 +78,17 @@ class Validate(Command):
 
 
 class TestTheExample(Validate):
-    def test_it_has_two_warnings_and_passes(self):
+    def test_it_has_three_warnings_and_passes(self):
         status, found, summary, err = self.findings()
         self.assertEqual((0, ""), (status, err))
-        self.assertEqual("no errors, 2 warnings", summary)
+        self.assertEqual("no errors, 3 warnings", summary)
         self.assertEqual(
             [
+                "bagno.yaml:32: warning: schedule 'spegni dopo' is started by"
+                " a button of 'pulsante bagno', which takes 'luce bagno' into"
+                " 'Forced On': 'Forced On' reached from the web UI won't start"
+                " it (a state.entering.delay schedule would)"
+                " [ui-misses-button-timers]",
                 "bagno.yaml:39: warning: schedule 'svegli' (cron, through"
                 " 'luci') sends sleepiness.Awake to 'luce bagno' (light),"
                 " whose type ignores all of it [ignored-event]",
@@ -79,10 +109,15 @@ class TestTheExample(Validate):
         data = yaml.safe_load(out)
         self.assertEqual(0, status)
         self.assertEqual(
-            {"ignored-event": 1, "another-states-property": 1}, data["counts"]
+            {
+                "ui-misses-button-timers": 1,
+                "ignored-event": 1,
+                "another-states-property": 1,
+            },
+            data["counts"],
         )
         self.assertEqual(
-            {"path": "bagno.yaml", "line": 39, "level": "warning"},
+            {"path": "bagno.yaml", "line": 32, "level": "warning"},
             {k: data["findings"][0][k] for k in ("path", "line", "level")},
         )
         _, out, err = self.homectl("validate", "-o", "json")
@@ -446,3 +481,91 @@ class TestNoConfiguration(Validate):
         )
         self.assertEqual((1, ""), (status, out))
         self.assertRegex(err, "^error: ")
+
+
+class TestWhereTheWebUIWontBehaveLikeAButton(Validate):
+    FILES = dict(
+        adding(
+            "speciale.yaml",
+            """\
+            - kind: performer
+              name: pulsante speciale
+              role: action
+              for appliance: luce bagno
+              triggers:
+                - !{module}.Trigger
+                  addresses: [ !address test.sensor ]
+                  events: [ !{forced}On ]
+              commands:
+                - !{here}.Relay
+                  addresses: [ !address test.switch ]
+                - !{here}.Relay
+                  addresses: [ !address test.sensor ]
+            - kind: schedule
+              name: accesa
+              type: state.entering
+              for performers: [pulsante speciale]
+              when appliance state became: Forced On
+              notify events: [ !{forced}On ]
+            """.format(module=MODULE, here=__name__, forced=FORCED),
+        ),
+        **{
+            "bagno.yaml": test_flow.FILES["bagno.yaml"].replace(
+                "- !{}.Command\n".format(MODULE),
+                "- !{}.Relay\n".format(__name__),
+            )
+        },
+    )
+
+    def test_commands_only_the_button_sends_are_a_warning(self):
+        status, found, _, _ = self.findings()
+        self.assertEqual(0, status)
+        self.assertIn(
+            "speciale.yaml:1: warning: a button of action 'pulsante"
+            " speciale' takes 'luce bagno' into 'Forced On' and sends"
+            " {}.Relay, which its main performer doesn't: 'Forced On'"
+            " reached from the web UI won't send it"
+            " [ui-misses-button-commands]".format(__name__),
+            found,
+        )
+
+    def test_a_command_the_button_and_main_both_send_is_a_warning(self):
+        status, found, _, _ = self.findings()
+        self.assertIn(
+            "speciale.yaml:1: warning: action 'pulsante speciale' and main"
+            " performer 'comando luce bagno' both send {}.Relay: when a"
+            " button of the action changes 'luce bagno', it is sent twice"
+            " [sent-twice]".format(__name__),
+            found,
+        )
+
+    def test_a_state_schedule_reaching_only_actions_is_a_warning(self):
+        status, found, _, _ = self.findings()
+        self.assertIn(
+            "speciale.yaml:14: warning: schedule 'accesa' fires on a state"
+            " change and reaches only action performers ('pulsante"
+            " speciale'): its events only carry their commands; make them"
+            " commands of the main performer, following the change"
+            " [carrier-event]",
+            found,
+        )
+
+
+class TestAlwaysSendingInAnInputOrAction(Validate):
+    FILES = adding(
+        "unisci.yaml",
+        """\
+        - kind: performer
+          name: unisci gruppo
+          role: action
+          for appliance: Sonos Bagno
+          triggers: []
+          commands:
+            - !{module}.AlwaysSending
+              addresses: [ !address test.switch ]
+        """.format(module=__name__),
+    )
+
+    def test_is_no_warning_they_dont_run_on_every_change(self):
+        _, found, _, _ = self.findings()
+        self.assertEqual([], [f for f in found if "always-send" in f])
