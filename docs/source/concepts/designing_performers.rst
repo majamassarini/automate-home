@@ -222,7 +222,11 @@ address.
           addresses: [!address knx.bedroom_curtain]
 
 **One light, two protocols.** A LIFX bulb powered by a KNX relay: one main
-performer switches the relay, then sets the colour.
+performer switches the relay, and sets the colour when it changes while
+the bulb is on. When the relay switches the bulb on, though, the bulb is
+still booting and loses the colour sent with it: an action sends it again
+a few seconds later (:ref:`a re-send once the device is ready
+<designing-resend>`, below, completes this example).
 
 .. code-block:: yaml
 
@@ -329,6 +333,8 @@ when the light starts showing.
           entity_id: light.bathroom
           effect: prism
 
+.. _designing-resend:
+
 **A re-send once the device is ready.** A bulb or a light string powered
 by a relay loses what was sent while it was booting. An action whose
 trigger reports the device is up sends the appliance's current values
@@ -351,8 +357,8 @@ was switched on, and doesn't depend on how long the boot takes.
         - !home_assistant_plugin.service.light.command.EffectName
           entity_id: light.tree
 
-Where the device can't report it (a LIFX or a Philips Hue bulb behind a
-relay), run the action a few seconds after the appliance enters each state
+Where the device can't report it, such as the LIFX bulb behind a relay
+of the bedroom light above, run the action a few seconds after the appliance enters each state
 in which the device is on. Each ``state.entering.delay`` schedule notifies
 that state's own forced event again: it changes nothing, so main sends
 nothing, and it runs the action. It works however the light was switched
