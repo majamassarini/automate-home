@@ -143,9 +143,18 @@ class ProtocolTriggers(object):
         :param scheduler: the APScheduler instance
         :param trigger: the protocol trigger received from the bus
         """
-        for performer in self._my_home.find_performers_by_trigger(trigger):
-            if self._steps.is_for(performer.appliance):
-                await self._update_by_role(scheduler, performer, trigger)
+        performers = self._my_home.find_performers_by_trigger(trigger)
+        done = []
+        for performer in performers:
+            appliance = performer.appliance
+            if self._steps.is_for(appliance):
+                if appliance not in done:
+                    done.append(appliance)
+                    await self._update_by_role(
+                        scheduler,
+                        [p for p in performers if p.appliance is appliance],
+                        trigger,
+                    )
                 continue
             try:
                 matched = records.matching(performer, trigger)
@@ -179,18 +188,19 @@ class ProtocolTriggers(object):
                 self._logger.error(e)
 
     async def _update_by_role(
-        self, scheduler: Any, performer: Any, trigger: Any
+        self, scheduler: Any, performers: Any, trigger: Any
     ) -> None:
         """
-        Apply the message to a performer of an appliance whose performers
-        have roles: the appliance changes, the state reactions run, the
-        change is recorded, saved and published; the performer sends its
-        commands if it is an action performer, then the main performer
-        sends the change, but nothing back to the device the message came
-        from.
+        Apply the message to the performers listening to it of an appliance
+        whose performers have roles, as one delivery: the appliance
+        changes, the state reactions run once, the change is recorded
+        once, saved and published; the action performers among them send
+        their commands, then the main performer sends the change, but
+        nothing back to the device the message came from.
 
         :param scheduler: the APScheduler instance
-        :param performer: a performer listening to the message
+        :param performers: the performers of one appliance listening to
+            the message, in trigger order
         :param trigger: the protocol trigger received from the bus
 
         ``Wired(ROLES)``, in ``home.tests.test_process_by_role``, is a hall
@@ -212,7 +222,7 @@ class ProtocolTriggers(object):
         second relay is sent to:
 
         >>> asyncio.run(wired.protocol_triggers._update_by_role(
-        ...     wired.scheduler, switch, Message("1/1/1", "on")))
+        ...     wired.scheduler, [switch], Message("1/1/1", "on")))
         >>> (wired.hall.light.state.VALUE, wired.bus.sent)
         ('Forced On', [('hall light', ['1/1/2 on'])])
 
@@ -220,26 +230,45 @@ class ProtocolTriggers(object):
 
         >>> wired.bus.sent.clear()
         >>> asyncio.run(wired.protocol_triggers._update_by_role(
-        ...     wired.scheduler, switch, Message("7/7/7", "off")))
+        ...     wired.scheduler, [switch], Message("7/7/7", "off")))
         >>> (wired.hall.light.state.VALUE, wired.bus.sent)
         ('Forced On', [])
 
         The bell's button chimes, and changes nothing in the light:
 
         >>> asyncio.run(wired.protocol_triggers._update_by_role(
-        ...     wired.scheduler, bell, Message("1/1/9", "on")))
+        ...     wired.scheduler, [bell], Message("1/1/9", "on")))
         >>> wired.bus.sent
         [('hall bell', ['9/9/9 chime'])]
+
+        ``Stage``, in ``home.tests.test_process_by_role`` too, is a
+        dimmable light whose scene, one message, reaches two input
+        performers (one forces it on, the other sets its brightness to 30)
+        and an action chiming: one delivery, one record, the main performer
+        sending once:
+
+        >>> from home.tests.test_process_by_role import Stage, Kept
+        >>> stage, kept = Stage(), Kept()
+        >>> protocol_triggers = stage.protocol_triggers(kept)
+        >>> asyncio.run(protocol_triggers.update(None, Message("5/5/5", "on")))
+        >>> [(r.source.performer, r.commands) for r in kept.records]
+        [('scene forced on, scene brightness, scene bell', ['9/9/9 chime', '2/2/2 on at 30'])]
         """
+        appliance = performers[0].appliance
         try:
-            matched = records.matching(performer, trigger)
-            step = self._steps.of_message(performer, trigger)
+            matches = [(p, records.matching(p, trigger)) for p in performers]
+            step = self._steps.of_message(performers, trigger)
             if step is None:
                 return
             record = self._recorder.new(
-                performer.appliance,
-                records.ProtocolTrigger.of(performer, matched),
-                [e for t in matched for e in t.events],
+                appliance,
+                records.ProtocolTrigger.of_all([m for m in matches if m[1]]),
+                [
+                    e
+                    for _, matched in matches
+                    for t in matched
+                    for e in t.events
+                ],
                 step.old_state,
                 step.new_state,
                 None,
@@ -247,7 +276,7 @@ class ProtocolTriggers(object):
             if step.changed:
                 await self._reactions.react(
                     scheduler,
-                    performer.appliance,
+                    appliance,
                     step.old_state,
                     step.new_state,
                     record,
@@ -255,7 +284,7 @@ class ProtocolTriggers(object):
             record.commands.extend(str(msg) for msg in step.msgs)
             await self._recorder.keep(record)
             await self._redis_gateway.on_appliance_updated_by_process(
-                performer.appliance, step.old_state, step.new_state
+                appliance, step.old_state, step.new_state
             )
             for sender, msgs in step.sent:
                 if msgs:

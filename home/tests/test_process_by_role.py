@@ -157,6 +157,126 @@ class Hall(home.MyHome):
         ]
 
 
+class Sends(Message, home.protocol.Trigger):
+    """A scene's trigger: the message at its address sends its event."""
+
+    def __init__(self, address, event):
+        Message.__init__(self, address, None)
+        self._events = [event]
+        self.label = "scene " + address
+
+    def is_triggered(self, description):
+        return Message.__eq__(self, description)
+
+    def make_new_state_from(self, description, old_state):
+        return copy.deepcopy(old_state).next(self._events[0])
+
+
+class Dimmer(Message, home.protocol.Command):
+    """A dimmer: sends on or off and the brightness, on every change."""
+
+    def __init__(self, address):
+        Message.__init__(self, address, None)
+        self.label = "dimmer " + address
+
+    def execute(self):
+        """Not used: the tests keep the messages, and send nothing."""
+
+    def make_msgs_from(self, old_state, new_state):
+        return [
+            "{} {} at {}".format(
+                self.address,
+                "on" if new_state.is_on else "off",
+                new_state.brightness,
+            )
+        ]
+
+
+class Kept:
+    """Keeps the records."""
+
+    def __init__(self):
+        self.records = []
+
+    async def write(self, record):
+        self.records.append(record)
+
+
+class Stage(home.MyHome):
+    """
+    A dimmable stage light and a scene, one message at 5/5/5, reaching two
+    of its input performers, one forcing it on, the other setting its
+    brightness to 30, and an action chiming at 9/9/9 (the bath show of
+    homino#91: forced Show, then the hue).
+
+    >>> [p.name for p in Stage().scene]
+    ['scene forced on', 'scene brightness', 'scene bell']
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.schedule(AsyncIOScheduler(), Deliveries().schedule)
+
+    def _build_appliances(self):
+        self.light = home.appliance.light.indoor.dimmerable.Appliance(
+            "stage light", []
+        )
+        collection = home.appliance.Collection()
+        collection["Lights"] = [self.light]
+        return collection
+
+    def _build_performers(self):
+        brightness = home.appliance.light.event.brightness.Event(30)
+        on = home.appliance.light.indoor.dimmerable.event.forced.Event.On
+        return [
+            home.performer.Main(
+                "stage light", self.light, [Dimmer("2/2/2")], []
+            ),
+            home.performer.Input(
+                "scene forced on", self.light, [], [Sends("5/5/5", on)]
+            ),
+            home.performer.Input(
+                "scene brightness",
+                self.light,
+                [],
+                [Sends("5/5/5", brightness)],
+            ),
+            home.performer.Action(
+                "scene bell", self.light, [Chime("9/9/9")], [Silent("5/5/5")]
+            ),
+        ]
+
+    def _build_group_of_performers(self):
+        return {}
+
+    def _build_scheduler_triggers(self):
+        return []
+
+    def _build_schedule_infos(self):
+        return []
+
+    @property
+    def scene(self):
+        """The performers listening to the scene, in trigger order."""
+        return self.find_performers_by_trigger(Message("5/5/5", "on"))
+
+    def protocol_triggers(self, kept):
+        """
+        The brain's bus path for the stage, keeping its records in kept and
+        sending nothing.
+
+        :param kept: where the records go
+        """
+        return ProtocolTriggers(
+            self,
+            Deliveries(),
+            mock.AsyncMock(),
+            Recorder(kept),
+            mock.AsyncMock(),
+            Writers(),
+        )
+
+
 ROLES = (home.performer.Main, home.performer.Input, home.performer.Action)
 NO_ROLES = (home.Performer, home.Performer, home.Performer)
 
@@ -386,6 +506,37 @@ class TestWithoutRoles(ByRole):
         await self.press("1/1/1", "on")
         self.assertEqual("Forced On", self.hall.light.state.VALUE)
         self.assertEqual([], self.bus.sent)
+
+
+class TestOneMessageOneDelivery(unittest.IsolatedAsyncioTestCase):
+    """A scene reaching several performers of the stage light."""
+
+    async def asyncSetUp(self):
+        self.stage = Stage()
+        self.kept = Kept()
+        self.bus = Bus()
+        self.protocol_triggers = self.stage.protocol_triggers(self.kept)
+        self.protocol_triggers._writers.add(self.bus)
+        await self.protocol_triggers.update(None, Message("5/5/5", "on"))
+
+    def test_the_main_performer_sends_the_merged_change_once(self):
+        self.assertEqual(
+            [
+                ("scene bell", ["9/9/9 chime"]),
+                ("stage light", ["2/2/2 on at 30"]),
+            ],
+            self.bus.sent,
+        )
+
+    def test_one_record_names_every_performer(self):
+        (record,) = self.kept.records
+        self.assertEqual(
+            "scene forced on, scene brightness, scene bell",
+            record.source.performer,
+        )
+        self.assertEqual(
+            ("Off", "Forced On"), (record.old_state, record.new_state)
+        )
 
 
 if __name__ == "__main__":
