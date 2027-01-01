@@ -962,8 +962,10 @@ written with the fields their ``make_from_yaml`` takes:
   any other field. A field the message doesn't take, or one it needs and
   isn't given, is refused before anything is checked.
 - ``remove trigger|command PERFORMER`` takes out the one with the
-  ``--message``, ``--address`` and ``--event`` given; when none or more
-  than one match, it lists them.
+  ``--message``, ``--address`` and ``--event`` given, and the fields given
+  with ``--where FIELD=VALUE`` (repeatable), e.g. ``--where
+  entity_id=light.tree`` for a Home Assistant message, which has no
+  addresses; when none or more than one match, it lists them.
 
 On a terminal, these commands ask for what they need and weren't given,
 offering what automate-home, the plugins and the configuration have: the

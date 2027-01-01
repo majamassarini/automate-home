@@ -12,7 +12,10 @@ FIELD=VALUE`` for any other field. ``homectl explain MESSAGE`` says which
 fields a message takes.
 
 ``homectl remove trigger|command PERFORMER`` takes one out: the one with
-the ``--message``, ``--address`` and ``--event`` given.
+the ``--message``, ``--address`` and ``--event`` given, and the fields
+given with ``--where FIELD=VALUE`` (repeatable, the value as YAML), e.g.
+``--where entity_id=light.tree`` for a Home Assistant message, which has
+no addresses.
 
 An event can be given as the appliance's type names it,
 ``forced.Event.On``, or in full, ``home.appliance.light.event.forced.Event.On``.
@@ -141,6 +144,14 @@ class _Messages(object):
         parser.add_argument("--message", help="the one with this message")
         parser.add_argument(
             "--address", help="the one with this name in its addresses"
+        )
+        parser.add_argument(
+            "--where",
+            action="append",
+            default=[],
+            metavar="FIELD=VALUE",
+            help="the one with this value in this field, the value as YAML"
+            " (repeatable), e.g. entity_id=light.tree",
         )
         self.add_event_filter(parser)
         parser.add_argument(
@@ -299,11 +310,19 @@ class _Messages(object):
             "address", arguments.address
         ) not in value.get("addresses", []):
             return False
-        return True
+        return all(
+            name in value and value[name] == wanted
+            for name, wanted in field_values(arguments.where).items()
+        )
 
     def run_remove(
         self, arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO
     ) -> int:
+        try:
+            field_values(arguments.where)
+        except ValueError as error:
+            stderr.write("error: {}\n".format(error))
+            return 1
         found = _performer(arguments, stderr)
         if found is None:
             return 1
