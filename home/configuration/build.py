@@ -34,8 +34,17 @@ from home.builder.values import (
     Values,
 )
 from home.configuration.configuration import Configuration
-from home.configuration.resource import Performer, Source, Tagged
+from home.configuration.resource import Performer, Role, Source, Tagged
 from home.my_home import MyHome
+
+#: the class of the performer built for each role: a performer without
+#: one, while the configuration is migrated, is a plain Performer
+_CLASSES = {
+    None: home.Performer,
+    Role.INPUT: home.performer.Input,
+    Role.MAIN: home.performer.Main,
+    Role.ACTION: home.performer.Action,
+}
 
 
 class _Empty(home.appliance.State):
@@ -315,8 +324,9 @@ class Home(MyHome):
         """The performer with its commands and triggers built. One that
         can't be built (e.g. its plugin isn't imported) is logged and does
         nothing."""
+        klass = _CLASSES[resource.role]
         try:
-            return home.Performer(
+            return klass(
                 resource.name,
                 appliance,
                 self._resolve(resource.source, resource.commands),
@@ -324,7 +334,7 @@ class Home(MyHome):
             )
         except BuildError as error:
             self._failed(error)
-            return home.Performer(resource.name, appliance, [], [])
+            return klass(resource.name, appliance, [], [])
 
     def _failed(self, error: BuildError) -> None:
         """A performer or a schedule that can't be built, and does

@@ -186,6 +186,44 @@ class Performer(object):
             return None, None
 
 
+class Input(Performer):
+    """
+    A performer with the role ``input`` (homino#91): its triggers turn
+    device messages into events; it has no commands.
+
+    >>> import home
+    >>> sprinkler = home.appliance.sprinkler.Appliance("sprinkler", [])
+    >>> button = Input("garden button", sprinkler, [], [])
+    >>> isinstance(button, Performer), str(button)
+    (True, 'garden button')
+    """
+
+
+class Main(Performer):
+    """
+    A performer with the role ``main`` (homino#91): the appliance's main
+    behaviour, whose commands follow every change of its appliance,
+    whatever caused it; it has no triggers.
+
+    >>> import home
+    >>> sprinkler = home.appliance.sprinkler.Appliance("sprinkler", [])
+    >>> isinstance(Main("sprinkler commands", sprinkler, [], []), Performer)
+    True
+    """
+
+
+class Action(Performer):
+    """
+    A performer with the role ``action`` (homino#91): its commands are
+    sent only when its own triggers or schedules fire.
+
+    >>> import home
+    >>> sprinkler = home.appliance.sprinkler.Appliance("sprinkler", [])
+    >>> isinstance(Action("sprinkler test", sprinkler, [], []), Performer)
+    True
+    """
+
+
 class Performers(list):
     def __init__(self, performers):
         super(Performers, self).__init__(performers)

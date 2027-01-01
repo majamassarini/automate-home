@@ -9,7 +9,7 @@ from home import protocol
 from home import redis
 from home import scheduler
 from home.appliance import Appliance
-from home.performer import Performer, Performers
+from home.performer import Action, Input, Main, Performer, Performers
 from home.my_home import MyHome
 from home import builder
 from home.process import Process
