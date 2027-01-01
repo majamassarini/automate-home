@@ -189,9 +189,12 @@ Patterns
 --------
 
 **A wall switch on the same address as the actuator.** The switch's
-messages are the input, the actuator's command is main. When someone
-presses the switch, the curtain moves, the appliance follows, and main
-sends nothing back to the switch's address.
+messages are the input, the actuator's command is main. Someone pressing
+the switch disagrees with what the automation decided, so the switch's
+messages carry **forced** events: the curtain stays where the person put
+it until it is unforced. When someone presses the switch, the curtain
+moves, the appliance follows, and main sends nothing back to the switch's
+address.
 
 .. code-block:: yaml
 
