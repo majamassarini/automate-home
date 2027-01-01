@@ -19,10 +19,9 @@ from home.scheduler.trigger.sun import sunset
 
 class Trigger(sunset.Trigger):
     """
-    Delivers ``notify more events``, then ``sun.phase.Event.Sunset`` and
+    Delivers ``notify more events``, then
     ``sun.twilight.civil.Event.Sunset``, when the evening civil twilight ends
-    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres). The ``sun.phase`` event is a bug
-    (majamassarini/homino#229).
+    at the given ``latitude``, ``longitude`` and ``elevation`` (in metres).
 
     Example::
 
@@ -35,6 +34,8 @@ class Trigger(sunset.Trigger):
         longitude: 13.77
         elevation: 280
     """
+
+    EVENT = sun.twilight.civil.Event.Sunset
 
     def __init__(
         self,
@@ -59,7 +60,6 @@ class Trigger(sunset.Trigger):
         super(Trigger, self).__init__(
             name, events, latitude, longitude, elevation
         )
-        self._events.append(sun.twilight.civil.Event.Sunset)
         self._observer.horizon = "-6"  # civil twilight
         self._next_fire_time = self._get_next_fire_time(
             None, datetime.datetime.now(tz=self._timezone)

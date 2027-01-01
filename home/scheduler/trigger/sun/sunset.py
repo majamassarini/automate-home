@@ -36,6 +36,10 @@ class Trigger(follow.Trigger, BaseTrigger):
         elevation: 280
     """
 
+    #: the event it delivers after ``notify more events``; a twilight
+    #: delivers its own instead
+    EVENT = sun.phase.Event.Sunset
+
     def __init__(
         self,
         name: str,
@@ -48,7 +52,7 @@ class Trigger(follow.Trigger, BaseTrigger):
             name, events, latitude, longitude, elevation
         )
 
-        self._events.append(sun.phase.Event.Sunset)
+        self._events.append(self.EVENT)
         self._next_fire_time = self._get_next_fire_time(
             None, datetime.datetime.now(tz=self._timezone)
         )
