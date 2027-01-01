@@ -81,6 +81,29 @@ class TestCreate(Enrich):
             ["sound players commands for wakeup bath"], schedule.for_groups
         )
 
+    def test_a_state_named_off_stays_a_name(self):
+        status, _, err = self.homectl(
+            "create",
+            "schedule",
+            "dopo lo spegnimento",
+            "--type",
+            "state.entering.delay",
+            "--group",
+            "sound players commands for wakeup bath",
+            "--set",
+            "when appliance state became=Off",
+            "--set",
+            "and timeout expires=90",
+            "--set",
+            "notify events=- !home.event.elapsed.Event.On",
+        )
+        self.assertEqual((0, ""), (status, err))
+        fields = self.loaded().schedule("dopo lo spegnimento").fields
+        self.assertEqual("Off", fields["when appliance state became"])
+        self.assertIn(
+            "when appliance state became: 'Off'", self.read("sonos/bagno.yaml")
+        )
+
     def test_a_name_taken_is_refused(self):
         status, _, err = self.homectl(
             "create", "group", "sound players commands for wakeup bath"
