@@ -3,6 +3,13 @@
 #
 # automate-home: a python3 library to automate (home) devices
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Iterable
+
+if TYPE_CHECKING:
+    import home
+
 import datetime
 
 from home.event import sun
@@ -11,11 +18,10 @@ from home.scheduler.trigger.sun import sunrise
 
 class Trigger(sunrise.Trigger):
     """
-    Delivers ``notify more events``, then ``sun.phase.Event.Sunrise`` and
+    Delivers ``notify more events``, then
     ``sun.twilight.astronomical.Event.Sunrise``, when the morning astronomical
     twilight starts at the given ``latitude``, ``longitude`` and ``elevation``
-    (in metres). The ``sun.phase`` event is a bug
-    (majamassarini/homino#229).
+    (in metres).
 
     Example::
 
@@ -40,13 +46,19 @@ class Trigger(sunrise.Trigger):
     (2018, 10, 19, 5, 49)
     """
 
+    EVENT = sun.twilight.astronomical.Event.Sunrise
+
     def __init__(
-        self, name, events, latitude, longitude, elevation, *args, **kwargs
+        self,
+        name: str,
+        events: Iterable[home.Event],
+        latitude: float,
+        longitude: float,
+        elevation: int,
     ):
         super(Trigger, self).__init__(
-            name, events, latitude, longitude, elevation, *args, **kwargs
+            name, events, latitude, longitude, elevation
         )
-        self._events.append(sun.twilight.astronomical.Event.Sunrise)
         self._observer.horizon = "-18"  # astronomical twilight
         self._next_fire_time = self._get_next_fire_time(
             None, self._localize(datetime.datetime.now())

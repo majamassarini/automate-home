@@ -221,11 +221,10 @@ elevation: 280
 
 `home.scheduler.trigger.sun.twilight.astronomical.sunrise.Trigger`
 
-Delivers `notify more events`, then `sun.phase.Event.Sunrise` and
+Delivers `notify more events`, then
 `sun.twilight.astronomical.Event.Sunrise`, when the morning astronomical
 twilight starts at the given `latitude`, `longitude` and `elevation`
-(in metres). The `sun.phase` event is a bug
-(majamassarini/homino#229).
+(in metres).
 
 ```yaml
 kind: schedule
@@ -244,11 +243,10 @@ elevation: 280
 
 `home.scheduler.trigger.sun.twilight.astronomical.sunset.Trigger`
 
-Delivers `notify more events`, then `sun.phase.Event.Sunset` and
+Delivers `notify more events`, then
 `sun.twilight.astronomical.Event.Sunset`, when the evening astronomical
 twilight ends at the given `latitude`, `longitude` and `elevation`
-(in metres). The `sun.phase` event is a bug
-(majamassarini/homino#229).
+(in metres).
 
 ```yaml
 kind: schedule
@@ -267,11 +265,10 @@ elevation: 280
 
 `home.scheduler.trigger.sun.twilight.civil.sunrise.Trigger`
 
-Delivers `notify more events`, then `sun.phase.Event.Sunrise` and
+Delivers `notify more events`, then
 `sun.twilight.civil.Event.Sunrise`, when the morning civil twilight
 starts at the given `latitude`, `longitude` and `elevation` (in
-metres). The `sun.phase` event is a bug
-(majamassarini/homino#229).
+metres).
 
 ```yaml
 kind: schedule
@@ -290,10 +287,9 @@ elevation: 280
 
 `home.scheduler.trigger.sun.twilight.civil.sunset.Trigger`
 
-Delivers `notify more events`, then `sun.phase.Event.Sunset` and
+Delivers `notify more events`, then
 `sun.twilight.civil.Event.Sunset`, when the evening civil twilight ends
-at the given `latitude`, `longitude` and `elevation` (in metres). The `sun.phase` event is a bug
-(majamassarini/homino#229).
+at the given `latitude`, `longitude` and `elevation` (in metres).
 
 ```yaml
 kind: schedule

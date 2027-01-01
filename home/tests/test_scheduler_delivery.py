@@ -88,6 +88,26 @@ class TestFiring(unittest.TestCase):
         )
         self.assertEqual(tuple(trigger.events), delivery.events)
 
+    def test_a_twilight_delivers_only_its_own_event(self):
+        twilight = home.event.sun.twilight
+        for trigger_class, event in (
+            (sun.twilight.civil.sunrise.Trigger, twilight.civil.Event.Sunrise),
+            (sun.twilight.civil.sunset.Trigger, twilight.civil.Event.Sunset),
+            (
+                sun.twilight.astronomical.sunrise.Trigger,
+                twilight.astronomical.Event.Sunrise,
+            ),
+            (
+                sun.twilight.astronomical.sunset.Trigger,
+                twilight.astronomical.Event.Sunset,
+            ),
+        ):
+            with self.subTest(trigger_class.__module__):
+                trigger = trigger_class("dawn", [Asleep], 45.20, 13.20, 280)
+                [delivery] = trigger.deliveries()
+                self.assertEqual((Asleep, event), delivery.events)
+                self.assertIs(type(event), type(delivery.events[1]))
+
     def test_a_sunleft_delivers_only_sunleft(self):
         position = sun.Position(20, 90, 120, 240)
         trigger = sun.sunleft.Trigger(

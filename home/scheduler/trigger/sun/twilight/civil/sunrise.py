@@ -19,11 +19,10 @@ from home.scheduler.trigger.sun import sunrise
 
 class Trigger(sunrise.Trigger):
     """
-    Delivers ``notify more events``, then ``sun.phase.Event.Sunrise`` and
+    Delivers ``notify more events``, then
     ``sun.twilight.civil.Event.Sunrise``, when the morning civil twilight
     starts at the given ``latitude``, ``longitude`` and ``elevation`` (in
-    metres). The ``sun.phase`` event is a bug
-    (majamassarini/homino#229).
+    metres).
 
     Example::
 
@@ -36,6 +35,8 @@ class Trigger(sunrise.Trigger):
         longitude: 13.77
         elevation: 280
     """
+
+    EVENT = sun.twilight.civil.Event.Sunrise
 
     def __init__(
         self,
@@ -60,7 +61,6 @@ class Trigger(sunrise.Trigger):
         super(Trigger, self).__init__(
             name, events, latitude, longitude, elevation
         )
-        self._events.append(sun.twilight.civil.Event.Sunrise)
         self._observer.horizon = "-6"  # civil twilight
         self._next_fire_time = self._get_next_fire_time(
             None, self._localize(datetime.datetime.now())
