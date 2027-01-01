@@ -141,6 +141,13 @@ class Steps(object):
 
         :param appliance: an appliance of the home
 
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
+
         >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
         >>> forced = home.appliance.light.event.forced.Event
         >>> hall = Hall(ROLES)
@@ -159,7 +166,12 @@ class Steps(object):
         :param performer: the performer a schedule delivered them to
         :param events: the events, in order
 
-        The hall light's main performer, its wall switch and its bell:
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
 
         >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
         >>> forced = home.appliance.light.event.forced.Event
@@ -210,6 +222,13 @@ class Steps(object):
 
         :param performer: a performer with a trigger for the message
         :param description: the message
+
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
 
         >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
         >>> forced = home.appliance.light.event.forced.Event
@@ -269,6 +288,13 @@ class Steps(object):
         :param appliance: the local appliance
         :param new_appliance: the appliance as the other node published it
 
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
+
         >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
         >>> forced = home.appliance.light.event.forced.Event
         >>> import copy
@@ -300,6 +326,13 @@ class Steps(object):
         performer: Any, old_state: Any, new_state: Any
     ) -> List[Tuple[Any, List[Any]]]:
         """
+        The hall of ``home.tests.test_process_by_role``: a light whose main
+        performer drives two relays, at 1/1/1 and 1/1/2; a wall switch, an input
+        at 1/1/1, the first relay's address (on forces the light on, off forces it
+        off); and a bell, an action whose button at 1/1/9 changes nothing in the
+        light, and which chimes at 9/9/9 whenever it runs. ``Hall(ROLES)`` gives
+        them their roles, ``Hall(NO_ROLES)`` none.
+
         The messages of performer, when it is an action performer.
 
         >>> from home.tests.test_process_by_role import Hall, Message, ROLES, NO_ROLES
