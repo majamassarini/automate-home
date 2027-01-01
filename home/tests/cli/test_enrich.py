@@ -119,6 +119,21 @@ class TestCreate(Enrich):
             (1, "error: 'hour' isn't FIELD=VALUE\n"), (status, err)
         )
 
+    def test_events_against_a_bracket_say_how_to_write_them(self):
+        status, _, err = self.homectl(
+            "create",
+            "schedule",
+            "sera",
+            "--type",
+            "cron",
+            "--set",
+            "notify events=[!sound.player.Event.FadeIn]",
+        )
+        self.assertEqual(1, status)
+        self.assertIn("--set 'notify events=…': the value isn't YAML", err)
+        self.assertIn("'- !switch.Event.Off'", err)
+        self.assertNotIn("Traceback", err)
+
     def test_an_unknown_type_writes_nothing(self):
         status, _, err = self.homectl(
             "create",
