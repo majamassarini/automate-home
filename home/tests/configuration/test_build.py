@@ -159,6 +159,24 @@ class TestHome(Directory):
             [home.appliance.light.event.forced.Event.On], trigger.events
         )
 
+    def test_each_role_builds_its_performer_class(self):
+        files = dict(FILES)
+        files["bagno.yaml"] = (
+            FILES["bagno.yaml"]
+            .replace(
+                "name: comando luce bagno\n",
+                "name: comando luce bagno\n          role: main\n",
+            )
+            .replace(
+                "name: pulsante bagno\n",
+                "name: pulsante bagno\n          role: input\n",
+            )
+        )
+        built = {p.name: type(p) for p in self.build(files).performers}
+        self.assertIs(home.performer.Main, built["comando luce bagno"])
+        self.assertIs(home.performer.Input, built["pulsante bagno"])
+        self.assertIs(home.Performer, built["comando forno"])
+
     def test_a_performer_for_a_missing_appliance_does_nothing(self):
         performer = self.performer("comando forno")
         self.assertEqual("appliance", performer.appliance.name)
