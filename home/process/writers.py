@@ -72,7 +72,7 @@ class Writers(object):
                 self._logger.error(
                     "Writer failed for performer %s: %s",
                     performer.name,
-                    e,
+                    _reason(e, protocol.WRITER_TIMEOUT),
                 )
 
     async def disconnect(self) -> None:
@@ -90,3 +90,23 @@ class Writers(object):
         """
         for protocol in self._protocols:
             await protocol.disconnect()
+
+
+def _reason(error: Exception, timeout: float) -> str:
+    """
+    What made a writer fail, said in words: its exception's type and
+    text, or, for a writer cancelled at its timeout, how long it had.
+
+    >>> import asyncio
+    >>> _reason(asyncio.TimeoutError(), 15.0)
+    'no answer within 15.0 s, the writer was cancelled'
+    >>> _reason(ConnectionResetError("reset by peer"), 15.0)
+    'ConnectionResetError: reset by peer'
+    >>> _reason(KeyError("address"), 15.0)
+    "KeyError: 'address'"
+    """
+    if isinstance(error, asyncio.TimeoutError):
+        return "no answer within {} s, the writer was cancelled".format(
+            timeout
+        )
+    return "{}: {}".format(type(error).__name__, error)
